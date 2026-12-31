@@ -48,6 +48,8 @@ export class World {
     { const c = 42, l = []; for (const [cx, cz, a0] of [[RW - c, RD - c, 0], [-RW + c, RD - c, 1], [-RW + c, -RD + c, 2], [RW - c, -RD + c, 3]]) for (let i = 0; i <= 8; i++) { const a = (a0 + i / 8) * Math.PI / 2; l.push([t.x + cx + Math.cos(a) * c, t.z + cz + Math.sin(a) * c]); } l.push(l[0]); const o = []; for (let i = 0; i < l.length - 1; i++) { const [a, b] = l[i], [c2, d] = l[i + 1], m = Math.ceil(Math.hypot(c2 - a, d - b) / 6.5); for (let j = 0; j < m; j++) o.push([a + (c2 - a) * j / m, b + (d - b) * j / m]); } o.push(l[0]); this.ring = road(o, {ring: 1}); }
     // four highways out to the county line
     const E = HALF - 4; this.spokes = [[-1, 0, 'West'], [1, 0, 'East'], [0, -1, 'North'], [0, 1, 'South']].map(([dx, dz, n]) => { const e = (R() - .5) * 420, sx = t.x + dx * RW, sz = t.z + dz * RD, pts = [[sx, sz], [sx + dx * 34, sz + dz * 34]], N = 5; for (let i = 1; i <= N; i++) { const k = i / N, a = 34 + (E - (dx ? RW + dx * t.x : RD + dz * t.z) - 34) * k, b = (dx ? t.z : t.x) + (e - (dx ? t.z : t.x)) * sm(0, 1, k) + (i < N ? (R() - .5) * 80 : 0); pts.push(dx ? [sx + dx * a, b] : [b, sz + dz * a]); } return road(curve(pts), {spoke: 1, n, dx, dz}); });
+    // two back roads, so that six crews can come in from six different sides
+    this.backs = [0, 1].map(j => { const sp = this.spokes[j], dx = sp.dx, end = sp.p[sp.p.length - 1], s = end[1] > t.z ? -1 : 1, z1 = end[1] + s * (290 + R() * 50); let at = 0, b = 1e9; sp.p.forEach((p, i) => { const d = Math.abs(Math.abs(p[0]) - 640); if (d < b) { b = d; at = i; } }); const p = sp.p[at], q = (u, z) => [p[0] + (E * dx - p[0]) * u, z]; return road(curve([p, [p[0] + dx * 16, p[1] + s * 34], q(.3, p[1] + (z1 - p[1]) * .55), q(.55, z1 - s * 14), q(.72, z1), q(.86, z1), [E * dx, z1]]), {from: sp, at, back: 1, dx, dz: 0, n: sp.n + ' back'}); });
     // each big place hangs between two of them
     for (const q of this.pois) if (q.k !== 'town') for (const g of q.gates) { const ns = g.side === 'n' || g.side === 's', nx = ns ? 0 : q.gx, nz = ns ? q.gz : 0, gx = ns ? q.x + g.o : q.x + q.gx * q.w, gz = ns ? q.z + q.gz * q.d : q.z + g.o, sp = this.spokes[ns ? (q.x < 0 ? 0 : 1) : (q.z < 0 ? 2 : 3)]; let b = 1e9, at = 0; sp.p.forEach((p, i) => { const d = Math.abs(ns ? p[0] - gx : p[1] - gz); if (d < b) { b = d; at = i; } }); const p = sp.p[at], L = ns ? Math.abs(p[1] - gz) : Math.abs(p[0] - gx), w = (R() - .5) * 60, P = u => [p[0] - nx * 0 + (gx - p[0]) * u, p[1] + (gz - p[1]) * u];
       const far = L * .55, m = ns ? [p[0] * .5 + gx * .5 + w, gz + nz * far] : [gx + nx * far, p[1] * .5 + gz * .5 + w]; g.x = gx; g.z = gz; g.nx = nx; g.nz = nz; road(curve([p, ns ? [p[0] + (gx - p[0]) * .1, p[1] - nz * 24] : [p[0] - nx * 24, p[1] + (gz - p[1]) * .1], m, [gx + nx * 60, gz + nz * 60], [gx + nx * 16, gz + nz * 16], [gx, gz], [gx - nx * 16, gz - nz * 16]]), {from: sp, at, poi: q}); }
@@ -55,7 +57,9 @@ export class World {
     const s = (a, b, c, d, w = 4.5) => this.segs.push([t.x + a, t.z + b, t.x + c, t.z + d, w]); this.townSegs = this.segs.length;
     s(-29, -25, 29, -25); s(29, -25, 29, 25); s(29, 25, -29, 25); s(-29, 25, -29, -25); s(-33, 0, -RW, 0); s(33, 0, RW, 0);     // ring around the square
     this.resX = (R() < .5 ? -1 : 1) * 84; this.gasX = -Math.sign(this.resX) * 62; s(this.resX, -90, this.resX, 90, 3.8);
-    this.exits = this.spokes.map(r => { const p = r.p[r.p.length - 9]; return {x: p[0], z: p[1], dx: r.dx, dz: r.dz, n: r.n + ' road'}; });
+    this.ways = [this.spokes[0], this.spokes[2], this.backs[1], this.spokes[1], this.spokes[3], this.backs[0]]; // in and out. Whoever comes in on one leaves by the one across the map: number + 3
+    this.exits = this.ways.map(r => { const p = r.p[r.p.length - 9]; return {x: p[0], z: p[1], dx: r.dx, dz: r.dz, n: r.n + ' road'}; });
+    this.starts = this.ways.map(r => { const i = r.p.length - 22, a = r.p[i], b = r.p[i - 2]; return {x: a[0], z: a[1], yaw: Math.atan2(b[0] - a[0], b[1] - a[1]), road: r, i}; });
     // small stops along the way: a flat patch beside a fairly straight piece of road
     this.spots = []; const need = [['gas', 4, 18, 18, 23.4], ['crash', 1, 17, 17, 26], ['farm', 4, 27, 25, 32], ['camp', 3, 13, 13, 19], ['convoy', 2, 0, 0, 0]];
     for (const [k, n, w, d, off] of need) for (let c = 0, g = 0; c < n && g++ < 900;) {
@@ -323,7 +327,7 @@ export class World {
       if (q.poi) { const p = r[6], d = r[9], l = Math.hypot(d[0] - p[0], d[1] - p[1]) || 1, nx = -(d[1] - p[1]) / l, nz = (d[0] - p[0]) / l, X = p[0] + nx * 8.4, Z = p[1] + nz * 8.4, y = this.h(X, Z), f = Math.atan2(p[0] - d[0], p[1] - d[1]), s = sign(q.poi.n, 5, 1.5, {base: '#4a5638', flats: '#3f5a7a', resort: '#7a4a2f', depot: '#5a5a66'}[q.poi.k], '#f6f3e4', {base: 'Restricted area', flats: 'Apartments', resort: 'Rooms, pool, golf', depot: 'Freight and storage'}[q.poi.k]); s.position.set(X, y + 2.9, Z); s.rotation.y = f; this.show(s, 200); for (const o of [-1.8, 1.8]) k.box(X + Math.cos(f) * o - Math.sin(f) * .1, y - .3, Z - Math.sin(f) * o - Math.cos(f) * .1, .14, 4, .14, '#8d99a0'); }
     }
     for (const g of this.town.gates) { const X = g.x + g.nx * 24, Z = g.z + 8, y = this.h(X, Z), s = sign(this.town.n, 5, 1.8, '#0f5c46', '#f6f3e4', 'Pop. ' + (300 + Math.floor(R() * 900))); s.position.set(X, y + 3, Z); s.rotation.y = g.nx * Math.PI / 2; this.show(s, 220); for (const o of [-1.8, 1.8]) k.box(X - g.nx * .1, y, Z + o, .14, 3.9, .14, '#8d99a0'); }
-    for (const e of this.exits) { const y = this.h(e.x, e.z), P = (o, f = 0) => [e.x + (e.dx ? f * -e.dx : o), e.z + (e.dx ? o : f * -e.dz)], B = (o, a, w, h, d, f = 0) => { const p = P(o, f); k.as('gloss').box(p[0], y + a, p[1], e.dx ? d : w, h, e.dx ? w : d, '#ffc93c'); }; e.y = y; for (const o of [-7, 7]) { B(o, -.5, .3, 4.5, .3); const p = P(o); this.lamps.push([p[0], y + 4, p[1]]); this.round(p[0], p[1], .2, y, y + 4); } B(0, 3.8, 14.3, .8, .3); const s = sign('WAY OUT', 6, 1.4, '#ffc93c', '#1b1a22', 'Hold here to leave'), p = P(0, .3); s.position.set(p[0], y + 4.2, p[1]); s.rotation.y = Math.atan2(-e.dx, -e.dz); this.show(s, 300); }
+    for (const e of this.exits) { const y = this.h(e.x, e.z), P = (o, f = 0) => [e.x + (e.dx ? f * -e.dx : o), e.z + (e.dx ? o : f * -e.dz)], B = (o, a, w, h, d, f = 0) => { const p = P(o, f); k.as('gloss').box(p[0], y + a, p[1], e.dx ? d : w, h, e.dx ? w : d, '#ffc93c'); }; e.y = y; for (const o of [-7, 7]) { B(o, -.5, .3, 4.5, .3); const p = P(o); this.lamps.push([p[0], y + 4, p[1]]); this.round(p[0], p[1], .2, y, y + 4); } B(0, 3.8, 14.3, .8, .3); const s = sign('COUNTY LINE', 6, 1.4, '#ffc93c', '#1b1a22', e.n), p = P(0, .3); s.position.set(p[0], y + 4.2, p[1]); s.rotation.y = Math.atan2(-e.dx, -e.dz); this.show(s, 300); }
     this.show(k.mesh(), 5000);
     // things that break when you drive through them
     for (const [n, f, r] of [['fence', 'fencePanel', 170], ['mail', 'mailbox', 110], ['bin', 'bin', 110], ['pole', 'pole', 420]]) { const k = new Kit(); PR[f](k); this.lot(n, k.geo(1), r); } const M = new THREE.Matrix4();
@@ -346,34 +350,13 @@ export class World {
   }
   // something breakable has been hit
   smash(b) { b.o.off = 1; if (b.span) for (const o of b.span) o.off = 1; this.stale = 1; }
-  // ---------- way finding for scavs: distance from the target over a 1 m grid, one sheet for each storey ----------
-  // the grid is a window that moves along with the player. 0 free, 1 blocked, 2 and 3 a stair running along x or z
-  navSetup() { this.nw = this.nd = 280; this.nl = 5; const n = this.nw * this.nd; this.block = new Uint8Array(n * this.nl); this.field = new Uint16Array(n * this.nl); this.queue = new Int32Array(n * this.nl); this.link = new Map(); this.edge = new Map(); this.nx = this.nz = 1e9; }
-  navTo(x, z) {
-    const w = this.nw, d = this.nd, A = w * d; if (Math.abs(x - this.nx - w / 2) < 45 && Math.abs(z - this.nz - d / 2) < 45) return; const x0 = this.nx = Math.round(x) - w / 2, z0 = this.nz = Math.round(z) - d / 2, B = this.block, ramps = [], all = [], p = .3; B.fill(0, 0, A); B.fill(1, A); this.link.clear(); this.edge.clear();
-    const cells = (a, c, b, e, f) => { for (let j = Math.max(0, Math.ceil(c - z0 - .5)); j <= Math.min(d - 1, Math.floor(e - z0 - .5)); j++) for (let i = Math.max(0, Math.ceil(a - x0 - .5)); i <= Math.min(w - 1, Math.floor(b - x0 - .5)); i++) f(j * w + i); }, seen = new Set(), i0 = Math.floor(x0 / 8), i1 = Math.floor((x0 + w) / 8), j0 = Math.floor(z0 / 8), j1 = Math.floor((z0 + d) / 8);
-    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const q of this.dk.get(i * 4096 + j) || []) if (!seen.has(q)) { seen.add(q); if (q.ax) ramps.push(q); else if (q.l > 0 && q.l < this.nl) { all.push(q); cells(q.x0, q.z0, q.x1, q.z1, c => B[q.l * A + c] = 0); } }
-    const m = ++this.mark || (this.mark = 1); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const s of this.hash.get(i * 4096 + j) || []) {
-      if (s.m === m || s.off || s.brk || s.pass) continue; s.m = m; const g = this.h((s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2), pp = s.x1 - s.x0 < .3 && s.z1 - s.z0 < .3 ? .2 : p; if (s.y0 < g + 1.4 && s.y1 > g + .35) cells(s.x0 - pp, s.z0 - pp, s.x1 + pp, s.z1 + pp, c => B[c] = 1);
-      if (s.y1 > g + 2.2) for (const q of all) if (q.y0 + .35 < s.y1 && q.y0 + 1.4 > s.y0 && q.x0 < s.x1 && q.x1 > s.x0 && q.z0 < s.z1 && q.z1 > s.z0) { cells(Math.max(q.x0, s.x0 - pp), Math.max(q.z0, s.z0 - pp), Math.min(q.x1, s.x1 + pp), Math.min(q.z1, s.z1 + pp), c => B[q.l * A + c] = 1); }
-    }
-    for (const q of ramps) { const X = q.ax === 'x', st = (X ? 1 : w) * q.dir, L = []; cells(q.x0, q.z0, q.x1, q.z1, c => { B[q.l * A + c] = X ? 2 : 3; L.push(c); }); for (const c of L) if (!L.includes(c + st)) this.edge.set(q.l * A + c, q.l * A + c + st); for (const c of L) if (!L.includes(c + st)) for (const n of [c + st, c + st * 2]) if (!B[(q.l + 1) * A + n]) { this.link.set(q.l * A + c, (q.l + 1) * A + n); this.link.set((q.l + 1) * A + n, q.l * A + c); break; } }
-  }
-  // may somebody step from grid cell a to its neighbour b? Stairs are entered at the foot, and left at the head only for the next storey
-  step(a, b, ax) { const p = this.block[a], q = this.block[b]; if (q === 1) return false; if (p < 2 && q < 2) return true; if (p > 1 && q > 1) return true; if ((p > 1 ? p : q) !== ax) return false; return p > 1 ? this.edge.get(a) !== b : this.edge.get(b) !== a; }
-  cell(x, z, y) { const i = Math.floor(x - this.nx), j = Math.floor(z - this.nz); return i < 1 || j < 1 || i >= this.nw - 1 || j >= this.nd - 1 ? -1 : this.level(x, z, y) * this.nw * this.nd + j * this.nw + i; }
+  // ---------- way finding ----------
+  navSetup() { this.mark = 1; this.nav = new Nav(this); this.navs = [this.nav]; }
+  navTo(x, z) { this.nav.navTo(x, z); }
+  flow(x, z, y) { this.nav.flow(x, z, y); }
+  way(x, z, y, out) { return this.nav.way(x, z, y, out); }
   // is somebody at this height able to stand here?
-  free(x, z, y) { const c = this.cell(x, z, y); return c < 0 ? !this.near(x, z, .4).some(s => !s.pass && !s.brk && s.y0 < y + 1.4 && s.y1 > y + .35 && x > s.x0 - .35 && x < s.x1 + .35 && z > s.z0 - .35 && z < s.z1 + .35) : this.block[c] !== 1; }
-  flow(x, z, y) {
-    this.navTo(x, z); const w = this.nw, A = w * this.nd, F = this.field, Q = this.queue, B = this.block, K = this.link, c0 = this.cell(x, z, y ?? this.h(x, z)); F.fill(65535); this.flowOn = c0 >= 0; if (!this.flowOn) return; let a = 0, b = 0; for (const n of [c0, c0 + 1, c0 - 1, c0 + w, c0 - w]) if (n === c0 || B[n] !== 1) { F[n] = n === c0 ? 0 : 1; Q[b++] = n; }
-    while (a < b) { const k = Q[a++], v = F[k] + 1; if (v > 150) break; const u = k % w, r = Math.floor(k % A / w), go = (n, ax) => { if (F[n] > v && this.step(k, n, ax)) { F[n] = v; Q[b++] = n; } }; if (u > 0) go(k - 1, 2); if (u < w - 1) go(k + 1, 2); if (r > 0) go(k - w, 3); if (r < this.nd - 1) go(k + w, 3); const l = K.get(k); if (l !== undefined && F[l] > v) { F[l] = v; Q[b++] = l; } }
-  }
-  // unit direction toward the target, or null
-  way(x, z, y, out) {
-    if (!this.flowOn) return null; const w = this.nw, c = this.cell(x, z, y), F = this.field, B = this.block; if (c < 0) return null; let b = F[c], bn = -1; if (b === 65535) b = 65534; const rk = B[c];
-    for (let q = -1; q < 2; q++) for (let p = -1; p < 2; p++) { if (!p && !q) continue; const n = c + q * w + p; if (B[n] === 1 || F[n] >= b) continue; if (p && q && (rk > 1 || B[n] > 1 || B[c + p] === 1 || B[c + q * w] === 1)) continue; if (!(p && q) && !this.step(c, n, p ? 2 : 3)) continue; b = F[n]; bn = n; }
-    const l = this.link.get(c); if (l !== undefined && F[l] < b) bn = l; if (bn < 0) return null; const A = w * this.nd, tx = this.nx + bn % w + .5 - x, tz = this.nz + Math.floor(bn % A / w) + .5 - z, L = Math.hypot(tx, tz) || 1; out.x = tx / L; out.z = tz / L; return out;
-  }
+  free(x, z, y) { for (const n of this.navs) { const f = n.free(x, z, y); if (f !== null) return f; } return !this.near(x, z, .4).some(s => !s.pass && !s.brk && s.y0 < y + 1.4 && s.y1 > y + .35 && x > s.x0 - .35 && x < s.x1 + .35 && z > s.z0 - .35 && z < s.z1 + .35); }
   // ---------- grass that follows the camera ----------
   grass() {
     const p = [], n = [], bl = (x, z, a, h, w, lean) => { const c = Math.cos(a), s = Math.sin(a), P = (o, y, f) => [x + c * o - s * f, y, z + s * o + c * f], A = P(-w, 0, 0), B = P(w, 0, 0), C = P(-w * .72, h * .58, lean * .22), D = P(w * .72, h * .58, lean * .22), T = P(0, h, lean); for (const q of [A, B, C, B, D, C, C, D, T]) { p.push(...q); n.push(0, 1, 0); } };
@@ -403,4 +386,34 @@ function slab(o, d, s) {
   let a = 0, b = 1e9;
   for (const [k, l, h] of [['x', s.x0, s.x1], ['y', s.y0, s.y1], ['z', s.z0, s.z1]]) { const v = d[k]; if (Math.abs(v) < 1e-9) { if (o[k] < l || o[k] > h) return -1; continue; } let t = (l - o[k]) / v, u = (h - o[k]) / v; if (t > u) [t, u] = [u, t]; a = Math.max(a, t); b = Math.min(b, u); if (a > b) return -1; }
   return a;
+}
+// distance from a target over a 1 m grid, one sheet for each storey. The grid is a window that moves along with whoever it belongs to
+// 0 free, 1 blocked, 2 and 3 a stair running along x or z
+export class Nav {
+  constructor(W) { this.W = W; this.nw = this.nd = 280; this.nl = 5; const n = this.nw * this.nd; this.block = new Uint8Array(n * this.nl); this.field = new Uint16Array(n * this.nl); this.queue = new Int32Array(n * this.nl); this.link = new Map(); this.edge = new Map(); this.nx = this.nz = 1e9; this.flowOn = false; }
+  navTo(x, z) {
+    const w = this.nw, d = this.nd, A = w * d; if (Math.abs(x - this.nx - w / 2) < 45 && Math.abs(z - this.nz - d / 2) < 45) return; const x0 = this.nx = Math.round(x) - w / 2, z0 = this.nz = Math.round(z) - d / 2, B = this.block, ramps = [], all = [], p = .3; B.fill(0, 0, A); B.fill(1, A); this.link.clear(); this.edge.clear();
+    const cells = (a, c, b, e, f) => { for (let j = Math.max(0, Math.ceil(c - z0 - .5)); j <= Math.min(d - 1, Math.floor(e - z0 - .5)); j++) for (let i = Math.max(0, Math.ceil(a - x0 - .5)); i <= Math.min(w - 1, Math.floor(b - x0 - .5)); i++) f(j * w + i); }, seen = new Set(), i0 = Math.floor(x0 / 8), i1 = Math.floor((x0 + w) / 8), j0 = Math.floor(z0 / 8), j1 = Math.floor((z0 + d) / 8);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const q of this.W.dk.get(i * 4096 + j) || []) if (!seen.has(q)) { seen.add(q); if (q.ax) ramps.push(q); else if (q.l > 0 && q.l < this.nl) { all.push(q); cells(q.x0, q.z0, q.x1, q.z1, c => B[q.l * A + c] = 0); } }
+    const m = ++this.W.mark; for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const s of this.W.hash.get(i * 4096 + j) || []) {
+      if (s.m === m || s.off || s.brk || s.pass) continue; s.m = m; const g = this.W.h((s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2), pp = s.x1 - s.x0 < .3 && s.z1 - s.z0 < .3 ? .2 : p; if (s.y0 < g + 1.4 && s.y1 > g + .35) cells(s.x0 - pp, s.z0 - pp, s.x1 + pp, s.z1 + pp, c => B[c] = 1);
+      if (s.y1 > g + 2.2) for (const q of all) if (q.y0 + .35 < s.y1 && q.y0 + 1.4 > s.y0 && q.x0 < s.x1 && q.x1 > s.x0 && q.z0 < s.z1 && q.z1 > s.z0) { cells(Math.max(q.x0, s.x0 - pp), Math.max(q.z0, s.z0 - pp), Math.min(q.x1, s.x1 + pp), Math.min(q.z1, s.z1 + pp), c => B[q.l * A + c] = 1); }
+    }
+    for (const q of ramps) { const X = q.ax === 'x', st = (X ? 1 : w) * q.dir, L = []; cells(q.x0, q.z0, q.x1, q.z1, c => { B[q.l * A + c] = X ? 2 : 3; L.push(c); }); for (const c of L) if (!L.includes(c + st)) this.edge.set(q.l * A + c, q.l * A + c + st); for (const c of L) if (!L.includes(c + st)) for (const n of [c + st, c + st * 2]) if (!B[(q.l + 1) * A + n]) { this.link.set(q.l * A + c, (q.l + 1) * A + n); this.link.set((q.l + 1) * A + n, q.l * A + c); break; } }
+  }
+  // may somebody step from grid cell a to its neighbour b? Stairs are entered at the foot, and left at the head only for the next storey
+  step(a, b, ax) { const p = this.block[a], q = this.block[b]; if (q === 1) return false; if (p < 2 && q < 2) return true; if (p > 1 && q > 1) return true; if ((p > 1 ? p : q) !== ax) return false; return p > 1 ? this.edge.get(a) !== b : this.edge.get(b) !== a; }
+  cell(x, z, y) { const i = Math.floor(x - this.nx), j = Math.floor(z - this.nz); return i < 1 || j < 1 || i >= this.nw - 1 || j >= this.nd - 1 ? -1 : this.W.level(x, z, y) * this.nw * this.nd + j * this.nw + i; }
+  // nobody can say outside the window: null
+  free(x, z, y) { const c = this.cell(x, z, y); return c < 0 ? null : this.block[c] !== 1; }
+  flow(x, z, y) {
+    this.navTo(x, z); const w = this.nw, A = w * this.nd, F = this.field, Q = this.queue, B = this.block, K = this.link, c0 = this.cell(x, z, y ?? this.W.h(x, z)); F.fill(65535); this.flowOn = c0 >= 0; if (!this.flowOn) return; let a = 0, b = 0; for (const n of [c0, c0 + 1, c0 - 1, c0 + w, c0 - w]) if (n === c0 || B[n] !== 1) { F[n] = n === c0 ? 0 : 1; Q[b++] = n; }
+    while (a < b) { const k = Q[a++], v = F[k] + 1; if (v > 150) break; const u = k % w, r = Math.floor(k % A / w), go = (n, ax) => { if (F[n] > v && this.step(k, n, ax)) { F[n] = v; Q[b++] = n; } }; if (u > 0) go(k - 1, 2); if (u < w - 1) go(k + 1, 2); if (r > 0) go(k - w, 3); if (r < this.nd - 1) go(k + w, 3); const l = K.get(k); if (l !== undefined && F[l] > v) { F[l] = v; Q[b++] = l; } }
+  }
+  // unit direction toward the target, or null
+  way(x, z, y, out) {
+    if (!this.flowOn) return null; const w = this.nw, c = this.cell(x, z, y), F = this.field, B = this.block; if (c < 0) return null; let b = F[c], bn = -1; if (b === 65535) b = 65534; const rk = B[c];
+    for (let q = -1; q < 2; q++) for (let p = -1; p < 2; p++) { if (!p && !q) continue; const n = c + q * w + p; if (B[n] === 1 || F[n] >= b) continue; if (p && q && (rk > 1 || B[n] > 1 || B[c + p] === 1 || B[c + q * w] === 1)) continue; if (!(p && q) && !this.step(c, n, p ? 2 : 3)) continue; b = F[n]; bn = n; }
+    const l = this.link.get(c); if (l !== undefined && F[l] < b) bn = l; if (bn < 0) return null; const A = w * this.nd, tx = this.nx + bn % w + .5 - x, tz = this.nz + Math.floor(bn % A / w) + .5 - z, L = Math.hypot(tx, tz) || 1; out.x = tx / L; out.z = tz / L; return out;
+  }
 }

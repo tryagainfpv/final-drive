@@ -320,7 +320,7 @@ export const SALVAGE = {
 for (const id in ITEMS) { const d = ITEMS[id]; if (!d.m || SALVAGE[id]) continue; const n = Math.max(1, Math.round(d.w * d.h * .7)); SALVAGE[id] = ['tirevest', 'football', 'moto', 'pads'].includes(id) ? {hose: 2, cloth: 1} : ['scraparmor', 'harness', 'greaves', 'pot', 'weldmask'].includes(id) ? {scrap: Math.min(6, n + 1), bolts: 3} : ['plates', 'assault', 'riot', 'combathelm', 'riothelm', 'nvg'].includes(id) ? {plate: d.slot === 'vest' ? 1 : 0, cloth: n} : {cloth: n}; for (const k in SALVAGE[id]) if (!SALVAGE[id][k]) delete SALVAGE[id][k]; }
 
 // ---------- RV ----------
-export const RV_BASE = {hull: 300, armor: 0, top: 19, acc: 5.2, tank: 40, use: .0075, rows: 4, ram: 1, self: 1, offroad: .55, hordeSlow: 1};
+export const RV_BASE = {hull: 300, armor: 0, top: 19, acc: 5.2, tank: 40, use: .0075, rows: 8, ram: 1, self: 1, offroad: .55, hordeSlow: 1};
 export const SLOTS = {
   ram: 'Front ram', armor: 'Armor plating', sides: 'Side defenses', roof1: 'Roof mount, front', roof2: 'Roof mount, rear', sec1: 'Rear section 1', sec2: 'Rear section 2',
   engine: 'Engine', tires: 'Tires', tank: 'Fuel tank', util: 'Utility'
@@ -343,7 +343,7 @@ export const MODS = {
   flamer:   {n: 'Flamethrower', s: 'roof', cash: 300, need: {propane: 1, hose: 3, pipe: 1, motor: 1}, d: 'Burns fuel from the RV tank. Sets crowds alight.', gun: {fuel: .05, dmg: 9, rate: .06, spread: .09, range: 17, noise: 20, flame: 1, snd: 'flame'}},
   mortar:   {n: 'Pipe bomb mortar', s: 'roof', cash: 450, need: {pipe: 3, spring: 4, plate: 1, hose: 1}, d: 'Lobs pipe bombs from RV storage.', gun: {ammo: 'pipebomb', rate: 1.2, range: 70, noise: 30, lob: 1, snd: 'thump'}},
   arc:      {n: 'Arc coil', s: 'roof', cash: 800, sch: 's_arc', need: {battery: 2, wire: 12, circuit: 4, motor: 1}, d: 'Lightning that jumps between four targets. Never needs ammo.', gun: {dmg: 75, rate: .9, range: 26, noise: 25, arc: 4, snd: 'zap'}},
-  cargo:    {n: 'Cargo section', s: 'sec', cash: 150, need: {plate: 2, scrap: 12, bolts: 14}, d: 'A whole extra room. Adds 8 x 4 storage.', fx: {rows: 4, hull: 40, acc: -.4}},
+  cargo:    {n: 'Cargo section', s: 'sec', cash: 150, need: {plate: 2, scrap: 12, bolts: 14}, d: 'A whole extra room. Adds 8 x 6 storage.', fx: {rows: 6, hull: 40, acc: -.4}},
   medbay:   {n: 'Med bay section', s: 'sec', cash: 350, need: {plate: 1, scrap: 8, medkit: 1, cloth: 8, bolts: 10}, d: 'Heals you while you sit in the RV.', fx: {hull: 40, acc: -.4}, heal: 3},
   workshop: {n: 'Workshop section', s: 'sec', cash: 400, need: {plate: 1, scrap: 10, motor: 1, wire: 4, bolts: 14}, d: 'Craft in the field and slowly self-repair the hull.', fx: {hull: 40, acc: -.4}, bench: 1, mend: 1.2},
   tuned:    {n: 'Tuned engine', s: 'engine', cash: 200, need: {engpart: 1, oil: 2, bolts: 6}, d: 'Top speed 51 mph and stronger pull.', fx: {top: 3.8, acc: 1.8}},

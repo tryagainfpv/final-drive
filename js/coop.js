@@ -1,0 +1,180 @@
+// One raid, several players. The host's game runs the scavs, the other crews and the loot. Every player runs his own legs and his own gun,
+// and whoever sits at the wheel runs the RV. This file carries it all back and forth.
+import {THREE} from './gfx.js';
+import {Survivor} from './actors.js';
+import {Nav} from './world.js';
+import {ITEMS} from './data.js';
+import {make, add, addAny, take, grid, bodyOf, GRIDS, cell} from './inv.js';
+import {kitOf, kitWear, TEAMS} from './party.js';
+import * as A from './audio.js';
+const SEL = ['primary', 'primary2', 'sidearm', 'melee'], FOOD = ['water', 'energy', 'beans', 'chips', 'pills', 'bandage', 'medkit'], KIND = {water: 'drink', energy: 'drink', beans: 'eat', chips: 'eat', pills: 'pill', bandage: 'wrap', medkit: 'wrap'};
+const flat = o => JSON.parse(JSON.stringify(o)), cl = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), R1 = v => Math.round(v * 100) / 100, P3 = p => [R1(p.x), R1(p.y), R1(p.z)], tq = new THREE.Quaternion(), tp = new THREE.Vector3(), PS = 27, RS = 19;
+const clean = i => { if (!i || !ITEMS[i.id]) return null; if (ITEMS[i.id].g && !i.g) i.g = grid(...ITEMS[i.id].g); return i; }, tidy = g => { g.items = (g.items || []).filter(clean); return g; };
+export class Link {
+  constructor(R, mp) {
+    this.R = R; this.mp = mp; this.net = mp.party.net; this.me = mp.me; this.host = mp.host; this.mates = new Map(); this.boxes = new Map(); this.locks = new Map(); this.seats = {}; this.held = null; this.t1 = this.t2 = this.t3 = this.tk = 0; this.born = []; this.lost = []; this.pile = 0; this.fate = null; this.kitS = ''; this.waiting = true; this.ready = new Set([this.me]); this.age = 0; this.asks = new Map();
+    for (const m of mp.men) if (m.id !== this.me) { const man = new Survivor(R.scene), q = {id: m.id, name: m.name, team: m.team + 1, c: TEAMS[m.team].c, kit: m.kit, man, x: 0, y: 0, z: 0, vx: 0, vz: 0, n: null, age: 9, hp: 100, dead: 0, out: 0, rv: null, sees: 0, yaw: 0, pit: 0, f: 0, sel: 0, v: new Float32Array(PS)}; q.T = {mate: q, team: q.team, x: 0, y: 0, z: 0, see: 1}; man.wear(kitWear(m.kit)); man.hide(); this.mates.set(m.id, q); if (this.host) { q.nav = q.T.nav = new Nav(R.W); R.W.navs.push(q.nav); } }
+    for (const t of mp.teams) this.seats[t.i] = [0, 1, 2, 3].map(i => t.ids[i] ?? null); R.W.boxes.forEach((b, i) => this.reg(b, 'b' + i)); for (const t of mp.teams) this.reg({n: `${TEAMS[t.i].n} crew's RV`, kind: 'rv', g: t.rv.store, ri: t.i, x: 0, z: 0, lock: 1}, 'r' + t.i); if (this.host) for (const t of mp.teams) { t.own = {u: new Set(), n: {}}; for (const i of t.rv.store.items) { t.own.u.add(i.u); t.own.n[i.id] = (t.own.n[i.id] || 0) + i.n; } }
+    if (!this.host) { R.H.ask = (o, n, vx, vz, by, head) => { this.net.up({k: 'h', i: o.i, n: R1(n), v: [R1(vx), R1(vz)], by, h: head ? 1 : 0}); return true; }; } else { R.H.born = o => this.born.push(o); R.H.bye = o => this.lost.push(o.i); }
+    R.H.quiet = !this.host;
+  }
+  reg(b, c) { b.c = c; this.boxes.set(c, b); return b; }
+  team(i) { return this.mp.teams.find(t => t.i === i); }
+  store(rv) { return this.team(rv.i).rv.store; }
+  get crew() { return [...this.mates.values()].filter(m => m.team === this.R.team); }
+  // ---------- sending ----------
+  up(m) { if (this.host) this.hear(this.me, m); else this.net.up(m); }
+  all(m) { if (this.host) this.net.all(m); else { m.all = 1; this.net.up(m); } }                       // everybody else sees it too
+  to(id, m) { if (id === this.me) this.hear(0, m); else if (this.host) this.net.to(id, m); else this.net.up({...m, to: id}); }
+  loaded() { this.up({k: 'loaded', id: this.me}); }
+  // ---------- every frame ----------
+  step(dt) {
+    const R = this.R, p = R.p; this.age += dt; for (const m of this.mates.values()) this.move(m, dt);
+    if ((this.t1 -= dt) < 0) { this.t1 = .066; if (!R.over) this.sendMe(); }
+    for (const r of R.rvs) if (r.auth === this.me && !r.out && ((r.nt = (r.nt || 0) - dt) < 0)) { r.nt = Math.abs(r.f) > .2 || r.shook ? .066 : .5; r.shook = 0; this.sendRV(r); }
+    if (this.host) { if (this.born.length) { this.net.all({k: 'sp', l: this.born.filter(o => !o.dead).map(o => this.who(o))}); this.born.length = 0; } if (this.lost.length) { this.net.all({k: 'ds', l: this.lost}); this.lost = []; } if ((this.t3 -= dt) < 0) { this.t3 = .085; this.sendAll(); } this.guides(dt); if ((this.tk -= dt) < 0) { this.tk = 5; this.net.all({k: 'time', t: R.t}); } if (this.waiting && (this.age > 45 || [...this.mates.values()].every(m => m.out || this.ready.has(m.id)))) { this.waiting = false; this.net.all({k: 'begin'}); } }
+  }
+  sendMe() {
+    const R = this.R, p = R.p, a = this.buf1 = this.buf1 || new Float32Array(PS), u = R.use, hot = R.aim || p.swing || R.time - (R.shotT || -9) < 2.2 || p.reload > 0; a[0] = 1; a[1] = this.me; a[2] = p.x; a[3] = p.y; a[4] = p.z; a[5] = p.vx; a[6] = p.vz; a[7] = R.yaw; a[8] = R.pit;
+    a[9] = (p.crouch ? 1 : 0) | (p.prone ? 2 : 0) | (hot && !R.run ? 4 : 0) | (R.run ? 8 : 0) | (R.act || u && !u.eat ? 16 : 0) | (R.light ? 32 : 0) | (R.driving ? 64 : 0) | (R.power > 1 ? 128 : 0); a[10] = SEL.indexOf(p.sel); a[11] = p.roll || 0; a[12] = p.ra || 0; a[13] = p.swing || 0; a[14] = p.reload > 0 ? p.reload / (p.reloadT || 1) : 0; a[15] = u && u.eat ? FOOD.indexOf(u.id) + 1 : 0; a[16] = u ? Math.min(1, u.t / u.T) : 0; a[17] = p.hp; a[18] = R.driving ? R.rv.i : -1;
+    if (R.driving && this.gunner(R.rv)) R.rv.v.turrets.slice(0, 4).forEach((t, i) => { a[19 + i * 2] = t.t.rotation.y; a[20 + i * 2] = t.p.rotation.x; }); this.net[this.host ? 'binAll' : 'bin'](...(this.host ? [a.buffer] : [0, a.buffer]));
+  }
+  sendRV(r) { const a = this.buf2 = this.buf2 || new Float32Array(RS), d = r.d; a.set([2, r.i, d.p.x, d.p.y, d.p.z, d.q.x, d.q.y, d.q.z, d.q.w, d.v.x, d.v.y, d.v.z, r.steer, r.thr, r.rpm, r.hull, r.fuel, (r.dead ? 1 : 0) | (r.nit ? 2 : 0), this.me]); if (this.host) this.net.binAll(a.buffer); else this.net.bin(0, a.buffer); }
+  // the host tells each player about the scavs he could see
+  sendAll() {
+    const L = this.R.H.l; for (const m of this.mates.values()) { if (m.gone) continue; const far = m.f & 128 ? 300 : 175, l = L.filter(o => !o.dead && Math.abs(o.x - m.x) < far && Math.abs(o.z - m.z) < far), b = new ArrayBuffer(8 + l.length * 14), v = new DataView(b); v.setFloat32(0, 3, true); v.setUint16(4, l.length, true); v.setUint8(6, Math.min(255, m.T.hot || 0)); let q = 8;
+      for (const o of l) { v.setUint16(q, o.i, true); v.setInt16(q + 2, o.x * 30, true); v.setInt16(q + 4, o.y * 100, true); v.setInt16(q + 6, o.z * 30, true); v.setUint8(q + 8, Math.round((wrap(o.yaw) + Math.PI) * 40.5)); v.setUint8(q + 9, Math.min(255, o.spd * 25)); v.setUint8(q + 10, (o.crouch ? 1 : 0) | (o.aiming ? 2 : 0) | (o.st === 'fight' ? 4 : 0) | (o.burn > 0 ? 8 : 0) | (o.rel > 0 ? 16 : 0)); v.setInt8(q + 11, (o.pit || 0) * 100); v.setUint8(q + 12, o.rel > 0 ? cl(o.rel / (o.gun ? o.gun.reload * 1.35 : 1), 0, 1) * 255 : (o.swing || 0) * 255); v.setUint8(q + 13, 0); q += 14; } this.net.bin(m.id, b); }
+  }
+  who(o) { return {i: o.i, r: o.role, w: o.wear, a: o.arm, o: o.opt, s: R1(o.seed), g: R1(o.grime), c: R1(o.sc), p: P3(o), y: R1(o.yaw), t: o.team}; }
+  // the way to each player, for the scavs who are after him
+  guides(dt) { for (const m of this.mates.values()) { if (m.out || m.dead) continue; if ((m.gt = (m.gt || Math.random() * .5) - dt) < 0) { m.gt = .5; if (!m.rv || Math.abs(m.rv.f) < 9) m.nav.flow(m.x, m.z, m.y); } } }
+  // ---------- receiving ----------
+  bin(id, b) {
+    const n = b.byteLength; if (n < 8) return; if (new DataView(b).getFloat32(0, true) === 3) { if (!this.host) this.puppets(new DataView(b)); return; } const a = new Float32Array(b); if (a[0] === 1) { const m = this.mates.get(a[1]); if (!m || this.host && id !== a[1]) return; if (this.host) this.relay(m, b); if (a.length === PS && isFinite(a[2] + a[3] + a[4] + a[7])) this.state(m, a); }
+    else if (a[0] === 2) { const r = this.R.rvs.find(q => q.i === a[1]); if (!r || r.auth === this.me || this.host && r.auth !== id) return; if (this.host) this.net.binAll(b, id); if (a.length === RS && isFinite(a[2] + a[5] + a[9])) { r.n = a.slice(); r.age = 0; if (!r.seen) { r.seen = 1; r.d.p.set(a[2], a[3], a[4]); r.d.q.set(a[5], a[6], a[7], a[8]); } } }
+  }
+  // far away strangers get every fifth step, that is enough for the map
+  relay(m, b) { m.rn = (m.rn || 0) + 1; for (const q of this.mates.values()) if (q !== m && !q.gone && (Math.hypot(q.x - m.x, q.z - m.z) < 230 || m.rn % (q.team === m.team ? 3 : 6) === 0)) this.net.bin(q.id, b); }
+  state(m, a) { if (!m.n) { m.x = a[2]; m.y = a[3]; m.z = a[4]; m.yaw = a[7]; } m.n = a.slice(); m.age = 0; m.f = a[9]; m.hp = a[17]; m.rv = a[18] >= 0 ? this.R.rvs.find(r => r.i === a[18]) : null; if (m.rv) { m.rv.v.turrets.slice(0, 4).forEach((t, i) => { if (this.seatOf(m.id, m.rv) === this.gunSeat(m.rv)) { t.wy = a[19 + i * 2]; t.wp = a[20 + i * 2]; } }); } }
+  puppets(v) { const H = this.R.H, n = v.getUint16(4, true); H.chasing = v.getUint8(6); let q = 8; for (let k = 0; k < n; k++, q += 14) { const o = this.byId && this.byId.get(v.getUint16(q, true)); if (!o || o.dead) continue; o.nx = v.getInt16(q + 2, true) / 30; o.ny = v.getInt16(q + 4, true) / 100; o.nz = v.getInt16(q + 6, true) / 30; o.nyaw = v.getUint8(q + 8) / 40.5 - Math.PI; o.spd = v.getUint8(q + 9) / 25; const f = v.getUint8(q + 10); o.crouch = f & 1; o.aiming = !!(f & 2); const st = f & 4 ? 'fight' : 'idle'; if (st === 'fight' && o.st !== 'fight' && o.d < 60 && this.age > (this.yell || 0)) { this.yell = this.age + 2.5; A.at('shout', o.x, o.z, .8); } o.st = st; o.burn = f & 8 ? .3 : 0; o.pit = v.getInt8(q + 11) / 100; const ph = v.getUint8(q + 12) / 255; if (f & 16) { o.rel = ph * (o.gun ? o.gun.reload * 1.35 : 1); o.swing = 0; } else { o.rel = 0; o.swing = ph; } if (Math.hypot(o.nx - o.x, o.nz - o.z) > 5) { o.x = o.nx; o.z = o.nz; o.y = o.ny; } o.ago = 0; } }
+  hear(id, m) {
+    const R = this.R; if (this.host && id !== this.me && !this.mates.has(id)) return; if (this.host && m.to !== undefined) { const t = m.to; delete m.to; m.from = id; if (t !== this.me) return this.net.to(t, m); } if (this.host && m.all && id !== this.me) { delete m.all; this.net.all({...m, from: id}, id); m.from = id; } const f = this['on_' + m.k]; if (f) f.call(this, m, this.host ? id : m.from ?? 0);
+  }
+  on_loaded(m, id) { this.ready.add(id); }
+  on_begin() { this.waiting = false; }
+  on_time(m) { this.R.t = m.t; }
+  on_kit(m, id) { const q = this.mates.get(m.id); if (q) { q.kit = m.kit; q.man.wear(kitWear(m.kit)); } }
+  // ---------- scavs and other crews ----------
+  on_sp(m) { this.byId = this.byId || new Map(); for (const s of m.l) { if (!ITEMS[s.a] || this.byId.has(s.i)) continue; const o = this.R.H.spawn(s.r, s.p[0], s.p[2], 'idle', 0, s.p[1], 0, s); if (!o) continue; o.team = s.t; o.y = s.p[1]; o.yaw = o.nyaw = s.y; o.nx = o.x; o.ny = o.y; o.nz = o.z; this.byId.set(o.i, o); } }
+  on_ds(m) { const H = this.R.H; for (const i of m.l) { const o = this.byId && this.byId.get(i); if (!o) continue; this.byId.delete(i); H.l = H.l.filter(q => q !== o); H.drop(o); if (o.box) o.box.gone = 1; } }
+  on_h(m, id) { const o = this.R.H.l.find(q => q.i === m.i), q = this.mates.get(id); if (o && isFinite(m.n)) { if (m.s) o.stun = Math.max(o.stun, m.s); if (m.b) o.burn = m.b; if (m.n) this.R.H.hurt(o, Math.min(m.n, 4000), m.v[0], m.v[1], m.by, m.h, q && q.T); } }
+  touch(o, b, s) { if (this.host) { if (b) o.burn = b; if (s) o.stun = s; } else { if (b && o.burn > b - 1) return; if (b) o.burn = b; this.net.up({k: 'h', i: o.i, n: 0, b, s}); } }
+  died(o, by, head, who) { this.reg(o.box, 'o' + o.i); this.net.all({k: 'die', i: o.i, f: (o.fall || []).map(v => typeof v === 'number' ? R1(v) : v), by, h: head ? 1 : 0, w: who && who.mate ? who.mate.id : who && who.me ? this.me : -1, p: P3(o)}); }
+  on_die(m) { const o = this.byId && this.byId.get(m.i); if (!o || o.dead) return; o.x = m.p[0]; o.y = m.p[1]; o.z = m.p[2]; o.dead = .001; o.fall = m.f; this.R.killed(o, m.by, m.h, m.w === this.me ? {me: 1} : null); this.reg(o.box, 'o' + o.i); if (m.w === this.me) this.R.ui.hit(1, m.h); }
+  on_n(m) { this.R.H.noise(m.x, m.z, Math.min(110, m.r)); }
+  noise(x, z, r) { if (r < 12 && (this.nz = (this.nz || 0) + 1) % 2) return; this.net.up({k: 'n', x: R1(x), z: R1(z), r}); }
+  on_wound(m) { const R = this.R; if (R.over || R.driving) return; if (m.b) R.blow = m.b; R.wound(Math.min(400, m.n), m.z); if (m.bite) { R.p.slow = .4; A.play('hit', .8); } this.by = m.who; }
+  on_whiz() { A.play('whiz', .7); }
+  // ---------- things everybody sees and hears ----------
+  shot(kind, id, m, ends, n) { this.all({k: 'fx', s: kind, i: id, m: P3(m), q: ends.map(P3), n}); }
+  on_fx(m, id) { const R = this.R, fx = R.fx, a = {x: m.m[0], y: m.m[1], z: m.m[2]}; if (Math.hypot(a.x - (R.view || R.p).x, a.z - (R.view || R.p).z) > 320) return; fx.flash(a.x, a.y, a.z, m.n > 1 ? 1.4 : .9); fx.puff(a.x, a.y, a.z, m.n > 1 ? .38 : .25, '#fff0a0', .07, 0, 0, 0); if (m.s) A.at(m.s, a.x, a.z, 1.05); for (const q of m.q) { const b = {x: q[0], y: q[1], z: q[2]}; fx.ray(a, b, '#ffd8a0', .03, .07); fx.burst(b.x, b.y, b.z, 2, ['#d8ccb0', '#8a8078'], 2, .05, 1.5, .35); if (!R.driving && !R.over) { const p = R.p, dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, t = ((p.x - a.x) * dx + (p.z - a.z) * dz) / l; if (t > 3 && t < l && Math.abs((p.x - a.x) * dz - (p.z - a.z) * dx) / l < 1.6 && Math.random() < .6) A.play('whiz', .5); } } if (m.i >= 0) { const q = this.mates.get(m.i); if (q) { q.man.kick = .12; q.shot = this.age; } } else { const o = this.byId && this.byId.get(-m.i - 1); if (o) o.a.kick = .14; } }
+  on_lob(m) { this.R.lob(m.id, {x: m.p[0], y: m.p[1], z: m.p[2]}, ...m.v, 1); const t = this.R.thrown[this.R.thrown.length - 1]; if (m.l) { t.lob = 1; t.t = 4; } }
+  on_break(m) { const R = this.R, W = R.W; if (m.b !== undefined) { const b = W.breaks[m.b]; if (b && !b.o.off) { W.smash(b); for (const s of W.near(b.x, b.z, 3)) if (s.brk === b) s.off = 1; A.at('wood', b.x, b.z, 1); } } else if (m.t !== undefined) { const o = W.trees[m.t]; if (o && !o.dead) { o.dead = 1; W.stale = 1; for (const s of W.near(o.x, o.z, 2)) if (s.tree === o) s.off = 1; A.at('crash', o.x, o.z, .7); } } else if (m.w !== undefined) { const w = W.wrecks[m.w]; if (w) { w.x = m.p[0]; w.z = m.p[1]; w.yaw = m.p[2]; w.vx = m.v[0]; w.vz = m.v[1]; w.vr = m.v[2]; } } }
+  on_pump(m) { const q = this.R.W.pumps[m.i]; if (q) q.fuel = m.f; } on_unlock(m) { const b = this.boxes.get(m.c); if (b) { b.lock = 0; if (b.ri === this.R.team - 1) this.R.ui.say('Your RV has been broken into', 'bad'); } } on_alarm(m) { if (m.i === this.R.team - 1 && !this.R.over) { this.R.ui.say('Somebody is breaking into your RV', 'bad'); A.at('pry', this.R.rv.x, this.R.rv.z, 1); } }
+  on_siren(m) { const r = this.R.rvs.find(q => q.i === m.i); if (r) { this.R.siren = 15; this.R.sirRV = r; } }
+  on_say(m) { this.R.ui.say(String(m.t).slice(0, 90), m.b ? 'bad' : ''); }
+  // ---------- the RVs ----------
+  // four places: 0 at the wheel, 1 beside him, 2 and 3 in the back. Which one you get depends on the door you use
+  seatOf(id, rv) { return this.seats[rv.i] ? this.seats[rv.i].indexOf(id) : -1; }
+  gunSeat(rv) { const s = this.seats[rv.i] || []; const k = [1, 2, 3].find(i => s[i] != null); return k === undefined ? 0 : k; } // whoever has his hands free works the roof guns
+  gunner(rv) { return this.seatOf(this.me, rv) === this.gunSeat(rv); } aboard(rv) { return (this.seats[rv.i] || []).filter(i => i != null); }
+  sit(rv, door) { this.up({k: 'sit', i: rv.i, d: door}); } rise(rv) { this.up({k: 'rise', i: rv.i}); }
+  on_sit(m, id) { const s = this.seats[m.i], rv = this.R.rvs.find(r => r.i === m.i); if (!s || !rv || rv.out || s.includes(id) || this.teamOf(id) !== m.i) return; const k = (m.d === 0 ? [0] : m.d === 1 ? [1] : [2, 3]).find(q => s[q] == null); if (k === undefined) { this.to(id, {k: 'say', t: m.d === 0 ? 'Somebody is already at the wheel' : 'That seat is taken', b: 1}); return; } s[k] = id; if (k === 0) rv.auth = id; this.tellSeats(m.i); }
+  on_rise(m, id) { const s = this.seats[m.i]; if (!s || !s.includes(id)) return; s[s.indexOf(id)] = null; this.tellSeats(m.i); }
+  teamOf(id) { return id === this.me ? this.R.team - 1 : this.mates.has(id) ? this.mates.get(id).team - 1 : -1; }
+  tellSeats(i) { const rv = this.R.rvs.find(r => r.i === i), m = {k: 'seats', i, l: this.seats[i], a: rv.auth}; this.net.all(m); this.on_seats(m); }
+  on_seats(m) { const R = this.R, rv = R.rvs.find(r => r.i === m.i); if (!rv) return; this.seats[m.i] = m.l; const had = rv.auth; rv.auth = m.a; if (rv.auth === this.me && had !== this.me && rv.n) { rv.d.v.set(rv.n[9], rv.n[10], rv.n[11]); rv.d.still = 0; } if (rv !== R.rv || R.over) return; const k = m.l.indexOf(this.me); if (k >= 0 && !R.driving) R.board(k); }
+  puppet(rv, dt) {
+    const n = rv.n, d = rv.d; if (n) { rv.age += dt; const e = Math.min(rv.age, .3), k = Math.min(1, dt * 13); tp.set(n[2] + n[9] * e, n[3] + n[10] * e, n[4] + n[11] * e); if (tp.distanceTo(d.p) > 9) d.p.copy(tp); else d.p.lerp(tp, k); d.q.slerp(tq.set(n[5], n[6], n[7], n[8]), k); d.v.set(n[9], n[10], n[11]); d.steer = n[12]; rv.read(); rv.thr = n[13]; rv.rpm = n[14]; rv.hull = n[15]; rv.fuel = n[16]; const dead = !!(n[17] & 1); if (dead && !rv.dead) { this.R.fx.boom(rv.x, rv.y + 1.4, rv.z, 2); A.at('boom', rv.x, rv.z, .7); if (rv === this.R.rv) this.R.ui.say('The RV has broken down. Get out and patch it.', 'bad'); } rv.dead = dead; rv.nit = !!(n[17] & 2); for (const w of d.ws) { w.rot += rv.f * dt / w.R; if (w.st) w.st1 = n[12]; } } rv.pose(); for (const t of rv.v.turrets) if (t.wy !== undefined) { t.t.rotation.y += wrap(t.wy - t.t.rotation.y) * Math.min(1, dt * 12); t.p.rotation.x += (t.wp - t.p.rotation.x) * Math.min(1, dt * 12); }
+  }
+  // hull damage, repairs and fuel go to whoever runs that RV
+  care(rv, op, n) { if (rv.auth === this.me) this.R.tend(rv, op, n); else this.to(rv.auth, {k: 'care', i: rv.i, op, n: R1(n)}); }
+  on_care(m) { const rv = this.R.rvs.find(r => r.i === m.i); if (rv && isFinite(m.n)) { if (rv.auth !== this.me) { if (this.host) this.net.to(rv.auth, m); return; } this.R.tend(rv, m.op, m.n); rv.shook = 1; } }
+  rvOut(rv) { this.up({k: 'leave', i: rv.i}); }
+  on_leave(m, id) {
+    const rv = this.R.rvs.find(r => r.i === m.i), t = this.team(m.i); if (!rv || rv.out || rv.auth !== id && id !== this.me) return; const l = this.aboard(rv), mine = [], loot = [], n = {...t.own.n};
+    // what the owner brought along stays his. Only what was found on the way is divided
+    for (const i of flat(this.store(rv)).items) { delete i.hid; if (t.own.u.has(i.u) && ITEMS[i.id].st <= 1) mine.push(i); else if (n[i.id] > 0 && ITEMS[i.id].st > 1) { const k = Math.min(n[i.id], i.n); n[i.id] -= k; mine.push({...i, n: k}); if (i.n > k) loot.push({...i, n: i.n - k}); } else loot.push(i); }
+    const store = grid(t.rv.store.w, t.rv.store.h); for (const i of mine) if (!add(store, i)) loot.push(i); const d = {k: 'rvout', i: m.i, l, rv: {hull: Math.round(rv.hull), fuel: rv.fuel, store}, n: loot.length}; this.net.all(d); this.on_rvout(d); if (!t.ai && l.length) this.divide(m.i, l, loot);
+  }
+  on_rvout(m) { const R = this.R, rv = R.rvs.find(r => r.i === m.i); if (!rv || rv.out) return; rv.out = 1; rv.v.g.visible = false; const t = this.team(m.i); if (!t.ai && t.owner === this.me) { this.fate = m.rv; if (this.settled) R.ui.G.rvHome(m.rv); } if (rv === R.rv && !R.over && m.l.includes(this.me)) { this.sharing = m.n > 0; R.finish('out'); } else if (rv === R.rv && !R.over) R.ui.say('Your crew drove off without you. You can still walk out', 'bad'); else if (rv !== R.rv) R.ui.say(`The ${TEAMS[m.i].n} crew got away`); }
+  // everybody who made it sees the haul, and says what he can do without
+  divide(i, l, loot) {
+    const all = []; for (const it of loot) { const o = ITEMS[it.id].st > 1 && all.find(q => q.id === it.id); if (o) o.n += it.n; else all.push(it); } all.sort((a, b) => ITEMS[b.id].v * b.n - ITEMS[a.id].v * a.n); if (!all.length) return; const D = this.cut_ = this.cut_ || {}, S = D[i] = {l, all, no: new Map(l.map(q => [q, new Set()])), ok: new Set(), end: null}; if (l.length === 1) return this.deal(i); for (const id of l) this.to(id, {k: 'split', i, all, s: 45}); S.end = setTimeout(() => this.deal(i), 46500);
+  }
+  on_split(m) { this.pie = {i: m.i, all: m.all, no: new Set(), ok: 0, t: performance.now() + m.s * 1000, votes: {}}; this.R.ui.G.splitting && this.R.ui.G.splitting(this.pie); }
+  pass(k) { const p = this.pie; if (!p) return; p.no.has(k) ? p.no.delete(k) : p.no.add(k); this.up({k: 'pass', i: p.i, no: [...p.no]}); } agree() { const p = this.pie; if (p) { p.ok = 1; this.up({k: 'agree', i: p.i}); } }
+  on_pass(m, id) { const S = this.cut_ && this.cut_[m.i]; if (!S || !S.no.has(id)) return; S.no.set(id, new Set(m.no)); const v = {}; S.all.forEach((_, k) => { const n = S.l.filter(q => S.no.get(q).has(k)).length; if (n) v[k] = n; }); for (const q of S.l) this.to(q, {k: 'votes', v, ok: S.ok.size, n: S.l.length}); }
+  on_votes(m) { if (this.pie) { this.pie.votes = m.v; this.pie.agreed = m.ok; this.R.ui.split && this.R.ui.split(); } }
+  on_agree(m, id) { const S = this.cut_ && this.cut_[m.i]; if (!S || !S.l.includes(id)) return; S.ok.add(id); this.on_pass({i: m.i, no: [...S.no.get(id)]}, id); if (S.ok.size >= S.l.filter(q => q === this.me || this.mates.has(q) && !this.mates.get(q).gone).length) this.deal(m.i); }
+  // stacks are cut into even parts. Everything else goes, dearest first, to whoever has the least so far
+  deal(i) {
+    const S = this.cut_[i]; if (!S || S.done) return; S.done = 1; clearTimeout(S.end); const get = new Map(S.l.map(q => [q, []])), sum = new Map(S.l.map(q => [q, 0])), give = (q, it) => { get.get(q).push(it); sum.set(q, sum.get(q) + ITEMS[it.id].v * it.n); };
+    S.all.forEach((it, k) => { let w = S.l.filter(q => !S.no.get(q).has(k)); if (!w.length) w = [this.team(i).owner].filter(q => S.l.includes(q)); if (!w.length) w = S.l; w = w.map(q => [Math.random(), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]); if (ITEMS[it.id].st > 1) { const e = Math.floor(it.n / w.length); let rest = it.n - e * w.length; for (const q of w.sort((a, b) => sum.get(a) - sum.get(b))) { const n = e + (rest-- > 0 ? 1 : 0); if (n) give(q, {...make(it.id, n)}); } } else { w.sort((a, b) => sum.get(a) - sum.get(b)); give(w[0], it); } });
+    for (const q of S.l) this.to(q, {k: 'share', l: get.get(q)});
+  }
+  on_share(m) { this.sharing = false; this.pie = null; this.R.ui.G.share((m.l || []).filter(clean)); }
+  // ---------- loot: one pair of hands in a container at a time ----------
+  open(b, go) { if (this.held && this.held !== b.c) this.close(); this.asks.set(b.c, go); this.up({k: 'open', c: b.c}); }
+  on_open(m, id) { const b = this.boxes.get(m.c), h = this.locks.get(m.c); if (!b) return; if (h !== undefined && h !== id && this.alive(h)) { const n = h === this.me ? this.mp.men.find(q => q.id === h).name : this.mates.get(h).name; this.to(id, {k: 'busy', c: m.c, n}); return; } this.locks.set(m.c, id); this.R.roll(b); this.to(id, {k: 'has', c: m.c, d: b.per ? {per: b.per} : {g: b.g}}); }
+  alive(id) { return id === this.me ? !this.R.over : this.mates.has(id) && !this.mates.get(id).out && !this.mates.get(id).dead; }
+  on_busy(m) { this.asks.delete(m.c); this.R.ui.say(`${m.n} is already going through that`, 'bad'); }
+  on_has(m) { const b = this.boxes.get(m.c), go = this.asks.get(m.c); if (!b || !go) return; this.asks.delete(m.c); if (!this.host) this.fill(b, m.d); this.held = m.c; this.last = JSON.stringify(b.per || b.g); go(b); }
+  fill(b, d) { if (d.per) { if (!b.per) b.per = d.per; else Object.assign(b.per, d.per); } else if (b.g) { b.g.w = d.g.w; b.g.h = d.g.h; b.g.items = d.g.items; } else b.g = d.g; }
+  // whatever changed in the open container
+  push() { const b = this.held && this.boxes.get(this.held); if (b) { const s = JSON.stringify(b.per || b.g); if (s !== this.last) { this.last = s; this.up({k: 'put', c: this.held, d: JSON.parse(b.per ? `{"per":${s}}` : `{"g":${s}}`)}); } } const k = JSON.stringify(kitOf(this.R.P.person)); if (k !== this.kitS) { this.kitS = k; this.all({k: 'kit', id: this.me, kit: JSON.parse(k)}); } }
+  close() { if (!this.held) return; this.push(); const c = this.held; this.held = null; this.up({k: 'shut', c}); }
+  on_shut(m, id) { if (this.locks.get(m.c) === id) this.locks.delete(m.c); }
+  on_put(m, id) { const b = this.boxes.get(m.c); if (!b || this.locks.get(m.c) !== id) return; if (id !== this.me) this.fill(b, m.d); this.spread(b, id); }
+  // others need to know what a stripped body looks like, what lies in a pile, and what your crew has in the RV
+  spread(b, id) { if (b.per) { const w = {}; for (const s in b.per.slots) if (b.per.slots[s]) w[s] = b.per.slots[s].id; const m = {k: 'bare', c: b.c, w}; this.net.all(m, id); if (id !== this.me) this.on_bare(m); } else if (b.kind === 'drop') { const m = {k: 'pile', c: b.c, p: [b.x, b.y, b.z], g: b.g}; this.net.all(m, id); if (id !== this.me) this.R.heap(b); } else if (b.kind === 'rv') this.stock(b, id); }
+  stock(b, not) { for (const m of this.mates.values()) if (m.team - 1 === b.ri && m.id !== not) this.net.to(m.id, {k: 'stock', c: b.c, g: b.g}); }
+  on_stock(m) { if (this.held !== m.c) { const b = this.boxes.get(m.c); if (b) this.fill(b, {g: m.g}); } }
+  on_bare(m) { const b = this.boxes.get(m.c); if (!b || !b.o) return; b.left = m.w; this.R.undress(b, m.w); }
+  // ammunition the roof guns eat
+  use(rv, id, n) { take([this.store(rv)], id, n); if (!this.host) this.net.up({k: 'use', i: rv.i, id, n}); }
+  on_use(m) { const t = this.team(m.i); if (t && ITEMS[m.id]) take([t.rv.store], m.id, Math.min(50, m.n)); }
+  drop(it, p) { this.up({k: 'drop', p: P3(p), it}); }
+  on_drop(m, id) { const R = this.R, it = clean(m.it); if (!it) return; let b = R.drops.find(d => Math.hypot(d.x - m.p[0], d.z - m.p[2]) < 2 && !this.locks.has(d.c)); if (!b) b = this.pileAt('d' + ++this.pile, m.p); if (it.g && it.g.items.length) { const r = it.g.items; it.g.items = []; for (const o of r) while (!add(b.g, o)) b.g.h++; } while (!add(b.g, it)) b.g.h++; R.heap(b); this.net.all({k: 'pile', c: b.c, p: [b.x, b.y, b.z], g: b.g}); }
+  pileAt(c, p) { const R = this.R, b = this.reg(R.pileBox(p[0], p[1], p[2]), c); return b; }
+  on_pile(m) { let b = this.boxes.get(m.c); if (!b) b = this.pileAt(m.c, m.p); if (this.held !== m.c) this.fill(b, {g: m.g}); this.R.heap(b); }
+  // ---------- other players ----------
+  move(m, dt) {
+    const R = this.R, n = m.n, T = m.T; if (m.dead) { m.dead += dt; if (Math.hypot(m.x - (R.view || R.p).x, m.z - (R.view || R.p).z) < 160 || m.dead < 6) { m.man.vis = true; m.man.pose(dt, m.x, m.y, m.z, m.yaw, {speed: 0, fine: 1, hit: m.fall || [0, 0, 0], pitch: 0, id: null, dead: cl(m.dead / .6, .01, 1), back: true, grime: .15}); const dl = m.man.a.doll; if (dl && m.box) { m.box.x = dl.mid.x; m.box.y = dl.mid.y + .05; m.box.z = dl.mid.z; } } else m.man.hide(); return; } if (m.out || !n) { m.man.hide(); return; }
+    m.age += dt; if (m.rv) { m.x = m.rv.x; m.y = m.rv.y; m.z = m.rv.z; } else { const e = Math.min(m.age, .22), tx = n[2] + n[5] * e, tz = n[4] + n[6] * e, k = Math.min(1, dt * 14); if (Math.hypot(tx - m.x, tz - m.z) > 5) { m.x = tx; m.z = tz; m.y = n[3]; } else { m.x += (tx - m.x) * k; m.z += (tz - m.z) * k; m.y += (n[3] - m.y) * k; } }
+    m.yaw += wrap(n[7] - m.yaw) * Math.min(1, dt * 16); m.pit += (n[8] - m.pit) * Math.min(1, dt * 16); T.x = m.x; T.y = m.y; T.z = m.z; T.rv = m.rv; T.crouch = !!(m.f & 1); T.prone = !!(m.f & 2); T.roll = n[11]; T.light = !!(m.f & 32); T.moving = m.rv ? 0 : Math.hypot(n[5], n[6]); T.dead = m.dead || m.out;
+    const v = R.view || R.p, d = Math.hypot(m.x - v.x, m.z - v.z); m.d = d; const s = SEL[n[10]] || 'melee', it = m.kit[s], id = Array.isArray(it) ? it[0] : it, g = id && ITEMS[id].gun; if (m.rv || d > (R.power > 1 ? 320 : 210)) { m.man.hide(); return; } m.man.vis = true; const roll = n[11] > 0 ? Math.min(.99, n[11] + m.age / .74) : 0, eat = FOOD[n[15] - 1], sp = Math.hypot(n[5], n[6]);
+    m.man.pose(dt, m.x, m.y, m.z, roll ? m.yaw + wrap(n[12] - m.yaw) * cl(roll / .12, 0, 1) * (1 - cl((roll - .74) / .26, 0, 1)) : m.yaw, {speed: sp, roll, fine: d < 25, hit: [0, 0, 0], crouch: T.crouch, prone: T.prone, pitch: m.pit, id, gun: !!g, aiming: !!(m.f & 4), swing: n[13] ? Math.min(.99, n[13] + m.age) : 0, sel: s, busy: !!(m.f & 16), eat: eat ? {id: eat, k: KIND[eat], u: Math.min(1, n[16] + m.age * .4)} : null, scoped: Array.isArray(it), reload: n[14], dead: 0, back: true, grime: .15});
+    if (sp > 1 && !T.crouch && !T.prone && d < 26 && (m.sd = (m.sd || 0) + sp * dt) > (m.f & 8 ? 2.4 : 1.7)) { m.sd = 0; A.at('step', m.x, m.z, m.f & 8 ? 1 : .6); }
+  }
+  // people in the way of a bullet: [{m, t, head}]
+  ray(o, d, max, team) { const r = []; for (const m of this.mates.values()) { if (m.dead || m.out || m.rv || !m.n || m.team === team) continue; const lo = m.f & 2, h = lo ? .5 : m.f & 1 ? 1.25 : 1.85, wx = m.x - o.x, wz = m.z - o.z, h2 = d.x * d.x + d.z * d.z, t = Math.max(0, (wx * d.x + wz * d.z) / (h2 || 1e-6)); if (t > max) continue; const l = Math.hypot(o.x + d.x * t - m.x, o.z + d.z * t - m.z), y = o.y + d.y * t - m.y; if (l > (lo ? .55 : .34) || y < -.1 || y > h) continue; r.push({m, t: Math.max(0, t - .15), head: y > h - .3 && l < .22 ? 1 : 0}); } return r; }
+  hurtMate(m, n, zone, dx, dz) { this.to(m.id, {k: 'wound', n: R1(n), z: zone, b: [R1(dx * 3.4), .3, R1(dz * 3.4)], who: this.me}); }
+  // ---------- the end of it ----------
+  dead(per, p, fall) { this.all({k: 'dead', id: this.me, per, p: P3(p), y: R1(this.R.yaw), f: fall.map(R1), by: this.by ?? -1}); this.bodyBox({id: this.me, name: this.mp.men.find(q => q.id === this.me).name, kit: kitOf(per)}, per, p); if (this.host) this.freeSeat(this.me); else this.up({k: 'over'}); }
+  bodyBox(m, per, p) { for (const g of GRIDS) { const c = cell(per, g); if (c) for (const i of c.items) delete i.hid; } const b = this.reg({kind: 'corpse', n: m.name, x: p.x, y: p.y + .3, z: p.z, body: 1, per: this.host ? per : null, o: {seed: 50 + m.id, role: '', grime: .15, look: null, man: m.man, mate: 1}}, 'p' + m.id); this.R.undress(b, Object.fromEntries(Object.entries(m.kit).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]))); this.R.W.boxes.push(b); return b; }
+  on_dead(m, id) { const q = this.mates.get(m.id); if (!q || q.dead) return; q.dead = .001; q.x = m.p[0]; q.y = m.p[1]; q.z = m.p[2]; q.yaw = m.y; q.fall = m.f; q.kit = {...q.kit}; q.box = this.bodyBox(q, m.per, {x: q.x, y: q.y, z: q.z}); q.T.dead = 1; if (this.host) { this.freeSeat(q.id); this.freeLocks(q.id); } if (q.team === this.R.team) this.R.ui.say(`${q.name} is dead`, 'bad'); else if (m.by === this.me) { this.R.ui.say(`You killed ${q.name}`); this.R.kills++; } }
+  on_over() {}
+  on_halt() { if (!this.R.over) { this.R.ui.say('The host ended the raid', 'bad'); this.R.finish('cut'); } }
+  out(why) { this.all({k: 'gone', id: this.me, why}); if (this.host) { this.freeSeat(this.me); this.freeLocks(this.me); } }
+  on_gone(m) { const q = this.mates.get(m.id); if (!q || q.out) return; q.out = 1; q.T.dead = 1; q.man.hide(); if (this.host) { this.freeSeat(q.id); this.freeLocks(q.id); } if (q.team === this.R.team && m.why === 'out') this.R.ui.say(`${q.name} made it out`); }
+  freeLocks(id) { for (const [c, h] of this.locks) if (h === id) this.locks.delete(c); }
+  freeSeat(id) { for (const i in this.seats) { const rv = this.R.rvs.find(r => r.i === +i), s = this.seats[i], k = s.indexOf(id); if (k < 0 && !(rv && rv.auth === id)) continue; if (k >= 0) s[k] = null; if (rv && rv.auth === id) rv.auth = this.anyOf(+i, id); this.tellSeats(+i); } }
+  // somebody to look after a parked RV
+  anyOf(i, not) { const l = this.mp.men.filter(m => m.team === i && m.id !== not && (m.id === this.me ? !this.R.over : this.mates.has(m.id) && !this.mates.get(m.id).out && !this.mates.get(m.id).dead)); return l.length ? l[0].id : this.me; }
+  // a player's connection dropped
+  left(id) { const q = this.mates.get(id); if (!q) return; q.gone = 1; if (!q.out) { this.on_gone({id, why: 'left'}); this.net.all({k: 'gone', id, why: 'left'}); } this.ready.add(id); }
+  cut(why) { const R = this.R; for (const m of this.mates.values()) if (!m.dead) { m.out = 1; m.man.hide(); } this.net = {to() {}, all() {}, up() {}, bin() {}, binAll() {}}; if (!R.over) { R.ui.say(why, 'bad'); R.finish('cut'); } else R.ui.cut && R.ui.cut(); }
+  // who is still in there
+  get left_() { return [...this.mates.values()].filter(m => !m.out && !m.dead); }
+}

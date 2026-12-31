@@ -37,6 +37,17 @@ If you die, you lose what you are wearing, what you are carrying and what is sto
 
 You need a keyboard and mouse. The game goes full screen when you press Start. You can turn that off under Hit the road.
 
+## Play together
+
+Open **Play together** in the garage, start a lobby and send the invite link or the five-letter code. Up to four people share one RV, and up to five crews are in the county at once. Every crew nobody picks is played by the computer.
+
+- The driver gets in and out at the driver's door. Everybody else uses the passenger door or the side door. Whoever has his hands free works the roof guns.
+- Your way out is on the far side of the map from where you start.
+- Another crew's empty RV can be broken into with a crowbar. It takes 9 seconds and it is loud.
+- When your RV gets out, what you found is split evenly. Click what you do not want, and it goes to the others.
+
+The host's computer runs the raid, so the host should stay until everybody is done. Players connect straight to each other, and the free public PeerJS server only introduces them. Some strict networks, such as schools and offices, block that.
+
 ## Run it yourself
 
 There is nothing to build. Serve the folder with any web server, for example `python3 -m http.server`, and open the address it prints.

@@ -10,7 +10,7 @@ import {CARS, EngineCore} from './enginedsp.js';
 const LEVEL = .68, mods = new WeakMap();
 const load = (c, url) => {
   if (!mods.has(c)) mods.set(c, (async () => {
-    if (c.audioWorklet) for (const u of [].concat(url || new URL('./enginedsp.js', import.meta.url).href)) try { await c.audioWorklet.addModule(u); return true; } catch (e) {}
+    if (c.audioWorklet) for (const u of [].concat(url || new URL('./enginedsp.js' + new URL(import.meta.url).search, import.meta.url).href)) try { await c.audioWorklet.addModule(u); return true; } catch (e) {}
     return false;
   })());
   return mods.get(c);

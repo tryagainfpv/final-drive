@@ -1,0 +1,56 @@
+// The lobby: who is here, which team they are on, who is ready. The host keeps the list and everybody else gets copies.
+import {Net, newCode} from './net.js';
+import {rollRig} from './bots.js';
+export const TEAMS = [{n: 'Red', c: '#ef5b4c'}, {n: 'Blue', c: '#58a6f0'}, {n: 'Green', c: '#63c77a'}, {n: 'Yellow', c: '#ffc93c'}, {n: 'Purple', c: '#b98cf0'}], SEATS = 4;
+const clean = s => String(s || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 16) || 'Driver', flat = o => JSON.parse(JSON.stringify(o));
+export class Party {
+  // G: the game. ui: told whenever something changed
+  constructor(G, ui) { this.G = G; this.ui = ui; this.net = null; this.L = null; this.busy = ''; this.err = ''; this.link = null; this.wait = []; this.pack = new Map(); }
+  get on() { return !!this.L; } get host() { return !!(this.net && this.net.host); } get me() { return this.net ? this.net.me : 0; } get mine() { return this.L && this.L.p.find(p => p.id === this.me); }
+  get name() { return clean(this.G.S.name || ''); }
+  wire() { return new Net({msg: (id, m) => this.hear(id, m), bin: (id, b) => this.link && this.link.bin(id, b), join: (id, i) => { this.seat({id, name: clean(i.name), team: 0, ready: 0, raid: 0}); this.tell(); this.ui.say(`${clean(i.name)} joined`); }, left: id => this.left(id), lost: why => this.lost(why)}); }
+  async create() {
+    if (this.busy) return; this.busy = 'Opening a lobby…'; this.err = ''; this.ui.lobby(); for (let i = 0; i < 4; i++) { const code = newCode(); this.net = this.wire(); try { await this.net.create(code); this.L = {code, ai: 1, p: [], rv: {}, on: 0}; this.seat({id: 0, name: this.name, team: 0, ready: 0, raid: 0}); break; } catch (e) { this.net.close(); this.net = null; if (e.message !== 'taken') { this.err = e.message; break; } } } this.busy = ''; this.ui.lobby();
+  }
+  async enter(code) {
+    if (this.busy) return; code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(-5); if (code.length < 5) { this.err = 'A code has five letters or numbers'; this.ui.lobby(); return; } this.busy = `Joining ${code}…`; this.err = ''; this.ui.lobby(); this.net = this.wire(); try { await this.net.join(code, {name: this.name}); } catch (e) { this.net.close(); this.net = null; this.L = null; this.err = e.message; } this.busy = ''; this.ui.lobby();
+  }
+  leave() { const l = this.link; this.link = null; if (this.net) this.net.close(); this.net = null; this.L = null; this.pack.clear(); this.wait = []; if (l) l.cut('You left the lobby'); this.ui.lobby(); }
+  lost(why) { const l = this.link; if (this.net) this.net.close(); this.net = null; this.L = null; this.link = null; this.err = why; if (l) l.cut(why); else this.ui.say(why, 'bad'); this.ui.lobby(); }
+  left(id) { const p = this.L.p.find(q => q.id === id); this.L.p = this.L.p.filter(q => q.id !== id); this.pack.delete(id); if (this.link) this.link.left(id); if (p) this.ui.say(`${p.name} left`); this.tell(); }
+  // the first team with room, fullest first so friends end up together
+  seat(p) { const n = t => this.L.p.filter(q => q.team === t).length; p.team = [0, 1, 2, 3, 4].find(t => n(t) < SEATS) ?? 0; this.L.p.push(p); }
+  tell() { if (!this.host) return; for (const t of [0, 1, 2, 3, 4]) { const l = this.L.p.filter(p => p.team === t); if (!l.some(p => p.id === this.L.rv[t])) this.L.rv[t] = l.length ? l[0].id : null; } this.net.all({k: 'lobby', L: this.L}); this.ui.lobby(); }
+  // what you want changed. The host does it, guests ask
+  ask(m) { if (this.host) this.hear(0, m); else if (this.net) this.net.up(m); }
+  // everything about you the others need to see you, and your RV in case your team takes it
+  bag() { const P = this.G.P; return {kit: kitOf(P.person), rv: flat({fit: P.rv.fit, hull: P.rv.hull, fuel: P.rv.fuel, store: P.rv.store})}; }
+  ready(on) { this.ask({k: 'ready', on: on ? 1 : 0, bag: on ? this.bag() : null}); }
+  // anything about your gear changed after you said ready
+  stale() { const m = this.mine; if (m && m.ready && !this.link) this.ready(0); }
+  hear(id, m) {
+    if (this.host) {
+      const p = this.L.p.find(q => q.id === id); if (!p) return;
+      if (m.k === 'team') { if (!p.ready && m.t >= 0 && m.t < 5 && this.L.p.filter(q => q.team === m.t).length < SEATS) { p.team = m.t | 0; this.tell(); } return; }
+      if (m.k === 'ready') { p.ready = m.on ? 1 : 0; if (m.on && m.bag) this.pack.set(id, m.bag); this.tell(); return; }
+      if (m.k === 'rv') { this.L.rv[p.team] = id; this.tell(); return; } if (m.k === 'name') { p.name = clean(m.n); this.tell(); return; } if (m.k === 'home') { p.raid = 0; p.ready = 0; this.tell(); return; }
+    } else {
+      if (m.k === 'lobby') { this.L = m.L; this.ui.lobby(); return; } if (m.k === 'start') { this.begin(m.d); return; }
+    }
+    if (this.link) this.link.hear(id, m); else if (this.starting) this.wait.push([id, m]);
+  }
+  get can() { return this.host && !this.L.on && this.L.p.every(p => p.ready || p.id === 0); }
+  start() {
+    if (!this.can) return; this.pack.set(0, this.bag()); const seed = this.G.seed || Math.floor(Math.random() * 1e9), teams = [], men = this.L.p.map(p => ({id: p.id, name: p.name, team: p.team, kit: this.pack.get(p.id).kit}));
+    for (let t = 0; t < 5; t++) { const l = this.L.p.filter(p => p.team === t), own = this.L.rv[t]; if (l.length) { const o = l.find(p => p.id === own) || l[0]; teams.push({i: t, ai: 0, owner: o.id, ids: [o.id, ...l.filter(p => p !== o).map(p => p.id)], rv: this.pack.get(o.id).rv}); } else if (this.L.ai) teams.push({i: t, ai: 1, owner: 0, ids: [], ...rollRig()}); }
+    this.L.on = 1; for (const p of this.L.p) p.raid = 1; const d = {seed, t: Math.random() * .1, teams, men}; this.net.all({k: 'start', d}); this.tell(); this.begin(d);
+  }
+  begin(d) { this.starting = 1; this.G.goTogether({...d, me: this.me, host: this.host, party: this}); }
+  // the raid is built and listening
+  attach(link) { this.link = link; this.starting = 0; const w = this.wait; this.wait = []; for (const [id, m] of w) link.hear(id, m); }
+  // everybody is out or dead
+  done() { this.link = null; if (this.host && this.L) { this.L.on = 0; for (const p of this.L.p) { p.raid = 0; p.ready = 0; } this.tell(); } }
+}
+// what somebody is seen wearing and carrying
+export const kitOf = p => { const k = {}; for (const s in p.slots) if (p.slots[s]) k[s] = p.slots[s].scope ? [p.slots[s].id, 1] : p.slots[s].id; return k; };
+export const kitWear = k => { const slots = {}; for (const s in k) slots[s] = Array.isArray(k[s]) ? {id: k[s][0], scope: 1} : {id: k[s]}; return {slots}; };

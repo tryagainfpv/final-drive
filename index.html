@@ -3,7 +3,7 @@
 <meta name="claude:search" content="A cel-shaded 3D extraction shooter that runs in the browser. Drive an upgradeable RV into a county that is generated fresh each raid, park outside the barricades, and loot a small town, an army base, apartment blocks, a resort or a freight depot on foot while scavs shoot back. Get out through the county line to craft, trade and bolt weapons, armor and extra rooms onto the RV. Grid inventory, third person shooter, keyboard and mouse. Prototype.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;900&display=swap">
-<link rel="stylesheet" href="style.css"></head>
+<link rel="stylesheet" href="style.css?v=106becd2"></head>
 <body>
 <canvas id="view"></canvas>
 <div id="hud" hidden>
@@ -12,11 +12,14 @@
   <canvas id="compass" width="1040" height="104"></canvas><div id="clock"></div>
   <div id="prompt"></div><div id="exitbar"></div>
   <div id="vitals"><div id="fxs"></div><label>Health</label><div class="bar hp"><u></u><s></s></div><label>Stamina</label><div class="bar st"><u></u></div><div class="pair"><div class="vit fo"><label>Food</label><div class="bar"><u></u></div></div><div class="vit wa"><label>Water</label><div class="bar"><u></u></div></div></div></div>
+  <div id="tags"></div>
   <div id="gunbox"></div><div id="dash"></div>
 </div>
+<div id="watch" hidden></div>
 <canvas id="map" width="1000" height="1000" hidden></canvas>
 <div id="screen" hidden></div>
 <div id="tip" hidden></div><div id="ctx" hidden></div><div id="ghost" hidden></div><div id="toast"></div>
 <div id="load"><h1>Final Drive</h1><p id="loadmsg">Loading the garage…</p></div>
-<script type="module" src="js/main.js"></script>
+<script type="importmap">{"imports": {"./js/actors.js": "./js/actors.js?v=106becd2", "./js/ambient.js": "./js/ambient.js?v=106becd2", "./js/audio.js": "./js/audio.js?v=106becd2", "./js/bots.js": "./js/bots.js?v=106becd2", "./js/coop.js": "./js/coop.js?v=106becd2", "./js/data.js": "./js/data.js?v=106becd2", "./js/doll.js": "./js/doll.js?v=106becd2", "./js/dress.js": "./js/dress.js?v=106becd2", "./js/drive.js": "./js/drive.js?v=106becd2", "./js/engineaudio.js": "./js/engineaudio.js?v=106becd2", "./js/enginedsp.js": "./js/enginedsp.js?v=106becd2", "./js/forts.js": "./js/forts.js?v=106becd2", "./js/fx.js": "./js/fx.js?v=106becd2", "./js/gfx.js": "./js/gfx.js?v=106becd2", "./js/gunsynth.js": "./js/gunsynth.js?v=106becd2", "./js/inv.js": "./js/inv.js?v=106becd2", "./js/items3d.js": "./js/items3d.js?v=106becd2", "./js/main.js": "./js/main.js?v=106becd2", "./js/net.js": "./js/net.js?v=106becd2", "./js/party.js": "./js/party.js?v=106becd2", "./js/pois.js": "./js/pois.js?v=106becd2", "./js/props.js": "./js/props.js?v=106becd2", "./js/props2.js": "./js/props2.js?v=106becd2", "./js/raid.js": "./js/raid.js?v=106becd2", "./js/rig.js": "./js/rig.js?v=106becd2", "./js/rv.js": "./js/rv.js?v=106becd2", "./js/site.js": "./js/site.js?v=106becd2", "./js/ui.js": "./js/ui.js?v=106becd2", "./js/world.js": "./js/world.js?v=106becd2", "./vendor/three.core.min.js": "./vendor/three.core.min.js?v=106becd2", "./vendor/three.module.min.js": "./vendor/three.module.min.js?v=106becd2"}}</script>
+<script type="module" src="js/main.js?v=106becd2"></script>
 </body></html>

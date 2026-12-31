@@ -2,7 +2,7 @@
 import {EngineAudio} from './engineaudio.js';
 import {Ambient} from './ambient.js';
 import {GUNS as SHOTS, HAND, shot, tail, handling} from './gunsynth.js';
-let c, out, noise, eng, engOut, amb;
+let c, out, noise, eng, engOut, amb, eng2;
 export const snd = {vol: .8, bg: .7, on: false};
 export function start() {
   if (c) { c.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
@@ -17,6 +17,8 @@ export const setBg = v => { snd.bg = v; };
 // the world around, or nothing at all when s is left out
 export function ambience(dt = 0, s) { if (!amb) return; amb.vol = s ? snd.bg * 1.4 : 0; amb.step(dt, s || {night: 0, trees: 0, speed: 0}); }
 const LOUD = {pistol: 9, smg: 12, magnum: 14, rifle: 16, shotgun: 16, boom: 25, crash: 9, siren: 12};
+// the nearest RV that is not yours
+export function engine2(s, dt, kind) { if (!c) return; if (!eng2) { if (!s.level) return; eng2 = new EngineAudio(c, engOut); eng2.use(kind || 'truckv8'); } if (kind) eng2.use(kind); eng2.set(s, dt); }
 export function engine(s, dt, kind) { if (eng) { if (kind) eng.use(kind); eng.set(s, dt); } }
 const env = (g, v, a, d, t) => { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.0002, v), t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
 function hiss(v, f, q, d, type = 'lowpass', f2, t0 = 0, pan = 0) { const t = c.currentTime + t0, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = noise; s.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + d); env(g, v, .002, d, t); p.pan.value = pan; s.connect(b).connect(g).connect(p).connect(out); s.start(t, Math.random()); s.stop(t + d + .05); }
@@ -56,7 +58,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 export const setRoom = on => { snd.room = on; };
 const ALIAS = {rack: 'slide'};
 const last = {};
-export function play(n, v = 1, pan = 0, d = 0) { n = ALIAS[n] || n; const b = bank[n]; if (!c || c.state !== 'running' || !S[n] && !b || v < .01) return; const t = c.currentTime; if (last[n] && t - last[n] < .03) return; last[n] = t; if (b && b.dry && b.dry.length) { if (v > .12 && amb) amb.hush(14); try { gunshot(n, v, pan, d); } catch (e) {} return; } if (b && b.hand) { if (b.hand.length) voice(pickOf(b, b.hand), v * .3, pan, 1500 + 14000 * Math.exp(-d / 20), rnd(.95, 1.05)); return; } if (LOUD[n] && v > .12 && amb) amb.hush(LOUD[n]); try { S[n](v * .5, Math.max(-1, Math.min(1, pan))); } catch (e) {} }
+export function play(n, v = 1, pan = 0, d = 0) { n = ALIAS[n] || n; const b = bank[n]; if (!c || c.state !== 'running' || !S[n] && !b || v < .01) return; const t = c.currentTime; if (last[n] && t - last[n] < .03) return; last[n] = t; if (b && b.dry && b.dry.length) { if (v > .12 && amb) amb.hush(14); try { gunshot(n, v, pan, d); } catch (e) {} return; } if (b && b.hand) { if (b.hand.length) voice(pickOf(b, b.hand), v * .5, pan, 1500 + 14000 * Math.exp(-d / 20), rnd(.95, 1.05)); return; } if (LOUD[n] && v > .12 && amb) amb.hush(LOUD[n]); try { S[n](v * .5, Math.max(-1, Math.min(1, pan))); } catch (e) {} }
 // distance and side from the listener
 export const ear = {x: 0, z: 0, yaw: 0};
 export function at(n, x, z, v = 1) { const dx = x - ear.x, dz = z - ear.z, d = Math.hypot(dx, dz); play(n, SHOTS[n] && bank[n] && bank[n].dry.length ? v : v / (1 + d * .09), d < 1 ? 0 : (dz * Math.sin(ear.yaw) - dx * Math.cos(ear.yaw)) / d * .7, d); }

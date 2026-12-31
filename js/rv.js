@@ -178,6 +178,8 @@ function turret(g, k, L, o, id, slot, z0, up) {
 }
 
 const nq = new THREE.Vector3(), pq = new THREE.Vector3(), oq = new THREE.Vector3(), hitQ = {};
+// where people get in and out, from the middle of the RV: the driver's door on the left, the passenger's opposite, and the side door behind it
+export const DOORS = [{n: 'driver', x: 1.72, z: 2.3}, {n: 'passenger', x: -1.72, z: 2.3}, {n: 'side', x: -1.86, z: -.35}];
 export class RV {
   constructor(scene, W, fit, hull, fuel) {
     this.W = W; const s = this.st = rvStats(fit); this.v = buildRV(fit); scene.add(this.v.g); this.hull = Math.min(hull, s.hull); this.fuel = Math.min(fuel, s.tank); const n = this.v.wheels.length / 2 - 2; this.len = this.v.front - this.v.rear; this.mid = (this.v.front + this.v.rear) / 2;
@@ -190,6 +192,12 @@ export class RV {
   local(x, z) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw), dx = x - this.x, dz = z - this.z; return [dx * c - dz * s, dx * s + dz * c]; }
   // how far outside the body a point is
   gap(x, z) { const [a, b] = this.local(x, z), dx = Math.max(Math.abs(a) - 1.3, 0), dz = Math.max(b - this.v.front, this.v.rear - b, 0); return Math.hypot(dx, dz); }
+  // how far along a ray the body is, or max
+  ray(o, d, max) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw), [a, b] = this.local(o.x, o.z), P = [a, o.y - this.y, b], D = [d.x * c - d.z * s, d.y, d.x * s + d.z * c], lo = [-1.27, .45, this.v.rear], hi = [1.27, 3.1, this.v.front]; let t0 = 0, t1 = max; for (let i = 0; i < 3; i++) { if (Math.abs(D[i]) < 1e-6) { if (P[i] < lo[i] || P[i] > hi[i]) return max; continue; } let u = (lo[i] - P[i]) / D[i], v = (hi[i] - P[i]) / D[i]; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) return max; } return t0; }
+  // the nearest door somebody could reach from here
+  door(x, z, r = 1.5) { let b = r, n = -1; DOORS.forEach((q, i) => { const [a, c] = this.at(q.x, q.z), d = Math.hypot(a - x, c - z); if (d < b) { b = d; n = i; } }); return n; }
+  // the body as a row of round posts, for other RVs to bump into
+  posts() { const l = this.ps = this.ps || Array.from({length: 4}, () => ({r: 1.3, rv: this})), a = this.v.rear + 1.2, b = this.v.front - 1.2; l.forEach((q, i) => { [q.cx, q.cz] = this.at(0, a + (b - a) * i / 3); q.y0 = this.y; q.y1 = this.y + 3; }); return l; }
   get speed() { return this.f; }
   // in: t throttle -1..1, s steer -1..1, brake, boost. on: callbacks for hits
   step(dt, i, on) {
@@ -198,7 +206,7 @@ export class RV {
     this.read(); const sp = Math.hypot(d.v.x, d.v.z); if (!this.dead) this.fuel = Math.max(0, this.fuel - sp * dt * s.use * (nit ? 2 : 1)); this.thr = d.th; this.nit = nit; this.rpm = d.rpm; this.gear = d.gear;
     if (d.still < .6) { // walls, trees, wrecks
       const A = {x: 0, z: 0, yaw: this.yaw, hx: 1.27, hz: this.len / 2}; for (let pass = 0; pass < 2; pass++) { [A.x, A.z] = this.at(0, this.mid); let any = 0;
-        for (const q of W.near(A.x, A.z, this.len / 2 + 1.4)) {
+        for (const q of [...W.near(A.x, A.z, this.len / 2 + 1.4), ...(W.cars || []).filter(q => q.rv !== this && Math.hypot(q.cx - A.x, q.cz - A.z) < this.len / 2 + 3)]) {
           if (q.off || q.y1 < this.y + .42 || q.y0 > this.y + 3.1) continue; const h = touch(A, q, hitQ); if (!h) continue; const px = h.px, pz = h.pz; if (on.solid(q, sp, px, pz)) continue; any = 1; nq.set(h.nx, 0, h.nz); pq.set(px, d.p.y - .1, pz); const dep = Math.min(h.d, 1.2); d.p.x += h.nx * dep; d.p.z += h.nz * dep; A.x += h.nx * dep; A.z += h.nz * dep; d.still = 0;
           const v = d.hit(pq, nq, .12, .28); if (v > 3 && !pass) on.crash(v, px, pz);
         } if (!any) break; }

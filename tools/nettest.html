@@ -1,0 +1,8 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Connection test</title><body style="font:18px/1.5 Arial;padding:30px;background:#0f5c46;color:#fff"><h1>Connection test</h1><p>Opens a lobby and joins it from this same page, through the public server the game uses.</p><pre id="o"></pre>
+<script type="module">
+import {Net, newCode, VER} from '../js/net.js';
+const o = document.getElementById('o'), say = t => o.textContent += t + '\n', t0 = performance.now(), T = () => ((performance.now() - t0) / 1000).toFixed(1) + ' s  ';
+const code = newCode(); let host, guest; host = new Net({msg: (id, m) => { say(T() + 'host heard: ' + m.t); host.to(id, {k: 'x', t: 'and back'}); host.bin(id, new Float32Array([1, 2, 3]).buffer); }, bin() {}, join: id => say(T() + 'guest ' + id + ' came in'), left() {}, lost() {}});
+guest = new Net({msg: (id, m) => m.t && say(T() + 'guest heard: ' + m.t), bin: (id, b) => say(T() + 'fast channel works, ' + b.byteLength + ' bytes. ALL GOOD'), join() {}, left() {}, lost: w => say(w)});
+try { await host.create(code); say(T() + 'lobby ' + code + ' is open'); await guest.join(code, {name: 'Test'}); say(T() + 'joined'); guest.up({k: 'x', t: 'hello'}); } catch (e) { say('FAILED: ' + e.message); }
+</script>
