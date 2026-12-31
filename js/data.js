@@ -365,4 +365,6 @@ export const STOCK_POOL = [['a12', 9, 12, 24], ['a556', 9, 20, 60], ['shotgun', 
 export const MARKUP = 1.35;
 
 // ---------- inventory pictures: photographs of the 3D models, made by tools/icons.mjs ----------
+// the free kit at the dealer: a pistol, two stacks of rounds, five bandages, whatever was in the lost property box, and a small pack
+export const FREEKIT = {gear: [['a9', 60], ['a9', 60], ['bandage', 5]], top: ['tee', 'tee2', 'polo', 'longsleeve', 'campshirt', 'flannel', 'flannel2', 'hoodie', 'hoodie2', 'denimjacket', 'raincoat'], pants: ['jeans', 'jeans2', 'shorts', 'track', 'cargo', 'overalls', 'snowpants'], head: [null, null, 'beanie', 'beanie2', 'cap', 'dorag'], bag: ['sling', 'bag1']};
 export const icon = (id, r) => { const d = ITEMS[id]; return r ? `<img alt="" draggable="false" class="r" src="img/${id}.webp" style="width:${d.w / d.h * 100}%;height:${d.h / d.w * 100}%">` : `<img alt="" draggable="false" src="img/${id}.webp">`; };

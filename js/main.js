@@ -3,7 +3,7 @@ import {THREE, Gfx, Air, Kit, paint, sign, dispose, toon} from './gfx.js';
 import {Raid} from './raid.js';
 import {UI} from './ui.js';
 import {buildRV, SECL, REAR} from './rv.js';
-import {ITEMS} from './data.js';
+import {ITEMS, FREEKIT} from './data.js';
 import {loadPeople, PEOPLE, Crowd, lin} from './rig.js';
 import {loadStock, stockGeo} from './items3d.js';
 import * as PR from './props.js';
@@ -27,7 +27,13 @@ const G = window.__game = {
   S: {vol: .8, bg: .7, full: true, sens: 1, inv: false, low: false, ...get(SKEY)}, P: mend(get(KEY)) || fresh(), raid: null, k: {}, paused: false,
   save() { if (!this.raid) put(KEY, this.P); }, // nothing is saved mid-raid: closing the page puts you back before you left
   set(n, v) { this.S[n] = v; put(SKEY, this.S); if (n === 'vol') A.setVol(v); if (n === 'bg') A.setBg(v); if (n === 'low') gfx.low(v); if (n === 'full') v ? full() : unfull(); },
-  wipe() { this.P = fresh(); ui.restock(); this.save(); this.refit(); this.home(); }, kit() { starter(this.P); ui.say('Clothes, pistol, crowbar, pack and 120 rounds. Bring them back this time.'); },
+  wipe() { this.P = fresh(); ui.restock(); this.save(); this.refit(); this.home(); }, 
+  // one free kit a raid, so losing everything never locks anybody out. Put on where there is nothing on, the rest goes to the stash
+  kit() {
+    const P = this.P; if (P.kitAt === P.raids) return ui.say('One free kit per raid. There is a new one when you get back', 'bad'); const c = JSON.parse(JSON.stringify({person: P.person, stash: P.stash})), s = c.person.slots, any = l => l[Math.floor(Math.random() * l.length)]; let ok = true, put = 0; const stow = i => { if (!addAny([c.stash], i)) ok = false; else put++; }, wear = (k, id) => { if (!id) return; const i = make(id); if (k === 'sidearm') i.mag = 15; s[k] ? stow(i) : s[k] = i; };
+    wear('sidearm', 'pistol'); for (const k of ['top', 'pants', 'head', 'bag']) wear(k, any(FREEKIT[k])); for (const [id, n] of FREEKIT.gear) if (!addAny([s.bag.g, c.person.pock, c.stash], make(id, n))) ok = false;
+    if (!ok) return ui.say('No room in the stash for it', 'bad'); P.person = c.person; P.stash = c.stash; P.kitAt = P.raids; ui.say(put ? 'Free kit taken. What you already wear stays on, the rest is in your stash' : 'You are dressed, armed and ready to go');
+  },
   home() { A.start(); if (this.raid) { const N = this.raid.N; this.raid.free(); this.raid = null; if (N) { if (this.party.host) { if (N.left_.length) N.net.all({k: 'halt'}); this.party.done(); } else { this.party.link = null; this.party.ask({k: 'home'}); } ui.tab = 'lobby'; } } this.paused = false; $('hud').hidden = $('map').hidden = true; ui.box = null; this.refit(); ui.tab = ui.tab === 'road' ? 'stash' : ui.tab; ui.show('base'); this.baseCam(); lock(false); this.save(); },
   refit(slot) { base.fit(this.P.rv.fit); this.baseCam(slot); }, baseCam(s) { base.look(ui.tab === 'garage' ? s || ui.slot : null); },
   go() { this.build(null); },
