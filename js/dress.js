@@ -7,7 +7,7 @@ export const SKIN = ['#e6b48e', '#e2ab84', '#d49a74', '#c68a62', '#a8714e', '#8a
 // s: {slot: item id}, o: {head, skin, beard, mohawk, hair, grime, seed, heavy}
 export function dress(s, o = {}) {
   const I = k => s[k] && ITEMS[s[k]], m = [], t = {C: lin(o.skin || SKIN[1]), A: W, B: W, D: W, E: W, F: W, G: W, H: W}, wear = d => { if (!d) return; m.push(...d.m); for (const k in d.t) t[k] = lin(...d.t[k]); };
-  if (o.heavy) return {m: ['heavy'], t, z: 0, bulk: 0};
+  if (o.heavy) { t.B = lin('#6a6048'); return {m: ['heavy', s.pants ? 'hvPants' : 'hvBoxers', ...[['top', 'hvTop'], ['vest', 'hvPlate'], ['hands', 'hvGloves'], ['face', 'hvMask']].filter(k => s[k[0]]).map(k => k[1])], t, z: 0, bulk: 0}; } // a different build: his own things fit him and nothing else does
   const hat = I('head'), mask = I('face'), top = I('top'), vest = I('vest'), full = hat && hat.full;
   m.push(o.head || 'headA', 'arms'); if (top) wear(top); else m.push('chest'); if (I('pants')) wear(I('pants')); else { m.push('boxers'); t.B = lin('#c8d2d8'); } wear(vest); wear(I('hands')); wear(I('bag'));
   if (hat) wear(hat); if (mask && !full) wear(mask);

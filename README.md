@@ -21,7 +21,7 @@ If you die, you lose what you are wearing, what you are carrying and what is sto
 | Mouse | Look. Left click fires, right click aims |
 | E | Search, use, get in or out of the RV |
 | Tab | Inventory |
-| 1 2 3 | Primary, sidearm, melee |
+| 1 2 3 4 | First gun, second gun, sidearm, melee |
 | R | Reload |
 | Shift | Sprint |
 | C / Z | Crouch / prone |
@@ -29,6 +29,8 @@ If you die, you lose what you are wearing, what you are carrying and what is sto
 | Left Alt | Tactical roll |
 | X | Switch camera shoulder |
 | H | Quick heal |
+| V | Eat or drink, whichever you need more |
+| Right click with a scoped rifle | Look through the scope. Wheel zooms, Shift holds your breath |
 | G | Throw a pipe bomb or molotov |
 | T | Flashlight |
 | M | Map |

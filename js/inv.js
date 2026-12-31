@@ -53,7 +53,7 @@ export function sort(g) {
 }
 // ---------- the person ----------
 export const WORN = ['pants', 'top', 'vest', 'bag', 'head', 'face', 'hands'];
-export const newPerson = () => ({slots: {primary: null, sidearm: null, melee: null, head: null, face: null, top: null, vest: null, pants: null, hands: null, bag: null}, pock: grid(4, 1)});
+export const newPerson = () => ({food: 100, water: 100, slots: {primary: null, primary2: null, sidearm: null, melee: null, head: null, face: null, top: null, vest: null, pants: null, hands: null, bag: null}, pock: grid(4, 1)});
 // everything with space in it, small pockets first
 export const bags = p => [p.pock, ...['pants', 'top', 'vest', 'bag'].map(s => p.slots[s] && p.slots[s].g)].filter(Boolean);
 export const stat = (p, k, d = 1) => WORN.reduce((a, s) => { const i = p.slots[s], v = i && ITEMS[i.id][k]; return v ? a * v : a; }, d);
@@ -65,8 +65,12 @@ const arm = (p, s) => p.slots[s] && ITEMS[p.slots[s].id].arm || 0;
 // share of a hit that is stopped, by where it lands
 export const armor = (p, zone = 'body') => zone === 'head' ? Math.min(.75, 1 - (1 - arm(p, 'head')) * (1 - arm(p, 'face'))) : zone === 'legs' ? Math.min(.6, arm(p, 'pants') * 1.6) : Math.min(.8, 1 - (1 - arm(p, 'vest')) * (1 - arm(p, 'top')) * (1 - arm(p, 'pants') * .3));
 // Wear an item taken from a grid. The old one goes back where there is room. A new bag takes over what the old one held
-export function equip(p, it, from, slot = ITEMS[it.id].slot, spill = []) {
-  if (!slot || ITEMS[it.id].slot !== slot) return false;
+export const goes = (it, slot) => { const s = ITEMS[it.id].slot; return !!s && (s === slot || s === 'primary' && slot === 'primary2'); };
+// where an item would go: a second long gun hangs on the back
+export const place = (p, it) => { const s = ITEMS[it.id].slot; return s === 'primary' && p.slots.primary && !p.slots.primary2 ? 'primary2' : s; };
+export const GRIDS = ['pock', 'pants', 'top', 'vest', 'bag'], cell = (p, k) => k === 'pock' ? p.pock : p.slots[k] && p.slots[k].g;
+export function equip(p, it, from, slot = place(p, it), spill = []) {
+  if (!goes(it, slot)) return false;
   const old = p.slots[slot], at = {x: it.x, y: it.y, r: it.r};
   if (from) remove(from, it);
   if (old && old.g && (it.g || old.g.items.length)) {
@@ -97,6 +101,14 @@ export function rollBox(kind, R = Math.random) {
   return g;
 }
 export { pick };
+// what a dead man has on him: everything he wore, the weapon in his hands, and things in his pockets and pack
+export function bodyOf(o, kind) {
+  const per = {slots: {primary: null, primary2: null, sidearm: null, melee: null, head: null, face: null, top: null, vest: null, pants: null, hands: null, bag: null}, pock: grid(4, 1)}, gun = make(o.arm), R = Math.random, things = [];
+  for (const k in o.wear) if (k in per.slots) per.slots[k] = make(o.wear[k]); per.slots[ITEMS[o.arm].slot] = gun;
+  if (o.gun) { gun.mag = Math.floor(R() * o.gun.mag * .6); things.push(make(o.gun.ammo, Math.ceil(o.gun.mag * (.5 + R() * 1.1)))); } things.push(...rollBox(kind).items); if (per.slots.bag) things.push(...rollBox('corpse').items, ...rollBox('corpse').items); if (R() < .35) things.push(make(pick([['water', 5], ['chips', 4], ['beans', 3], ['bandage', 5], ['energy', 2]], R)[0]));
+  const at = ['vest', 'pock', 'pants', 'top', 'bag'].map(k => cell(per, k)).filter(Boolean); for (const it of things) { const l = ITEMS[it.id].w * ITEMS[it.id].h > 1 || R() < .4 ? [...at].reverse() : at; while (!addAny(l, it)) per.pock.h++; } return per;
+}
+export const bare = p => !Object.values(p.slots).some(Boolean) && !p.pock.items.length;
 // ---------- RV ----------
 export function rvStats(fit) {
   const s = {...RV_BASE, thorns: 0, scythe: 0, heal: 0, mend: 0, guns: []};

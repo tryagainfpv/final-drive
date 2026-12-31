@@ -12,8 +12,8 @@ export const ITEMS = {
   revolver: I('Magnum revolver', 'weapon', 2, 1, 1.3, 420, 1, 2, 'Six rounds, big holes. Shares ammo with the rifles.', {slot: 'sidearm', gun: 'revolver'}),
   smg:      I('Compact SMG', 'weapon', 3, 2, 2.6, 650, 1, 2, 'Eats 9mm. Great indoors.', {slot: 'primary', gun: 'smg'}),
   shotgun:  I('Pump shotgun', 'weapon', 4, 1, 3.2, 520, 1, 1, 'Clears a doorway. Wakes the street.', {slot: 'primary', gun: 'shotgun'}),
-  rifle:    I('Hunting rifle', 'weapon', 4, 1, 3.6, 600, 1, 1, 'Bolt action, goes through two of them.', {slot: 'primary', gun: 'rifle'}),
-  carbine:  I('Carbine', 'weapon', 4, 2, 3.4, 1300, 1, 3, 'Full auto rifle. The good stuff.', {slot: 'primary', gun: 'carbine'}),
+  rifle:    I('Hunting rifle', 'weapon', 4, 1, 3.6, 600, 1, 1, 'Bolt action with a 4 to 10 power scope. Goes through two of them.', {slot: 'primary', gun: 'rifle'}),
+  carbine:  I('Carbine', 'weapon', 4, 2, 3.4, 1300, 1, 3, 'Full auto rifle. The good stuff. Takes a scope: right click it with optics in your pack.', {slot: 'primary', gun: 'carbine'}),
   crowbar:  I('Crowbar', 'weapon', 1, 3, 2, 45, 1, 0, 'Melee. Also pries open locked cases and safes, loudly.', {slot: 'melee', melee: 'crowbar'}),
   bat:      I('Nail bat', 'weapon', 1, 3, 1.4, 60, 1, 1, 'Faster than the crowbar, with more nails.', {slot: 'melee', melee: 'bat'}),
   fireaxe:  I('Fire axe', 'weapon', 1, 3, 3, 160, 1, 2, 'Slow. Ends the conversation.', {slot: 'melee', melee: 'fireaxe'}),
@@ -27,13 +27,13 @@ export const ITEMS = {
   pipebomb: I('Pipe bomb', 'thrown', 1, 1, .8, 90, 4, 1, 'Throw with G. Also feeds the mortar turret.', {thrown: 1}),
   molotov:  I('Molotov', 'thrown', 1, 2, .9, 60, 1, 1, 'Throw with G. Burns an area for eight seconds.', {thrown: 1}),
   // meds and food
-  bandage:  I('Bandage', 'med', 1, 1, .1, 25, 5, 0, 'Heals 20. Quick.', {heal: 20, t: 1.6}),
+  bandage:  I('Bandage', 'med', 1, 1, .1, 25, 5, 0, 'Heals 20. Quick.', {heal: 20, t: 2.2}),
   medkit:   I('First aid kit', 'med', 2, 2, 1, 160, 1, 1, 'Heals 75.', {heal: 75, t: 3.5}),
-  pills:    I('Painkillers', 'med', 1, 1, .1, 55, 3, 1, 'Heals 10 and takes the edge off hits for 60 seconds.', {heal: 10, tough: 60, t: 1}),
-  beans:    I('Canned beans', 'food', 1, 1, .5, 14, 4, 0, 'Slowly heals 25 over 25 seconds.', {regen: 25, t: 2}),
-  chips:    I('Potato chips', 'food', 1, 2, .2, 9, 1, 0, 'Slowly heals 12.', {regen: 12, t: 1.4}),
-  water:    I('Water bottle', 'food', 1, 1, .5, 10, 4, 0, 'Refills stamina and slowly heals 8.', {regen: 8, stam: 1, t: 1.2}),
-  energy:   I('Energy drink', 'food', 1, 1, .3, 28, 4, 1, 'Double stamina recovery for 90 seconds.', {boost: 90, stam: 1, t: 1}),
+  pills:    I('Painkillers', 'med', 1, 1, .1, 55, 3, 1, 'Heals 10 and takes the edge off hits for 60 seconds.', {heal: 10, tough: 60, t: 1.4}),
+  beans:    I('Canned beans', 'food', 1, 1, .5, 14, 4, 0, 'Slowly heals 25 over 25 seconds.', {regen: 25, food: 40, water: 6, t: 3.4}),
+  chips:    I('Potato chips', 'food', 1, 2, .2, 9, 1, 0, 'Slowly heals 12. Salty.', {regen: 12, food: 20, water: -6, t: 2.6}),
+  water:    I('Water bottle', 'food', 1, 1, .5, 10, 4, 0, 'Refills stamina and slowly heals 8.', {regen: 8, stam: 1, water: 45, t: 2.4}),
+  energy:   I('Energy drink', 'food', 1, 1, .3, 28, 4, 1, 'Double stamina recovery for 90 seconds.', {boost: 90, stam: 1, water: 22, t: 2.1}),
   coffee:   I('Coffee beans', 'food', 1, 1, .5, 65, 2, 1, 'People at the shop trade a lot for this.'),
   // tools
   lockpick: I('Lockpick set', 'tool', 1, 1, .1, 70, 5, 1, 'Opens a lock without noise. Used up.'),
@@ -54,7 +54,7 @@ export const ITEMS = {
   battery:  I('Car battery', 'mat', 2, 1, 7, 75, 1, 1, 'Heavy, and worth it.'),
   wire:     I('Wiring', 'mat', 1, 1, .2, 12, 10, 0, 'Copper with a bit of house still attached.'),
   circuit:  I('Circuit board', 'mat', 1, 1, .1, 65, 5, 1, 'Anything that thinks needs one.'),
-  optic:    I('Optics', 'mat', 1, 1, .3, 85, 3, 2, 'Lenses for sights and sentries.'),
+  optic:    I('Optics', 'mat', 1, 1, .3, 85, 3, 2, 'Lenses for sentries, or a scope for a carbine.'),
   powder:   I('Gunpowder', 'mat', 1, 1, .3, 22, 10, 1, 'Ammo and bombs.'),
   chem:     I('Chemicals', 'mat', 1, 1, .5, 18, 6, 0, 'From under the sink. Do not sniff.'),
   propane:  I('Propane tank', 'mat', 2, 2, 8, 90, 1, 1, 'Flamethrower fuel cell.'),
@@ -179,8 +179,8 @@ export const GUNS = {
   revolver: {ammo: 'a556', mag: 6, dmg: 95, head: 2.5, rate: .42, reload: 2.4, spread: .009, kick: .05, range: 90, noise: 55, pierce: 2, snd: 'magnum'},
   smg:      {ammo: 'a9', mag: 30, dmg: 27, head: 2.5, rate: .075, reload: 1.8, spread: .03, kick: .011, range: 60, noise: 42, auto: 1, snd: 'smg'},
   shotgun:  {ammo: 'a12', mag: 6, dmg: 24, pellets: 9, head: 1.6, rate: .75, reload: 2.6, spread: .07, kick: .06, range: 32, noise: 60, push: 5, snd: 'shotgun'},
-  rifle:    {ammo: 'a556', mag: 5, dmg: 130, head: 3, rate: 1.05, reload: 2.4, spread: .003, kick: .055, range: 180, noise: 70, pierce: 3, zoom: 1.5, snd: 'rifle'},
-  carbine:  {ammo: 'a556', mag: 30, dmg: 44, head: 2.6, rate: .1, reload: 2.1, spread: .016, kick: .014, range: 120, noise: 60, auto: 1, pierce: 2, snd: 'rifle'}
+  rifle:    {ammo: 'a556', mag: 5, dmg: 130, head: 3, rate: 1.05, reload: 2.4, spread: .003, kick: .055, range: 260, noise: 70, pierce: 3, zoom: 1.5, scope: [4, 10], snd: 'rifle'},
+  carbine:  {ammo: 'a556', mag: 30, dmg: 44, head: 2.6, rate: .1, reload: 2.1, spread: .016, kick: .014, range: 120, noise: 60, auto: 1, pierce: 2, snd: 'carbine'}
 };
 export const MELEE = {
   fists:   {dmg: 18, rate: .5, reach: 1.9, push: 3},
@@ -338,8 +338,8 @@ export const MODS = {
   barbs:    {n: 'Barbed sides', s: 'sides', cash: 80, need: {wire: 6, pipe: 2, scrap: 4}, d: 'Hurts anything clawing at the walls.', fx: {}, thorns: 14},
   scythes:  {n: 'Wheel scythes', s: 'sides', cash: 260, need: {plate: 1, scrap: 8, bolts: 8, spring: 2}, d: 'Cuts down whatever you drive past, 1.5 m each side.', fx: {}, scythe: 60, thorns: 8},
   zapper:   {n: 'Electric skin', s: 'sides', cash: 500, need: {battery: 2, wire: 10, circuit: 2}, d: 'Shocks and stuns everything touching the RV.', fx: {}, thorns: 34, stun: 1},
-  mg:       {n: 'Machine gun turret', s: 'roof', cash: 350, need: {pipe: 2, spring: 2, motor: 1, plate: 1, bolts: 8}, d: 'Fires rifle rounds from RV storage.', gun: {ammo: 'a556', dmg: 40, rate: .11, spread: .018, range: 90, noise: 60, snd: 'rifle'}},
-  scatter:  {n: 'Scattergun turret', s: 'roof', cash: 200, need: {pipe: 2, spring: 2, motor: 1, scrap: 6}, d: 'Fires 12 gauge shells from RV storage. Brutal up close.', gun: {ammo: 'a12', dmg: 26, pellets: 9, rate: .55, spread: .08, range: 32, noise: 60, push: 6, snd: 'shotgun'}},
+  mg:       {n: 'Machine gun turret', s: 'roof', cash: 350, need: {pipe: 2, spring: 2, motor: 1, plate: 1, bolts: 8}, d: 'Fires rifle rounds from RV storage.', gun: {ammo: 'a556', dmg: 40, rate: .11, spread: .018, range: 90, noise: 60, snd: 'mg'}},
+  scatter:  {n: 'Scattergun turret', s: 'roof', cash: 200, need: {pipe: 2, spring: 2, motor: 1, scrap: 6}, d: 'Fires 12 gauge shells from RV storage. Brutal up close.', gun: {ammo: 'a12', dmg: 26, pellets: 9, rate: .55, spread: .08, range: 32, noise: 60, push: 6, snd: 'scatter'}},
   flamer:   {n: 'Flamethrower', s: 'roof', cash: 300, need: {propane: 1, hose: 3, pipe: 1, motor: 1}, d: 'Burns fuel from the RV tank. Sets crowds alight.', gun: {fuel: .05, dmg: 9, rate: .06, spread: .09, range: 17, noise: 20, flame: 1, snd: 'flame'}},
   mortar:   {n: 'Pipe bomb mortar', s: 'roof', cash: 450, need: {pipe: 3, spring: 4, plate: 1, hose: 1}, d: 'Lobs pipe bombs from RV storage.', gun: {ammo: 'pipebomb', rate: 1.2, range: 70, noise: 30, lob: 1, snd: 'thump'}},
   arc:      {n: 'Arc coil', s: 'roof', cash: 800, sch: 's_arc', need: {battery: 2, wire: 12, circuit: 4, motor: 1}, d: 'Lightning that jumps between four targets. Never needs ammo.', gun: {dmg: 75, rate: .9, range: 26, noise: 25, arc: 4, snd: 'zap'}},
@@ -358,7 +358,7 @@ export const MODS = {
 };
 
 // Things the parts dealer may have. [item, weight, min, max]
-export const STOCK_ALWAYS = [['a9', 90], ['bandage', 5], ['jerry', 2], ['scrap', 10], ['bolts', 20]];
+export const STOCK_ALWAYS = [['a9', 90], ['bandage', 5], ['water', 6], ['beans', 6], ['jerry', 2], ['scrap', 10], ['bolts', 20]];
 export const STOCK_POOL = [['a12', 9, 12, 24], ['a556', 9, 20, 60], ['shotgun', 5, 1, 1], ['rifle', 5, 1, 1], ['pistol', 4, 1, 1], ['revolver', 3, 1, 1], ['smg', 3, 1, 1], ['carbine', 1, 1, 1], ['medkit', 6, 1, 2], ['repair', 7, 1, 2], ['lockpick', 6, 1, 3],
   ['plate', 8, 1, 3], ['pipe', 8, 2, 4], ['spring', 7, 2, 4], ['motor', 6, 1, 2], ['battery', 6, 1, 2], ['engpart', 5, 1, 1], ['wire', 7, 4, 10], ['circuit', 6, 1, 3], ['hose', 6, 2, 4], ['oil', 6, 1, 2], ['propane', 4, 1, 1], ['optic', 4, 1, 1], ['powder', 7, 2, 6], ['tape', 7, 2, 4],
   ['bag2', 3, 1, 1], ['duffel', 3, 1, 1], ['alice', 1.5, 1, 1], ['jacket', 3, 1, 1], ['chestrig', 3, 1, 1], ['police', 2.5, 1, 1], ['riot', 2, 1, 1], ['plates', 1, 1, 1], ['assault', .4, 1, 1], ['eod', .15, 1, 1], ['moto', 2, 1, 1], ['combathelm', 2, 1, 1], ['nvg', .6, 1, 1], ['tacpants', 2, 1, 1], ['tacgloves', 2, 1, 1], ['gasmask', 2, 1, 1], ['pipebomb', 4, 1, 3], ['s_saw', 1.4, 1, 1], ['s_arc', 1.4, 1, 1], ['s_sentry', 1.4, 1, 1], ['s_comp', 1.4, 1, 1]];

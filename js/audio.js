@@ -1,6 +1,7 @@
 // All sound is made in code. The RV engine is the pulse-and-pipe model in engineaudio.js; the rest are short bursts.
 import {EngineAudio} from './engineaudio.js';
 import {Ambient} from './ambient.js';
+import {GUNS as SHOTS, HAND, shot, tail, handling} from './gunsynth.js';
 let c, out, noise, eng, engOut, amb;
 export const snd = {vol: .8, bg: .7, on: false};
 export function start() {
@@ -8,7 +9,7 @@ export function start() {
   c = new A(); out = c.createDynamicsCompressor(); out.threshold.value = -14; const m = snd.m = c.createGain(); m.gain.value = snd.vol; out.connect(m).connect(c.destination);
   noise = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   engOut = c.createGain(); engOut.gain.value = .55; engOut.connect(out); eng = new EngineAudio(c, engOut); eng.use('truckv8'); snd.on = true;
-  amb = new Ambient(c, out); amb.vol = 0; amb.main.gain.value = 0;
+  build(); amb = new Ambient(c, out); amb.vol = 0; amb.main.gain.value = 0;
 }
 document.addEventListener('visibilitychange', () => c && (document.hidden ? c.suspend() : c.resume()));
 export const setVol = v => { snd.vol = v; if (snd.m) snd.m.gain.value = v; };
@@ -29,7 +30,8 @@ const S = {
   flame(v) { hiss(v * .5, 700, .6, .16, 'bandpass', 420); }, thump(v) { tone(v, 130, 45, .22); hiss(v * .4, 900, .6, .12); },
   zap(v) { for (let i = 0; i < 4; i++) { hiss(v * .5, 3000 + Math.random() * 3000, 4, .05, 'bandpass', 0, i * .045); tone(v * .2, 900 + Math.random() * 900, 90, .06, 'sawtooth', i * .045); } },
   boom(v) { hiss(v * 1.6, 1800, .4, 1.1, 'lowpass', 60); tone(v * 1.4, 90, 25, .6); },
-  empty(v) { hiss(v * .4, 3000, 3, .03, 'bandpass'); }, reload(v) { hiss(v * .5, 2200, 3, .04, 'bandpass'); hiss(v * .5, 1500, 3, .05, 'bandpass', 0, .18); }, rack(v) { hiss(v * .6, 1800, 3, .05, 'bandpass'); hiss(v * .6, 2600, 3, .05, 'bandpass', 0, .1); },
+  empty(v, p) { play('dry', v, p); }, reload(v, p) { play('magout', v, p); setTimeout(() => play('magin', v, p), 900); setTimeout(() => play('slide', v, p), 1250); }, rack(v) { hiss(v * .6, 1800, 3, .05, 'bandpass'); hiss(v * .6, 2600, 3, .05, 'bandpass', 0, .1); },
+  gulp(v) { tone(v * .5, 190 + Math.random() * 40, 420, .07); tone(v * .35, 330, 150, .08, 'sine', .07); hiss(v * .1, 500, 2, .09, 'bandpass', 900); }, crunch(v) { for (let i = 0; i < 5; i++) hiss(v * (.2 + Math.random() * .3), 1800 + Math.random() * 3200, 2.5, .018 + Math.random() * .03, 'bandpass', 0, i * .028 + Math.random() * .02); }, chew(v) { hiss(v * .22, 700 + Math.random() * 400, 1.6, .06, 'bandpass', 380); hiss(v * .12, 1500, 2, .04, 'bandpass', 0, .05); }, fizz(v) { hiss(v * .5, 6500, .8, .32, 'highpass'); hiss(v * .5, 2600, 3, .04, 'bandpass'); }, rattle(v) { for (let i = 0; i < 6; i++) hiss(v * .3, 3600 + Math.random() * 1800, 7, .022, 'bandpass', 0, i * .035 + Math.random() * .015); }, rip(v) { hiss(v * .4, 1500, .9, .2, 'bandpass', 4200); }, wrap(v) { hiss(v * .18, 1100, 1.1, .16, 'bandpass', 1900); }, breath(v) { hiss(v * .16, 900, 1.2, .4, 'bandpass', 500); },
   hit(v) { hiss(v * .6, 900, 1, .09, 'lowpass', 300); }, head(v) { hiss(v * .8, 1500, 1, .12, 'lowpass', 300); tone(v * .3, 900, 300, .06, 'square'); }, swing(v) { hiss(v * .35, 800, 1.5, .16, 'bandpass', 1900); }, thud(v) { tone(v, 110, 40, .16); hiss(v * .5, 500, .7, .12); },
   crash(v) { hiss(v, 2400, .5, .35, 'lowpass', 300); tone(v * .8, 95, 40, .22); for (let i = 0; i < 3; i++) hiss(v * .3, 2500 + Math.random() * 3000, 8, .1, 'bandpass', 0, .04 + i * .05); }, wood(v) { hiss(v, 1400, 1.4, .1, 'bandpass', 500); hiss(v * .6, 900, 2, .12, 'bandpass', 0, .06); },
   hurt(v) { S.voice(v, 0, 150, .22, 660, 1180, .75); hiss(v * .5, 600, .7, .1); }, step(v) { hiss(v * .16, 420, .8, .06, 'lowpass', 160); },
@@ -43,8 +45,18 @@ const S = {
   win(v) { [392, 494, 587, 784].forEach((f, i) => tone(v * .25, f, f, .35, 'triangle', i * .12)); }, lose(v) { [330, 262, 196].forEach((f, i) => tone(v * .3, f, f * .97, .5, 'triangle', i * .22)); },
   siren(v) { tone(v * .4, 480, 980, .8, 'sawtooth'); tone(v * .4, 980, 480, .8, 'sawtooth', .8); }, door(v) { hiss(v * .5, 700, 1, .1); tone(v * .5, 140, 70, .1); }, pry(v) { hiss(v * .4, 1800, 12, .18, 'bandpass', 1200); }, horn(v) { tone(v * .3, 262, 260, .4, 'sawtooth'); tone(v * .3, 330, 328, .4, 'sawtooth'); }
 };
+// ---------- guns and their handling, worked out once and kept. A few versions of each, so no two shots in a row are the same ----------
+const bank = {}, buf = (l) => { const b = c.createBuffer(l.length, l[0].length, c.sampleRate); l.forEach((d, i) => b.copyToChannel(d, i)); return b; };
+function build() { const jobs = []; for (const n in SHOTS) { bank[n] = {dry: [], out: [], room: []}; } for (let v = 1; v < 5; v++) for (const n in SHOTS) { jobs.push(() => bank[n].dry.push(buf([shot(n, v, c.sampleRate)]))); if (v < 3) jobs.push(() => bank[n].out.push(buf(tail(n, 0, v, c.sampleRate)))); if (v < 2) jobs.push(() => bank[n].room.push(buf(tail(n, 1, v, c.sampleRate)))); } for (const n in HAND) { bank[n] = {hand: []}; for (let v = 1; v < 4; v++) jobs.push(() => bank[n].hand.push(buf([handling(n, v, c.sampleRate)]))); } const go = () => { const t = performance.now(); while (jobs.length && performance.now() - t < 7) jobs.shift()(); if (jobs.length) setTimeout(go, 12); }; go(); }
+const pickOf = (o, l) => { let i = Math.floor(Math.random() * l.length); if (l.length > 1 && i === o.i) i = (i + 1) % l.length; o.i = i; return l[i]; };
+function voice(b, g, pan, fc, rate = 1, t0 = 0) { const s = c.createBufferSource(), f = c.createBiquadFilter(), a = c.createGain(), p = c.createStereoPanner(); s.buffer = b; s.playbackRate.value = rate; f.type = 'lowpass'; f.frequency.value = Math.min(fc, c.sampleRate * .45); f.Q.value = .3; a.gain.value = g; p.pan.value = Math.max(-1, Math.min(1, pan)); s.connect(f).connect(a).connect(p).connect(out); s.start(c.currentTime + t0); }
+// close up it is the crack, far away it is the echo. Sound also takes its time to get here
+function gunshot(n, v, pan, d) { const b = bank[n], g = SHOTS[n], t = c.currentTime, fast = b.t && t - b.t < .16; b.t = t; const wait = Math.min(.9, d / 343), k = rnd(.965, 1.035), far = Math.exp(-d / 60); voice(pickOf(b, b.dry), v * g.lv * .8 / (1 + d * .06), pan, 700 + 17000 * far * far, k, wait); if (b.out.length) voice(pickOf(b.out, b.out), v * g.lv * g.tail[0] * (snd.room ? .22 : 1) * (fast ? .4 : 1) * .85 / (1 + d * .016), pan * .5, 500 + 6500 * far, rnd(.93, 1.07), wait + .004); if (snd.room && b.room.length && d < 25) voice(b.room[0], v * g.lv * .5 * (fast ? .5 : 1), pan * .4, 9000, rnd(.95, 1.05), wait); }
+const rnd = (a, b) => a + Math.random() * (b - a);
+export const setRoom = on => { snd.room = on; };
+const ALIAS = {rack: 'slide'};
 const last = {};
-export function play(n, v = 1, pan = 0) { if (!c || c.state !== 'running' || !S[n] || v < .01) return; const t = c.currentTime; if (last[n] && t - last[n] < .03) return; last[n] = t; if (LOUD[n] && v > .12 && amb) amb.hush(LOUD[n]); try { S[n](v * .5, Math.max(-1, Math.min(1, pan))); } catch (e) {} }
+export function play(n, v = 1, pan = 0, d = 0) { n = ALIAS[n] || n; const b = bank[n]; if (!c || c.state !== 'running' || !S[n] && !b || v < .01) return; const t = c.currentTime; if (last[n] && t - last[n] < .03) return; last[n] = t; if (b && b.dry && b.dry.length) { if (v > .12 && amb) amb.hush(14); try { gunshot(n, v, pan, d); } catch (e) {} return; } if (b && b.hand) { if (b.hand.length) voice(pickOf(b, b.hand), v * .3, pan, 1500 + 14000 * Math.exp(-d / 20), rnd(.95, 1.05)); return; } if (LOUD[n] && v > .12 && amb) amb.hush(LOUD[n]); try { S[n](v * .5, Math.max(-1, Math.min(1, pan))); } catch (e) {} }
 // distance and side from the listener
 export const ear = {x: 0, z: 0, yaw: 0};
-export function at(n, x, z, v = 1) { const dx = x - ear.x, dz = z - ear.z, d = Math.hypot(dx, dz); play(n, v / (1 + d * .09), d < 1 ? 0 : (dz * Math.sin(ear.yaw) - dx * Math.cos(ear.yaw)) / d * .7); }
+export function at(n, x, z, v = 1) { const dx = x - ear.x, dz = z - ear.z, d = Math.hypot(dx, dz); play(n, SHOTS[n] && bank[n] && bank[n].dry.length ? v : v / (1 + d * .09), d < 1 ? 0 : (dz * Math.sin(ear.yaw) - dx * Math.cos(ear.yaw)) / d * .7, d); }

@@ -162,7 +162,8 @@ export class World {
     if (ground) { const st = 1.5; for (let t = st; t < best + st; t += st) { const u = Math.min(t, best); if (o.y + d.y * u < this.h(o.x + d.x * u, o.z + d.z * u)) { let a = Math.max(0, u - st), b = u; for (let k = 0; k < 6; k++) { const c = (a + b) / 2; if (o.y + d.y * c < this.h(o.x + d.x * c, o.z + d.z * c)) b = c; else a = c; } best = Math.min(best, b); break; } if (u >= best) break; } }
     return best;
   }
-  sees(ax, ay, az, bx, by, bz) { const dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.hypot(dx, dy, dz) || 1; return this.ray({x: ax, y: ay, z: az}, {x: dx / l, y: dy / l, z: dz / l}, l, false) >= l - .05; }
+  // nobody sees through a hill either
+  sees(ax, ay, az, bx, by, bz) { const dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.hypot(dx, dy, dz) || 1; if (l > 7) for (let t = 3; t < l - 2; t += 3) { const k = t / l; if (ay + dy * k < this.h(ax + dx * k, az + dz * k) - .05) return false; } return this.ray({x: ax, y: ay, z: az}, {x: dx / l, y: dy / l, z: dz / l}, l, false) >= l - .05; }
   // ---------- town ----------
   buildTown() {
     const R = this.R, t = this.town, y = t.h; this.inside = []; const lot = (x, z, w, d) => this.rects.push([t.x + x, t.z + z, w, d]);
