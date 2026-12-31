@@ -20,7 +20,7 @@ export class Raid {
     this.rv = new RV(this.scene, W, P.rv.fit, P.rv.hull, P.rv.fuel); const r = W.spokes[(seed >>> 3) % 4].p, i = r.length - 22, a = r[i], b = r[i - 2]; this.rv.place(a[0], a[1], Math.atan2(b[0] - a[0], b[1] - a[1]));
     this.man = new Survivor(this.scene); this.man.wear(P.person); this.H = new Horde(this.scene, W, this.fx); this.H.onkill = (o, by) => this.killed(o, by);
     this.p = {x: a[0], z: a[1], y: 0, hp: 100, st: 1, vx: 0, vz: 0, r: .34, sel: P.person.slots.primary ? 'primary' : P.person.slots.sidearm ? 'sidearm' : 'melee', cd: 0, reload: 0, swing: 0, regen: 0, boost: 0, tough: 0, spread: 0}; this.driving = true;
-    this.yaw = this.rv.yaw; this.pit = -.12; this.t = rnd(0, .1); this.time = 0; this.kills = 0; this.shake = 0; this.hurt = 0; this.exit = 0; this.flow = 0; this.drops = []; this.thrown = []; this.over = null; this.lure = null; this.siren = 0; this.spawnT = 12; this.camD = 9; this.start = this.haul(); this.cp = V(); this.cd = V(); this.light = false; this.hist = {looted: 0, dist: 0};
+    this.yaw = this.rv.yaw; this.pit = -.12; this.t = rnd(0, .1); this.time = 0; this.kills = 0; this.shake = 0; this.hurt = 0; this.exit = 0; this.flow = 0; this.drops = []; this.thrown = []; this.over = null; this.lure = null; this.siren = 0; this.camD = 9; this.start = this.haul(); this.cp = V(); this.cd = V(); this.light = false; this.hist = {looted: 0, dist: 0};
     const sp = this.spot = new THREE.SpotLight('#fff0c8', 0, 60, .5, .35, .9); this.scene.add(sp, sp.target); this.populate();
     this.marks = [...W.pois.map(q => ({n: q.n, x: q.x, z: q.z, c: '#ffc93c', k: 'poi'})), ...W.exits.map(e => ({n: 'Way out', x: e.x, z: e.z, c: '#7fe0a8', k: 'exit'}))];
   }
@@ -28,7 +28,6 @@ export class Raid {
   populate() {
     const W = this.W, H = this.H; W.flow(this.rv.x, this.rv.z); this.camps(true);
     // a few patrols on the roads and in the hills near the start
-    for (let i = 0, g = 0; i < 3 && g++ < 80;) { const a = Math.random() * 6.28, d = rnd(130, 260), x = this.rv.x + Math.cos(a) * d, z = this.rv.z + Math.sin(a) * d; if (Math.abs(x) > W.lim - 40 || Math.abs(z) > W.lim - 40 || W.built(x, z, 30) || !W.free(x, z, W.h(x, z))) continue; H.group(1 + Math.floor(Math.random() * 2.6), x, z); i++; }
   }
   // Each place has its own crew. They only exist while somebody is near, so the county can be as large as it likes. A crew remembers its losses
   camps(first) {
@@ -39,7 +38,7 @@ export class Raid {
     }
   }
   muster(q) {
-    const W = this.W, big = q.w > 60, n = big ? {base: 30, town: 26, flats: 27, resort: 24, depot: 25}[q.k] : q.n, crew = q.crew = [], put = (role, x, z, y, squad, post) => crew.push({role, x, z, y: y ?? W.h(x, z), squad, post}); W.navTo(q.x, q.z);
+    const W = this.W, big = q.w > 60, n = big ? {base: 30, town: 26, flats: 27, resort: 24, depot: 25}[q.k] * (this.t > .7 ? 1.25 : 1) : q.n + (this.t > .7 ? 1 : 0), crew = q.crew = [], put = (role, x, z, y, squad, post) => crew.push({role, x, z, y: y ?? W.h(x, z), squad, post}); W.navTo(q.x, q.z);
     const list = [...q.list].sort(() => Math.random() - .5); for (const o of q.posts) if (crew.length < n * .5 && Math.random() < (o.tower ? .85 : .7)) put(o.tower || Math.random() < .5 ? 'rifleman' : 'gunner', o.x, o.z, o.y, ++this.H.squad, o);
     for (const [x, z, y] of list) { if (crew.length >= n) break; const sq = ++this.H.squad, m = big && y === undefined && Math.random() < .5 ? 2 : 1; for (let i = 0; i < m; i++) { const r = Math.random(), a = Math.random() * 6.28, X = x + (i ? Math.cos(a) * 1.4 : 0), Z = z + (i ? Math.sin(a) * 1.4 : 0); if (i && !W.free(X, Z, y ?? W.h(X, Z))) continue; put(q.army ? r < .12 ? 'brawler' : r < .5 ? 'gunner' : 'rifleman' : r < .3 ? 'brawler' : r < .74 ? 'gunner' : 'rifleman', X, Z, y, sq); } }
     if (q.boss) { const s = ++this.H.squad; put('heavy', q.boss[0], q.boss[1], undefined, s); put('gunner', q.boss[0] + 1.6, q.boss[1] + 1, undefined, s); }
@@ -53,7 +52,7 @@ export class Raid {
     if (this.driving) this.drive(dt, k); else { this.walk(dt, k); rv.step(dt, {t: 0, s: 0, brake: 1}, this.rvHits); }
     p.tough = Math.max(0, p.tough - dt); p.boost = Math.max(0, p.boost - dt); if (p.regen > 0 && !this.over) { const n = Math.min(p.regen, dt); p.regen -= n; p.hp = Math.min(100, p.hp + n); }
     if (this.siren > 0) { this.siren -= dt; if ((this.sirT = (this.sirT || 0) - dt) < 0) { this.sirT = 1.6; A.at('siren', rv.x, rv.z, 1.4); } this.lure = this.siren > 0 ? {x: rv.x, z: rv.z} : null; }
-    this.bodies(dt); this.turrets(dt, k); this.things(dt); this.spawns(dt);
+    this.bodies(dt); this.turrets(dt, k); this.things(dt);
     if ((this.flow -= dt) < 0) { this.flow = .4; const q = this.lure || (this.driving ? rv : p); W.flow(q.x, q.z, q.y ?? W.h(q.x, q.z)); this.camps(); }
     for (const [x, y, z, s, big] of W.fires) if (big && Math.random() < dt * 5 && Math.hypot(x - rv.x, z - rv.z) < 520) this.fx.puff(x + rnd(-.5, .5), y + 2 + Math.random(), z + rnd(-.5, .5), 1.6 + Math.random() * 1.6, Math.random() < .6 ? '#5a5560' : '#746e78', 5.5, .9 + Math.random() * .5, 4.2, .3);
     for (const [x, y, z, s = 1] of W.fires) if (Math.random() < dt * 9 && Math.hypot(x - (this.view || p).x, z - (this.view || p).z) < 70) this.fx.puff(x + rnd(-.14, .14) * s, y + .1, z + rnd(-.14, .14) * s, (.2 + Math.random() * .24) * s, ['#ffc93c', '#ef6a3a', '#ff8a3a', '#5a4f5c'][Math.floor(Math.random() * 3.3)], .5, 0, 1.6, 0);
@@ -186,10 +185,7 @@ export class Raid {
       if (g.flame) { const a = t.t.rotation.y + rv.yaw, dx = Math.sin(a), dz = Math.cos(a), py = -Math.tan(t.p.rotation.x); for (let n = 0; n < 2; n++) this.fx.puff(m.x, m.y, m.z, .7 + Math.random() * .6, ['#ffc93c', '#ef6a3a', '#ff8a3a'][Math.floor(Math.random() * 3)], .55, dx * 26 + rnd(-3, 3), py * 26 + rnd(-1, 1), dz * 26 + rnd(-3, 3)); for (const o of this.H.close || []) { if (o.dead) continue; const x = o.x - m.x, z = o.z - m.z, d = Math.hypot(x, z); if (d < g.range && d > .5 && (x * dx + z * dz) / d > .93) { o.burn = 4; this.H.hurt(o, g.dmg, 0, 0, 'rv'); } } this.fx.flash(m.x, m.y, m.z, .6); return; }
       this.fire(m, m, q, g, g.spread, auto ? 'auto' : 'rv'); });
   }
-  spawns(dt) { // new crews drive in from outside, more of them after dark
-    if ((this.spawnT -= dt) > 0 || this.over) return; const n = this.t; this.spawnT = rnd(38, 62) * (1.25 - n * .7); if (this.H.l.filter(o => !o.dead).length > 30 + n * 14) return; const W = this.W, q = this.driving ? this.rv : this.p;
-    for (let g = 0; g < 16; g++) { const a = Math.random() * 6.28, r = rnd(75, 115), x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r; if (Math.abs(x) > W.lim - 40 || Math.abs(z) > W.lim - 40 || W.indoor(x, z) || W.built(x, z, 4) || this.H.stuck(x, z)) continue; if (W.sees(q.x, q.y + 2, q.z, x, W.h(x, z) + 1.5, z)) continue; for (const o of this.H.group(2 + Math.floor(Math.random() * (1 + n * 2)), x, z, 'seek', Math.random() < .05 + n * .12)) { o.tx = q.x + rnd(-25, 25); o.tz = q.z + rnd(-25, 25); o.think = 40; } break; }
-  }
+  // scavs live at the walled places and the small camps, and nowhere else. Nobody is sent after you
   // ---------- hands: what is in reach, and jobs that take time ----------
   find() {
     const p = this.p, W = this.W, fx = Math.sin(this.yaw), fz = Math.cos(this.yaw); let b = null, s = 1e9; for (const q of W.boxes) { if (q.gone) continue; const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz); if (d > 2.3 || q.y - p.y > 1.7 || p.y - q.y > 1.1) continue; const v = d - (dx * fx + dz * fz) / (d || 1) * .9 + (q.g && !q.g.items.length ? 2 : 0); if (v < s && (d < 1.1 || W.sees(p.x, p.y + 1.6, p.z, p.x + dx * (1 - .9 / d), p.y + 1.6, p.z + dz * (1 - .9 / d)))) { s = v; b = q; } } const rv = this.rv, gap = rv.gap(p.x, p.z);

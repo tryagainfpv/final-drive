@@ -147,7 +147,7 @@ const OUT = {
   vest: [['', 3], ['chestrig', 11], ['plates', 3.4], ['police', 4], ['harness', 1]], hands: [['', 3], ['tacgloves', 9], ['fingerless', 5]], bag: [['', 14], ['assaultpack', 5], ['alice', 2], ['sling', 2], ['roll', 1.5]]
 }, pickW = l => { let s = 0; for (const e of l) s += e[1]; let k = Math.random() * s; for (const e of l) if ((k -= e[1]) <= 0) return e[0]; return l[0][0]; };
 const ARMS = {brawler: [['crowbar', 5], ['bat', 5], ['machete', 4], ['wrench', 5], ['fireaxe', 2]], gunner: [['pistol', 9], ['revolver', 2], ['smg', 3]], rifleman: [['shotgun', 6], ['rifle', 5], ['carbine', 1.6]], heavy: [['shotgun', 5], ['carbine', 4]]};
-const MAX = 72, far = 26, tmp = V3(0, 0, 0), way = {x: 0, z: 0};
+const LEASH = 95, MAX = 72, far = 26, tmp = V3(0, 0, 0), way = {x: 0, z: 0};
 export class Horde {
   constructor(scene, W, fx) { this.W = Actor.W = W; this.fx = fx; this.l = []; this.c = new Crowd(scene, MAX); this.free = Array.from({length: MAX}, (_, i) => MAX - 1 - i); this.scene = scene; this.guns = {}; this.squad = 0; this.chasing = 0; }
   spawn(role, x, z, st = 'idle', squad = ++this.squad, y, army) {
@@ -158,8 +158,10 @@ export class Horde {
   }
   group(n, x, z, st, heavy, y) { const q = ++this.squad, R = []; for (let i = 0; i < n; i++) { const r = Math.random(); R.push(this.spawn(heavy && !i ? 'heavy' : r < .3 ? 'brawler' : r < .72 ? 'gunner' : 'rifleman', x + rnd(-2, 2), z + rnd(-2, 2), st, q, y)); } return R.filter(Boolean); }
   drop(o) { this.free.push(o.row); }
-  noise(x, z, r) { for (const o of this.l) if (!o.dead && o.st !== 'fight') { const d = Math.hypot(o.x - x, o.z - z); if (d < r) { o.st = 'seek'; o.tx = x + rnd(-1, 1) * d * .2; o.tz = z + rnd(-1, 1) * d * .2; o.think = rnd(8, 16); } } }
-  alert(o, x, z) { if (o.st !== 'fight') { o.st = 'fight'; o.react = rnd(.45, .95) + o.d * .008; o.cd = Math.max(o.cd, o.react); o.lost = 0; o.move = 0; if (this.t > (this.yell || 0)) { this.yell = this.t + 1.8; sndAt('shout', o.x, o.z, .8); } for (const q of this.l) if (q !== o && !q.dead && q.st !== 'fight' && (q.squad === o.squad || Math.hypot(q.x - o.x, q.z - o.z) < 13)) { q.st = 'seek'; q.tx = x; q.tz = z; q.think = 14; } } }
+  // they guard a place. Too far from it, they let you go and walk back
+  home(o) { o.st = 'idle'; o.sus = 0; o.tx = o.hx; o.tz = o.hz; o.gox = null; o.think = 60; }
+  noise(x, z, r) { for (const o of this.l) if (!o.dead && o.st !== 'fight') { const d = Math.hypot(o.x - x, o.z - z); if (d < r && Math.hypot(o.hx - x, o.hz - z) < LEASH) { o.st = 'seek'; o.tx = x + rnd(-1, 1) * d * .2; o.tz = z + rnd(-1, 1) * d * .2; o.think = rnd(8, 16); } } }
+  alert(o, x, z) { if (o.st !== 'fight') { o.st = 'fight'; o.react = rnd(.45, .95) + o.d * .008; o.cd = Math.max(o.cd, o.react); o.lost = 0; o.move = 0; if (this.t > (this.yell || 0)) { this.yell = this.t + 1.8; sndAt('shout', o.x, o.z, .8); } for (const q of this.l) if (q !== o && !q.dead && q.st !== 'fight' && (q.squad === o.squad && Math.hypot(q.x - o.x, q.z - o.z) < 45 || Math.hypot(q.x - o.x, q.z - o.z) < 13)) { q.st = 'seek'; q.tx = x; q.tz = z; q.think = 14; } } }
   hurt(o, n, vx = 0, vz = 0, by, head) {
     if (o.dead) return; if (by === 'gun' || by === 'melee' || by === 'auto' || by === 'rv0') n *= 1 - (head ? o.arm_h : o.arm_b); o.hp -= n; if (n > 3) { o.flash = .07; const q = Math.hypot(vx, vz) || 1; o.a.jolt(vx / q || Math.random() - .5, vz / q || Math.random() - .5, o.yaw, Math.min(9, 2.2 + n / 14) * (o.role === 'heavy' ? .4 : 1)); } const m = o.role === 'heavy' ? .25 : 1; o.vx += vx * m; o.vz += vz * m; if (n > 22) o.stun = Math.max(o.stun, .28 * m); if (o.st !== 'fight') { o.st = 'fight'; o.lost = 0; o.react = .3; o.cd = Math.max(o.cd, .35); }
     if (n > 8 && Math.random() < .4) sndAt('grunt', o.x, o.z, .8); if (o.hp <= 0) { o.dead = .001; if (o.camp) o.camp.dead = 1; { const q = by === 'rv' ? .85 : by === 'boom' ? 1.1 : by === 'fire' ? 0 : .8, l = Math.hypot(vx, vz), u = by === 'rv' ? Math.min(4, l * .34) : by === 'boom' ? Math.min(5.5, 1.5 + l * .4) : .3; o.fall = [cl(vx * q, -11, 11) + (by === 'gun' && head ? -Math.sin(o.yaw) * .5 : 0), u, cl(vz * q, -11, 11), by]; } sndAt('thud', o.x, o.z, .6); this.onkill && this.onkill(o, by, head); }
@@ -179,7 +181,7 @@ export class Horde {
       let mx = 0, mz = 0, sp = 0, face = null; const gap = T.rv ? T.rv.gap(o.x, o.z) : d; o.crouch = 0; o.aiming = false; const go = (x, z, s, close = .6) => { const ex = x - o.x, ez = z - o.z, e = Math.hypot(ex, ez); if (e < close) return true; mx = ex / e; mz = ez / e; sp = s; return false; };
       if (o.panic) { const a = o.seed + this.t * 3; mx = Math.sin(a); mz = Math.cos(a); sp = o.sp; }
       else if (o.st === 'fight') {
-        hot++; o.lost += dt; if (o.lost > 22 || d > 130) { o.st = 'seek'; o.tx = o.sx ?? T.x; o.tz = o.sz ?? T.z; o.think = 12; }
+        hot++; o.lost += dt; const far2 = Math.hypot(o.x - o.hx, o.z - o.hz) > LEASH || d > 170; if (o.lost > 22 || far2) { if (far2 || Math.hypot((o.sx ?? T.x) - o.hx, (o.sz ?? T.z) - o.hz) > LEASH) this.home(o); else { o.st = 'seek'; o.tx = o.sx ?? T.x; o.tz = o.sz ?? T.z; o.think = 12; } }
         if (!o.gun || o.role === 'heavy' && d < 3 && !T.rv) { // rush
           const reach = T.rv ? .9 : 1.75; if (gap < reach && Math.abs(o.y - T.y) < 1.6) { face = Math.atan2(dx, dz); if (o.cd <= 0 && o.stun <= 0 && !o.swing) { o.swing = .001; o.hit = 0; sndAt('swing', o.x, o.z, .8); } } else { const w = !o.los && W.way(o.x, o.z, o.y, way); mx = w ? w.x : dx / d; mz = w ? w.z : dz / d; sp = o.sp; }
         } else { // gunfight: keep a range, use cover, shoot in bursts
