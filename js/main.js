@@ -46,7 +46,7 @@ const G = window.__game = {
   }
 };
 setWear(Object.fromEntries(Object.entries(ITEMS).filter(([, d]) => d.m).map(([k, d]) => [k, {m: d.m, t: Object.fromEntries(Object.entries(d.t).map(([a, b]) => [a, lin(...b)]))}])));
-const gfx = new Gfx($('view')); if (G.S.low) gfx.low(true); A.setVol(G.S.vol); A.setBg(G.S.bg); const ui = new UI(G); if (!G.P.stock.length) ui.restock();
+const gfx = (() => { try { return new Gfx($('view')); } catch (e) { $('loadmsg').textContent = 'This browser has no 3D graphics. Turn on hardware acceleration in its settings, or try another browser.'; throw e; } })(); if (G.S.low) gfx.low(true); A.setVol(G.S.vol); A.setBg(G.S.bg); const ui = new UI(G); if (!G.P.stock.length) ui.restock();
 
 // ---------- the garage ----------
 const base = {
