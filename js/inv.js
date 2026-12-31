@@ -1,0 +1,111 @@
+// Inventory rules: grids, stacking, rotating, equipment, loot rolls. Plain data, runs in Node.
+import {ITEMS, TABLES, BOXES, MODS, RV_BASE, GUNS} from './data.js';
+
+let uid = 1;
+export const seedUid = n => { uid = Math.max(uid, n); };
+export const grid = (w, h) => ({w, h, items: []});
+export function make(id, n = 1) {
+  const d = ITEMS[id], it = {u: Date.now().toString(36) + (uid++).toString(36), id, n, r: 0, x: 0, y: 0};
+  if (d.g) it.g = grid(...d.g);
+  if (d.gun) it.mag = 0;
+  return it;
+}
+export const size = (it, r = it.r) => { const d = ITEMS[it.id]; return r ? [d.h, d.w] : [d.w, d.h]; };
+export function fits(g, it, x, y, r = it.r) {
+  const [w, h] = size(it, r);
+  if (x < 0 || y < 0 || x + w > g.w || y + h > g.h) return false;
+  if (it.g && it.g.items.length) return false;                        // a packed bag can only be worn
+  for (const o of g.items) { if (o === it) continue; const [ow, oh] = size(o); if (x < o.x + ow && o.x < x + w && y < o.y + oh && o.y < y + h) return false; }
+  return true;
+}
+export function spot(g, it) {
+  const d = ITEMS[it.id];
+  for (const r of d.w === d.h ? [0] : [it.r, 1 - it.r]) for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) if (fits(g, it, x, y, r)) return {x, y, r};
+  return null;
+}
+export const remove = (g, it) => { const i = g.items.indexOf(it); if (i >= 0) g.items.splice(i, 1); };
+// Put an item in a grid, topping up stacks first. Returns true if all of it went in; otherwise it.n is what is left over
+export function add(g, it) {
+  const st = ITEMS[it.id].st;
+  if (st > 1) for (const o of g.items) if (o !== it && o.id === it.id && o.n < st) { const k = Math.min(st - o.n, it.n); o.n += k; it.n -= k; if (!it.n) return true; }
+  while (it.n > st) { const part = make(it.id, st), s = spot(g, part); if (!s) return false; Object.assign(part, s); g.items.push(part); it.n -= st; }
+  const s = spot(g, it); if (!s) return false;
+  Object.assign(it, s); g.items.push(it); return true;
+}
+export const addAny = (gs, it) => { for (const g of gs) if (g && add(g, it)) return true; return false; };
+export const count = (gs, id) => { let n = 0; for (const g of gs) if (g) for (const o of g.items) if (o.id === id) n += o.n; return n; };
+export function take(gs, id, n) {
+  for (const g of gs) if (g) for (const o of [...g.items].sort((a, b) => a.n - b.n)) if (o.id === id && n > 0 && !(o.g && o.g.items.length)) { const k = Math.min(n, o.n); o.n -= k; n -= k; if (!o.n) remove(g, o); }
+  return n <= 0;
+}
+const ORDER = ['weapon', 'gear', 'ammo', 'thrown', 'med', 'tool', 'food', 'val', 'sch', 'cash', 'mat'];
+export function sort(g) {
+  const old = g.items.map(o => ({o, x: o.x, y: o.y, r: o.r, n: o.n})), list = [];
+  for (const o of g.items) {                                           // merge stacks
+    const st = ITEMS[o.id].st;
+    if (st > 1) for (const p of list) if (p.id === o.id && p.n < st && o.n) { const k = Math.min(st - p.n, o.n); p.n += k; o.n -= k; }
+    if (o.n) list.push(o);
+  }
+  list.sort((a, b) => { const A = ITEMS[a.id], B = ITEMS[b.id]; return B.w * B.h - A.w * A.h || ORDER.indexOf(A.c) - ORDER.indexOf(B.c) || a.id.localeCompare(b.id) || b.n - a.n; });
+  g.items = [];
+  for (const o of list) { o.r = 0; const s = spot(g, o); if (!s) { g.items = old.map(q => Object.assign(q.o, {x: q.x, y: q.y, r: q.r, n: q.n})); return false; } Object.assign(o, s); g.items.push(o); }
+  return true;
+}
+// ---------- the person ----------
+export const WORN = ['pants', 'top', 'vest', 'bag', 'head', 'face', 'hands'];
+export const newPerson = () => ({slots: {primary: null, sidearm: null, melee: null, head: null, face: null, top: null, vest: null, pants: null, hands: null, bag: null}, pock: grid(4, 1)});
+// everything with space in it, small pockets first
+export const bags = p => [p.pock, ...['pants', 'top', 'vest', 'bag'].map(s => p.slots[s] && p.slots[s].g)].filter(Boolean);
+export const stat = (p, k, d = 1) => WORN.reduce((a, s) => { const i = p.slots[s], v = i && ITEMS[i.id][k]; return v ? a * v : a; }, d);
+export const has = (p, k) => WORN.some(s => p.slots[s] && ITEMS[p.slots[s].id][k]);
+export const itemKg = it => ITEMS[it.id].kg * it.n + (it.g ? it.g.items.reduce((a, o) => a + itemKg(o), 0) : 0) + (it.mag ? ITEMS[GUNS[ITEMS[it.id].gun].ammo].kg * it.mag : 0);
+export const kg = p => Object.values(p.slots).reduce((a, i) => a + (i ? itemKg(i) : 0), 0) + p.pock.items.reduce((a, i) => a + itemKg(i), 0);
+export const value = it => ITEMS[it.id].v * it.n + (it.g ? it.g.items.reduce((a, o) => a + value(o), 0) : 0);
+const arm = (p, s) => p.slots[s] && ITEMS[p.slots[s].id].arm || 0;
+// share of a hit that is stopped, by where it lands
+export const armor = (p, zone = 'body') => zone === 'head' ? Math.min(.75, 1 - (1 - arm(p, 'head')) * (1 - arm(p, 'face'))) : zone === 'legs' ? Math.min(.6, arm(p, 'pants') * 1.6) : Math.min(.8, 1 - (1 - arm(p, 'vest')) * (1 - arm(p, 'top')) * (1 - arm(p, 'pants') * .3));
+// Wear an item taken from a grid. The old one goes back where there is room. A new bag takes over what the old one held
+export function equip(p, it, from, slot = ITEMS[it.id].slot, spill = []) {
+  if (!slot || ITEMS[it.id].slot !== slot) return false;
+  const old = p.slots[slot], at = {x: it.x, y: it.y, r: it.r};
+  if (from) remove(from, it);
+  if (old && old.g && (it.g || old.g.items.length)) {
+    if (!it.g) it.g = grid(0, 0);
+    const from2 = old.g === from, move = [...old.g.items]; old.g.items = []; const left = [];
+    for (const o of move.sort((a, b) => ITEMS[b.id].w * ITEMS[b.id].h - ITEMS[a.id].w * ITEMS[a.id].h)) if (!add(it.g, o)) left.push(o);
+    for (const o of [...left]) if (addAny([p.pock, ...spill], o)) left.splice(left.indexOf(o), 1);
+    p.slots[slot] = it;
+    if (left.length || !addAny([from2 ? null : from, it.g, p.pock, ...spill].filter(Boolean), old)) {   // no room: undo
+      for (const o of [...it.g.items]) { remove(it.g, o); left.push(o); }
+      p.slots[slot] = old; for (const o of left) add(old.g, o); Object.assign(it, at); if (from) addAny([from, ...bags(p), ...spill], it); return false;
+    }
+    if (!it.g.w) delete it.g; return true;
+  }
+  p.slots[slot] = it;
+  if (old && !addAny([from, ...bags(p), ...spill].filter(Boolean), old)) { p.slots[slot] = old; Object.assign(it, at); if (from) from.items.push(it); return false; }
+  return true;
+}
+// ---------- loot ----------
+const pick = (t, R) => { let s = 0; for (const e of t) s += e[1]; let k = R() * s; for (const e of t) if ((k -= e[1]) <= 0) return e; return t[0]; };
+export function rollBox(kind, R = Math.random) {
+  const b = BOXES[kind], g = grid(...b.g), n = b.rolls[0] + Math.floor(R() * (b.rolls[1] - b.rolls[0] + 1));
+  for (let i = 0; i < n; i++) {
+    const [id, , a, z] = pick(TABLES[b.t[Math.floor(R() * b.t.length)]], R), it = make(id, a + Math.floor(R() * (z - a + 1)));
+    if (ITEMS[id].gun) it.mag = Math.floor(R() * GUNS[ITEMS[id].gun].mag * .7);
+    add(g, it);
+  }
+  return g;
+}
+export { pick };
+// ---------- RV ----------
+export function rvStats(fit) {
+  const s = {...RV_BASE, thorns: 0, scythe: 0, heal: 0, mend: 0, guns: []};
+  for (const slot in fit) {
+    const m = MODS[fit[slot]]; if (!m) continue;
+    for (const k in m.fx || {}) { if (k === 'offroad' || k === 'self' || k === 'hordeSlow') s[k] = m.fx[k]; else if (k === 'ram' && m.s === 'ram') s.ram += m.fx.ram - 1; else s[k] += m.fx[k]; }
+    for (const k of ['thorns', 'scythe', 'heal', 'mend']) if (m[k]) s[k] += m[k];
+    for (const k of ['smash', 'saw', 'stun', 'bench', 'sentry', 'siren', 'floods', 'nitro']) if (m[k]) s[k] = 1;
+    if (m.gun) s.guns.push({slot, id: fit[slot], ...m.gun});
+  }
+  s.top = Math.max(12, s.top); return s;
+}
