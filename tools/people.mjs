@@ -11,7 +11,7 @@ const TN = {chest: [.172, .175, .112], cy: 1.325, waist: [.142, .17, .1], hip: [
 function body(J, T) {
   const L = (x, y, z) => { x = abs(x); return Us(.05, cap(x, y, z, add(J.thigh, [-.012, -.05, 0]), J.shin, T.th[0], T.th[1]), cap(x, y, z, J.shin, J.foot, T.sh[0], T.sh[1]), cap(x, y, z, add(J.shin, [.004, -.1, -.022]), add(J.shin, [.004, -.17, -.016]), T.sh[0] * .82)); };
   const H = (x, y, z) => U(ell(x, y, z, [0, J.hips[1] - .01, -.006], T.hip), ell(abs(x), y, z, [.07, J.hips[1] - .05, -.05], [.085, .09, .085]), .05);
-  const C = (x, y, z) => { const a = abs(x); return Us(.06, ell(x, y, z, [0, T.cy, -.006], T.chest), ell(x, y, z, [0, J.spine[1] + .02, 0], T.waist), ell(a, y, z, [T.chest[0] * .42, T.cy + .055, T.chest[2] * .34], [T.chest[0] * .5, .088, T.chest[2] * .7]), ell(x, y, z, [0, T.cy - .11, .004], [T.chest[0] * .86, .13, T.chest[2] * .94]), cap(a, y, z, add(J.neck, [.02, -.01, -.01]), add(J.uarm, [-.02, .01, 0]), T.trap, T.sho * .8)); };
+  const C = (x, y, z) => { const a = abs(x); return Us(.06, ell(x, y, z, [0, T.cy, -.006], T.chest), ell(x, y, z, [0, J.spine[1] + .02, 0], T.waist), ell(a, y, z, [T.chest[0] * .42, T.cy + .055, T.chest[2] * .34], [T.chest[0] * .5, .088, T.chest[2] * .7]), ell(x, y, z, [0, T.cy - .11, .004], [T.chest[0] * .86, .13, T.chest[2] * .94]), cap(a, y, z, add(J.neck, [.02, -.01, -.01]), add(J.uarm, [-.02, .01, 0]), T.trap, T.sho * .8), ...(T.bust ? [ell(a, y, z, [.064, T.cy + .012, T.chest[2] * .6], [.056, .06, .054 * T.bust])] : []), ...(T.belly ? [ell(x, y, z, [0, J.spine[1] + .03, .05], [.125, .13, T.belly])] : [])); };
   const UA = (x, y, z) => { const a = abs(x), d = sub(J.farm, J.uarm); return Us(.035, cap(a, y, z, J.uarm, J.farm, T.ua[0], T.ua[1]), ell(a, y, z, add(J.uarm, d, .12), [T.sho, T.sho * 1.1, T.sho * .95]), cap(a, y, z, add(add(J.uarm, d, .45), [0, 0, .014]), add(add(J.uarm, d, .68), [0, 0, .014]), T.ua[0] * .8)); };
   const FA = (x, y, z) => { const a = abs(x), d = sub(J.hand, J.farm); return U(cap(a, y, z, J.farm, J.hand, T.fa[0], T.fa[1]), cap(a, y, z, add(J.farm, d, .18), add(J.farm, d, .42), T.fa[0] * 1.08, T.fa[0]), .03); };
   const TR = (x, y, z) => { const d = U(C(x, y, z), H(x, y, z), .05); return y < 1.12 ? U(d, L(x, y, z), .05) : d; };
@@ -64,8 +64,8 @@ const lapel = (b, t, y0 = 1.34, a1 = .118) => (x, y, z) => { const a = abs(x); r
 // stands round the back of the neck, falls open at the front and runs into the lapels
 const neckband = (b, t, w, gap, lp) => (x, y, z) => { const u = y - 1.507 + z * .34; let d = X(b.NK(x, y, z) - t, abs(u) - w, .007); d = U(d, X(b.NK(x, y, z) - t - .009, max(u - w - .001, -u - w * .9 - .006), .006), .004); d = S(d, box(x, y, z, [0, 1.5, .16], [gap, .14, .15], .012), .008); return lp ? U(d, lp(x, y, z), .012) : d; };
 
-export function cast() {
-  const O = {}, b = body(JN, TN), J = b.J;
+export function cast(JX = JN, TX = TN) {
+  const O = {}, b = body(JX, TX), J = b.J;
   const armSkin = (b, c = '#e2ab84', k = 0) => ({n: 'arms', c, k, w: ARM, h: .008, e: .0011, b: BB.arms, f: (x, y, z) => X(b.arm(x, y, z), (at([abs(x), y, z], b.J.farm, b.J.hand) - .55) * .25, .002)}), hand = (b, c, k, f, o = {}) => ({n: 'hands', c, k, w: ['hand', 'farm'], h: .0058, e: .001, b: [[-.72, .8, -.14], [.72, 1.2, .16]], f: (x, y, z) => X(U(b.FA(x, y, z), f(x, y, z), .028) - (o.t || 0), (.45 - at([abs(x), y, z], b.J.farm, b.J.hand)) * .25, .002), ...o});
   const sleeve = (b, t, end, from = 0, tail = 0) => (x, y, z) => { const a = [abs(x), y, z], u = at(a, J.uarm, J.farm), v = at(a, J.farm, J.hand); return X(b.arm(x, y, z) - t, end <= 1 ? (u - end) * .28 : (v - end + 1) * .25, .008); };
   const torso = (b, t, y0, y1 = 1.62) => (x, y, z) => X(b.TR(x, y, z) - t, y0 - y, .008);
@@ -154,5 +154,7 @@ export function cast() {
   // the heavy in layers, so his gear can come off him like anyone else's
   { const g = {hvMask: /^(weld|wglass|wteeth|wstrap|wknob)$/, hvTop: /^(vest|vzip|band)/, hvPlate: /^(armor|astrap|arivet)$/, hvPants: /^(pants|cargo|cargoflap)$/, hvGloves: /^hands$/}, all = O.heavy.parts, cut = r => all.filter(p => r.test(p.n)); for (const n in g) O[n] = {b: u, parts: cut(g[n])}; O.hvGloves.parts = O.hvGloves.parts.map(p => ({...p, f: (...q) => p.f(...q) - .006})); const rest = all.filter(p => !Object.values(g).some(r => r.test(p.n)) && !['belt', 'buckle', 'loops'].includes(p.n)); O.hvPants.parts.push(...cut(/^(belt|buckle|loops)$/));
     O.heavy.parts = [...rest, ...cut(/^hands$/).map(p => ({...p, c: SK, k: all.find(q => q.n === 'arms').k}))]; O.hvBoxers = {b: u, parts: [{n: 'hvboxers', c: '#7f98b4', k: 0, w: LEG, h: .01, e: .0042, b: bl, f: (x, y, z) => X(X(u.TR(x, y, z) - .014 + fold(x, y, z, 10, 10, 10, .01), .7 - y, .005), y - 1.0, .005)}]}; }
+  O.ctx = {b, J, H, P, hp, hd, HB, BB, B, sk0, disc, eyes, lips, headF, hairF, neckP, torso, sleeve, lapel, neckband, fA, TOR, ARM, LEG, pants, boots, belt, fly, at, body};
   return O;
 }
+export {JN, TN};

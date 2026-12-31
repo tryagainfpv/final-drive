@@ -1,6 +1,6 @@
 // A new county every raid: hills, roads, five places worth raiding and what lies between them. Everything comes from one seed, so two players with the same seed stand in the same county.
 import {THREE, Kit, toon, paint, paint2, glow, sign} from './gfx.js';
-import {rollBox} from './inv.js';
+import {rollBox, make, add} from './inv.js';
 import {BOXES} from './data.js';
 import * as PR from './props.js';
 import {stockGeo} from './items3d.js';
@@ -282,7 +282,7 @@ export class World {
     w.m.position.set(w.x, y, w.z); w.m.rotation.y = w.yaw; if (w.box) { w.box.x = w.x - Math.sin(w.yaw) * 2.6; w.box.z = w.z - Math.cos(w.yaw) * 2.6; w.box.y = y; }
   }
   addBox(kind, x, y, z, h = 1) { const b = {kind, n: BOXES[kind].n, x, y: y + h, z, g: null, seen: 0, lock: BOXES[kind].lock}; this.boxes.push(b); return b; }
-  open(b) { if (!b.g) { b.g = b.fill ? b.fill() : rollBox(b.kind, Math.random); for (const i of b.g.items) i.hid = 1; } return b.g; }
+  open(b) { if (!b.g) { b.g = b.fill ? b.fill() : rollBox(b.kind, Math.random); if (b.part) { const it = make(b.part); if (!add(b.g, it)) { b.g.h += 2; b.g.w = Math.max(b.g.w, 2); add(b.g, it); } } for (const i of b.g.items) i.hid = 1; } return b.g; }
   // ---------- trees, rocks, poles ----------
   nature() {
     const R = this.R, p = this.pal, col = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3();

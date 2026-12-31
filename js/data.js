@@ -21,15 +21,21 @@ export const ITEMS = {
   wrench:   I('Pipe wrench', 'weapon', 1, 3, 2.4, 55, 1, 0, 'Every mechanic has one. Every mechanic has used one.', {slot: 'melee', melee: 'wrench'}),
   // ammo
   a9:       I('9mm rounds', 'ammo', 1, 1, .012, 1.2, 60, 0, 'For the pistol and the SMG.'),
+  hp9:      I('9mm hollow points', 'ammo', 1, 1, .012, 3, 60, 2, 'Hits bare skin a third harder. Armor stops more of it. Loads before plain 9mm.', {of: 'a9'}),
   a12:      I('12 gauge shells', 'ammo', 1, 1, .04, 4, 24, 1, 'For shotguns and the scattergun turret.'),
+  slug12:   I('12 gauge slugs', 'ammo', 1, 1, .05, 8, 24, 2, 'One heavy slug instead of nine pellets. Reaches twice as far. Loads before plain shells.', {of: 'a12'}),
   a556:     I('Rifle rounds', 'ammo', 1, 1, .016, 3, 60, 1, 'For rifles, the magnum and the RV machine gun.'),
+  ap556:    I('Armor piercing rounds', 'ammo', 1, 1, .017, 7, 60, 3, 'Goes through most of the armor, and one more man behind it. Loads before plain rifle rounds.', {of: 'a556'}),
   // thrown
   pipebomb: I('Pipe bomb', 'thrown', 1, 1, .8, 90, 4, 1, 'Throw with G. Also feeds the mortar turret.', {thrown: 1}),
   molotov:  I('Molotov', 'thrown', 1, 2, .9, 60, 1, 1, 'Throw with G. Burns an area for eight seconds.', {thrown: 1}),
+  racket:   I('Noise maker', 'thrown', 1, 1, .3, 40, 3, 1, 'An alarm clock taped to a tin. Throw it, and every scav nearby goes to look.', {thrown: 1}),
   // meds and food
   bandage:  I('Bandage', 'med', 1, 1, .1, 25, 5, 0, 'Heals 20. Quick.', {heal: 20, t: 2.2}),
   medkit:   I('First aid kit', 'med', 2, 2, 1, 160, 1, 1, 'Heals 75.', {heal: 75, t: 3.5}),
   pills:    I('Painkillers', 'med', 1, 1, .1, 55, 3, 1, 'Heals 10 and takes the edge off hits for 60 seconds.', {heal: 10, tough: 60, t: 1.4}),
+  stim:     I('Stim shot', 'med', 1, 1, .1, 190, 3, 2, 'Heals 45 in a second. Full stamina, and hits hurt less for 25 seconds.', {heal: 45, stam: 1, boost: 40, tough: 25, t: 1.1}),
+  surgery:  I('Field surgery kit', 'med', 2, 2, 1.4, 420, 1, 3, 'Heals everything, if you have six quiet seconds.', {heal: 100, t: 6}),
   beans:    I('Canned beans', 'food', 1, 1, .5, 14, 4, 0, 'Slowly heals 25 over 25 seconds.', {regen: 25, food: 40, water: 6, t: 3.4}),
   chips:    I('Potato chips', 'food', 1, 2, .2, 9, 1, 0, 'Slowly heals 12. Salty.', {regen: 12, food: 20, water: -6, t: 2.6}),
   water:    I('Water bottle', 'food', 1, 1, .5, 10, 4, 0, 'Refills stamina and slowly heals 8.', {regen: 8, stam: 1, water: 45, t: 2.4}),
@@ -39,6 +45,26 @@ export const ITEMS = {
   lockpick: I('Lockpick set', 'tool', 1, 1, .1, 70, 5, 1, 'Opens a lock without noise. Used up.'),
   repair:   I('RV repair kit', 'tool', 2, 2, 4, 170, 1, 1, 'Use beside the RV to restore 150 hull.'),
   jerry:    I('Jerry can', 'tool', 2, 2, 9, 80, 1, 0, 'Use beside the RV to add 20 litres.'),
+  scanner:  I('Crew scanner', 'tool', 1, 2, .6, 380, 1, 2, 'Use it to see everybody within 200 meters on your compass and map for 30 seconds. Scavs, crews and their RVs. Good for five uses.', {uses: 5}),
+  prybar:   I('Quiet pry bar', 'weapon', 1, 3, 1.8, 260, 1, 2, 'Opens locks without a sound, and another crew\'s RV in six seconds without setting off the alarm.', {slot: 'melee', melee: 'prybar'}),
+  // attachments: right click a gun with one of these in your pack
+  dot:      I('Red dot sight', 'mod', 1, 1, .1, 240, 1, 2, 'Faster and tighter aim. Fits the pistol, SMG and shotgun.', {mod: 'dot'}),
+  xmag:     I('Extended magazine', 'mod', 1, 1, .2, 220, 1, 2, 'Half again as many rounds. Fits the pistol, SMG and carbine.', {mod: 'xmag'}),
+  grip:     I('Foregrip', 'mod', 1, 1, .15, 160, 1, 1, 'A third less kick. Fits the SMG, shotgun and carbine.', {mod: 'grip'}),
+  sup:      I('Suppressor', 'mod', 2, 1, .4, 520, 1, 3, 'Shots carry about a third as far. Fits the pistol, SMG, hunting rifle and carbine.', {mod: 'sup'}),
+  // one of a kind machine parts: each one raises a workshop station
+  p_drill:  I('Drill press head', 'part', 2, 2, 7, 700, 1, 3, 'For the workbench, level 2.'),
+  p_lathe:  I('Lathe chuck', 'part', 2, 2, 8, 1500, 1, 4, 'For the workbench, level 3.'),
+  p_vise:   I('Barrel vise', 'part', 2, 1, 4, 700, 1, 3, 'For the gun bench, level 2.'),
+  p_mill:   I('Milling head', 'part', 2, 2, 8, 1500, 1, 4, 'For the gun bench, level 3.'),
+  p_dies:   I('Reloading dies', 'part', 2, 1, 1.2, 700, 1, 3, 'For the reloading press, level 2.'),
+  p_feed:   I('Case feeder', 'part', 2, 2, 5, 1500, 1, 4, 'For the reloading press, level 3.'),
+  p_ster:   I('Sterilizer', 'part', 2, 2, 6, 700, 1, 3, 'For the med station, level 2. Winnie wants one too.'),
+  p_mon:    I('Heart monitor', 'part', 2, 2, 4, 1500, 1, 4, 'For the med station, level 3.'),
+  p_roll:   I('Leather roller', 'part', 2, 1, 5, 700, 1, 3, 'For the sewing bench, level 2.'),
+  p_jack:   I('Hydraulic jack', 'part', 2, 2, 9, 1500, 1, 4, 'For the sewing bench, level 3.'),
+  p_scope:  I('Oscilloscope', 'part', 2, 2, 5, 700, 1, 3, 'For the electronics bench, level 2.'),
+  p_arm:    I('Robot arm', 'part', 2, 2, 6, 1500, 1, 4, 'For the electronics bench, level 3.'),
   // materials
   scrap:    I('Scrap metal', 'mat', 1, 1, .8, 8, 10, 0, 'The base of nearly everything.'),
   bolts:    I('Nuts and bolts', 'mat', 1, 1, .3, 7, 20, 0, 'Holds the RV together. Literally.'),
@@ -169,7 +195,7 @@ G('alice', 'Army rucksack', 'bag', 3, 3, 2.6, 480, 2, 'Holds 7 x 7. External fra
 G('bag3', 'Expedition pack', 'bag', 3, 4, 2.4, 850, 3, 'Holds 8 x 8.', ['bag3'], {G: ['#8a9455']}, {g: [8, 8]});
 G('nomad', 'Nomad hauler', 'bag', 4, 4, 4.8, 1700, 4, 'Holds 9 x 9. A whole life on two straps.', ['nomad'], {G: ['#6a5a4a']}, {g: [9, 9], mv: .95});
 export const WEARSLOTS = {head: 'Hat', face: 'Mask', top: 'Top', vest: 'Armor', pants: 'Pants', hands: 'Gloves', bag: 'Pack'};
-export const CATS = {weapon: 'Weapon', ammo: 'Ammo', thrown: 'Thrown', med: 'Medical', food: 'Food', cloth: 'Clothing', armor: 'Body armor', pack: 'Pack', tool: 'Tool', mat: 'Material', cash: 'Money', val: 'Valuable', sch: 'Schematic'};
+export const CATS = {weapon: 'Weapon', ammo: 'Ammo', thrown: 'Thrown', med: 'Medical', food: 'Food', cloth: 'Clothing', armor: 'Body armor', pack: 'Pack', mod: 'Attachment', part: 'Machine part', tool: 'Tool', mat: 'Material', cash: 'Money', val: 'Valuable', sch: 'Schematic'};
 // What the parts dealer pays, as a share of value
 export const SELL = {val: 1, cash: 1, sch: .6, weapon: .5, cloth: .5, armor: .5, pack: .5, ammo: .5, thrown: .5, med: .5, food: .6, tool: .5, mat: .5};
 
@@ -182,11 +208,15 @@ export const GUNS = {
   rifle:    {ammo: 'a556', mag: 5, dmg: 130, head: 3, rate: 1.05, reload: 2.4, spread: .003, kick: .055, range: 260, noise: 70, pierce: 3, zoom: 1.5, scope: [4, 10], snd: 'rifle'},
   carbine:  {ammo: 'a556', mag: 30, dmg: 44, head: 2.6, rate: .1, reload: 2.1, spread: .016, kick: .014, range: 120, noise: 60, auto: 1, pierce: 2, snd: 'carbine'}
 };
+// what fits where, and what it does. Special rounds load before the plain ones they stand in for
+export const MODFIT = {dot: ['pistol', 'smg', 'shotgun'], xmag: ['pistol', 'smg', 'carbine'], grip: ['smg', 'shotgun', 'carbine'], sup: ['pistol', 'smg', 'rifle', 'carbine']};
+export const SPECIAL = {a9: 'hp9', a12: 'slug12', a556: 'ap556'};
 export const MELEE = {
   fists:   {dmg: 18, rate: .5, reach: 1.9, push: 3},
   crowbar: {dmg: 55, rate: .62, reach: 2.3, push: 5},
   bat:     {dmg: 62, rate: .5, reach: 2.4, push: 6},
   fireaxe: {dmg: 125, rate: .95, reach: 2.5, push: 7},
+  prybar:  {dmg: 48, rate: .56, reach: 2.2, push: 4},
   machete: {dmg: 70, rate: .46, reach: 2.2, push: 3},
   wrench:  {dmg: 60, rate: .6, reach: 2.1, push: 5}
 };
@@ -198,7 +228,7 @@ const T = {
   tools:    [['bolts', 16, 3, 8], ['tape', 14, 1, 2], ['wire', 12, 2, 4], ['spring', 9, 1, 2], ['crowbar', 5, 1, 1], ['lockpick', 7, 1, 2], ['repair', 5, 1, 1], ['hardhat', 4, 1, 1], ['wrench', 4, 1, 1], ['workgloves', 5, 1, 1], ['weldmask', 2, 1, 1], ['respirator', 3, 1, 1], ['motor', 5, 1, 1], ['scrap', 10, 2, 4]],
   bulk:     [['plate', 16, 1, 1], ['engpart', 9, 1, 1], ['battery', 9, 1, 1], ['pipe', 13, 1, 2], ['repair', 6, 1, 1], ['jerry', 5, 1, 1], ['scrap', 14, 4, 8], ['propane', 4, 1, 1]],
   ammo:     [['a9', 24, 15, 40], ['a12', 16, 6, 14], ['a556', 15, 10, 26], ['powder', 13, 1, 4], ['pipebomb', 3, 1, 1]],
-  guns:     [['shotgun', 15, 1, 1], ['rifle', 14, 1, 1], ['pistol', 13, 1, 1], ['revolver', 10, 1, 1], ['smg', 9, 1, 1], ['carbine', 3.5, 1, 1], ['a12', 8, 6, 12], ['a556', 8, 10, 20]],
+  guns:     [['shotgun', 15, 1, 1], ['rifle', 14, 1, 1], ['pistol', 13, 1, 1], ['revolver', 10, 1, 1], ['smg', 9, 1, 1], ['carbine', 3.5, 1, 1], ['dot', 3, 1, 1], ['grip', 3, 1, 1], ['xmag', 2.5, 1, 1], ['sup', 1, 1, 1], ['a12', 8, 6, 12], ['a556', 8, 10, 20]],
   hunting:  [['optic', 9, 1, 1], ['machete', 7, 1, 1], ['police', 3.5, 1, 1], ['chestrig', 5, 1, 1], ['combathelm', 3, 1, 1], ['fatigues', 4, 1, 1], ['boonie', 4, 1, 1], ['combatshirt2', 3, 1, 1], ['tacgloves', 3, 1, 1], ['assaultpack', 3, 1, 1], ['plates', 1.2, 1, 1], ['alice', 1.5, 1, 1], ['nvg', .5, 1, 1], ['powder', 12, 1, 3], ['a9', 10, 10, 25], ['lockpick', 6, 1, 1]],
   grocery:  [['beans', 22, 1, 3], ['chips', 18, 1, 1], ['water', 20, 1, 3], ['coffee', 6, 1, 1], ['chem', 9, 1, 2], ['tape', 4, 1, 1], ['energy', 9, 1, 2], ['cloth', 5, 1, 3]],
   fridge:   [['water', 24, 1, 3], ['energy', 16, 1, 3], ['beans', 6, 1, 1], ['whiskey', 3, 1, 1]],
@@ -221,11 +251,11 @@ const T = {
 };
 Object.assign(T, {
   army:     [['a556', 24, 20, 45], ['a9', 14, 20, 45], ['a12', 10, 8, 18], ['powder', 10, 2, 5], ['pipebomb', 7, 1, 2], ['bandage', 9, 1, 3], ['medkit', 4, 1, 1], ['battery', 4, 1, 1], ['optic', 5, 1, 1], ['repair', 4, 1, 1]],
-  armory:   [['carbine', 11, 1, 1], ['rifle', 10, 1, 1], ['smg', 8, 1, 1], ['shotgun', 7, 1, 1], ['pistol', 7, 1, 1], ['a556', 16, 25, 50], ['optic', 8, 1, 1], ['nvg', 2.4, 1, 1], ['s_sentry', 2, 1, 1], ['s_comp', 2, 1, 1]],
+  armory:   [['carbine', 11, 1, 1], ['rifle', 10, 1, 1], ['smg', 8, 1, 1], ['shotgun', 7, 1, 1], ['pistol', 7, 1, 1], ['a556', 16, 25, 50], ['optic', 8, 1, 1], ['ap556', 6, 10, 25], ['dot', 5, 1, 1], ['xmag', 4, 1, 1], ['grip', 4, 1, 1], ['sup', 2.6, 1, 1], ['nvg', 2.4, 1, 1], ['s_sentry', 2, 1, 1], ['s_comp', 2, 1, 1]],
   kitrack:  [['chestrig', 12, 1, 1], ['combathelm', 11, 1, 1], ['plates', 5, 1, 1], ['harness', 2.6, 1, 1], ['fatigues', 10, 1, 1], ['combatshirt', 8, 1, 1], ['combatshirt2', 7, 1, 1], ['tacpants', 7, 1, 1], ['greaves', 2, 1, 1], ['tacgloves', 8, 1, 1], ['boonie', 7, 1, 1], ['assaultpack', 6, 1, 1], ['alice', 4.5, 1, 1], ['bag3', 1.6, 1, 1], ['gasmask', 5, 1, 1], ['balaclava', 5, 1, 1], ['nvg', 1.2, 1, 1]],
   bunks:    [['a9', 10, 10, 25], ['a556', 8, 10, 20], ['cash', 10, 10, 60], ['watch', 3, 1, 1], ['beans', 8, 1, 2], ['energy', 7, 1, 2], ['whiskey', 4, 1, 1], ['bandage', 8, 1, 2], ['tacgloves', 3, 1, 1], ['combatshirt', 4, 1, 1], ['fatigues', 4, 1, 1], ['machete', 3, 1, 1], ['camera', 2, 1, 1], ['pistol', 2.5, 1, 1]],
   office:   [['circuit', 9, 1, 2], ['laptop', 7, 1, 1], ['phone', 10, 1, 1], ['cash', 12, 15, 80], ['wire', 9, 1, 3], ['battery', 6, 1, 1], ['coffee', 8, 1, 1], ['camera', 4, 1, 1], ['lockpick', 5, 1, 1], ['tape', 8, 1, 2], ['s_arc', 1, 1, 1]],
-  clinic:   [['bandage', 22, 2, 4], ['medkit', 13, 1, 1], ['pills', 16, 1, 2], ['chem', 9, 1, 2], ['surgical', 5, 1, 1], ['medic', 1.6, 1, 1]],
+  clinic:   [['bandage', 22, 2, 4], ['medkit', 13, 1, 1], ['pills', 16, 1, 2], ['stim', 3, 1, 1], ['surgery', 1.2, 1, 1], ['chem', 9, 1, 2], ['surgical', 5, 1, 1], ['medic', 1.6, 1, 1]],
   luggage:  [['campshirt', 7, 1, 1], ['shorts', 6, 1, 1], ['polo', 6, 1, 1], ['shades', 6, 1, 1], ['camera', 7, 1, 1], ['jewel', 6, 1, 1], ['watch', 6, 1, 1], ['cash', 14, 20, 120], ['laptop', 4, 1, 1], ['console', 3, 1, 1], ['coat', 3, 1, 1], ['whiskey', 4, 1, 1], ['pills', 5, 1, 1]],
   minibar:  [['whiskey', 14, 1, 2], ['energy', 12, 1, 2], ['water', 14, 1, 2], ['chips', 10, 1, 1], ['silver', 3, 1, 1]],
   frontdesk:[['cash', 30, 60, 260], ['jewel', 6, 1, 1], ['watch', 6, 1, 1], ['goldbar', 1.2, 1, 1], ['lockpick', 6, 1, 1], ['phone', 6, 1, 1]],
@@ -279,50 +309,73 @@ export const BOXES = {
 
 // ---------- crafting ----------
 // out item, n how many, need materials. Everything comes from your stash, RV storage and pockets together.
+// s: station and the level it takes
 export const RECIPES = [
-  {out: 'a9', n: 30, need: {powder: 1, scrap: 1}, g: 'Ammo'},
-  {out: 'a12', n: 10, need: {powder: 2, scrap: 1}, g: 'Ammo'},
-  {out: 'a556', n: 20, need: {powder: 2, scrap: 2}, g: 'Ammo'},
-  {out: 'pipebomb', n: 1, need: {pipe: 1, powder: 2, tape: 1}, g: 'Ammo'},
-  {out: 'molotov', n: 1, need: {chem: 2, cloth: 1}, g: 'Ammo'},
-  {out: 'bandage', n: 2, need: {cloth: 2}, g: 'Medical'},
-  {out: 'medkit', n: 1, need: {bandage: 2, pills: 1, chem: 1, cloth: 2}, g: 'Medical'},
-  {out: 'repair', n: 1, need: {scrap: 4, bolts: 6, tape: 1}, g: 'Tools'},
-  {out: 'lockpick', n: 2, need: {spring: 1, wire: 1}, g: 'Tools'},
-  {out: 'crowbar', n: 1, need: {pipe: 1, scrap: 2}, g: 'Tools'},
-  {out: 'bat', n: 1, need: {pipe: 1, bolts: 6, tape: 1}, g: 'Tools'},
-  {out: 'sack', n: 1, need: {cloth: 4}, g: 'Packs'},
-  {out: 'duffel', n: 1, need: {cloth: 10, tape: 1}, g: 'Packs'},
-  {out: 'bag2', n: 1, need: {bag1: 1, cloth: 10, tape: 2}, g: 'Packs'},
-  {out: 'crate', n: 1, need: {pipe: 3, scrap: 4, bolts: 8, cloth: 4}, g: 'Packs'},
-  {out: 'bag3', n: 1, need: {bag2: 1, cloth: 16, tape: 4, spring: 2}, g: 'Packs'},
-  {out: 'nomad', n: 1, need: {bag3: 1, pipe: 4, cloth: 20, tape: 4, bolts: 10}, g: 'Packs'},
-  {out: 'books', n: 1, need: {cloth: 3, tape: 3}, g: 'Armor'},
-  {out: 'tirevest', n: 1, need: {hose: 4, tape: 2, bolts: 6}, g: 'Armor'},
-  {out: 'scraparmor', n: 1, need: {scrap: 8, bolts: 8, hose: 1, tape: 1}, g: 'Armor'},
-  {out: 'greaves', n: 1, need: {jeans: 1, scrap: 6, bolts: 6, tape: 1}, g: 'Armor'},
-  {out: 'riot', n: 1, need: {pads: 1, plate: 1, tape: 2}, g: 'Armor'},
-  {out: 'harness', n: 1, need: {plate: 3, bolts: 12, cloth: 4}, g: 'Armor'},
-  {out: 'plates', n: 1, need: {police: 1, plate: 2, cloth: 6, tape: 2}, g: 'Armor'},
-  {out: 'assault', n: 1, need: {plates: 1, plate: 3, cloth: 12, tape: 4, circuit: 2}, g: 'Armor'},
-  {out: 'smg', n: 1, need: {pistol: 1, pipe: 2, spring: 3, scrap: 4}, g: 'Weapons'},
-  {out: 'carbine', n: 1, need: {rifle: 1, spring: 4, optic: 1, plate: 1, bolts: 10}, g: 'Weapons'},
-  {out: 'plate', n: 1, need: {scrap: 6}, g: 'Materials'},
-  {out: 'motor', n: 1, need: {wire: 4, scrap: 2, bolts: 2}, g: 'Materials'}
+  {out: 'a9', n: 30, need: {powder: 1, scrap: 1}, s: ['bench', 1]},
+  {out: 'bandage', n: 2, need: {cloth: 2}, s: ['bench', 1]},
+  {out: 'repair', n: 1, need: {scrap: 4, bolts: 6, tape: 1}, s: ['bench', 1]},
+  {out: 'crowbar', n: 1, need: {pipe: 1, scrap: 2}, s: ['bench', 1]},
+  {out: 'bat', n: 1, need: {pipe: 1, bolts: 6, tape: 1}, s: ['bench', 1]},
+  {out: 'plate', n: 1, need: {scrap: 6}, s: ['bench', 1]},
+  {out: 'molotov', n: 1, need: {chem: 2, cloth: 1}, s: ['bench', 1]},
+  {out: 'sack', n: 1, need: {cloth: 4}, s: ['bench', 1]},
+  {out: 'books', n: 1, need: {cloth: 3, tape: 3}, s: ['bench', 1]},
+  {out: 'lockpick', n: 2, need: {spring: 1, wire: 1}, s: ['bench', 2]},
+  {out: 'motor', n: 1, need: {wire: 4, scrap: 2, bolts: 2}, s: ['bench', 2]},
+  {out: 'machete', n: 1, need: {plate: 1, tape: 1}, s: ['bench', 2]},
+  {out: 'pipebomb', n: 1, need: {pipe: 1, powder: 2, tape: 1}, s: ['bench', 2]},
+  {out: 'prybar', n: 1, need: {crowbar: 1, hose: 2, tape: 2, plate: 1}, s: ['bench', 2]},
+  {out: 'harness', n: 1, need: {plate: 3, bolts: 12, cloth: 4}, s: ['bench', 3]},
+  {out: 'engpart', n: 1, need: {plate: 2, bolts: 8, spring: 1}, s: ['bench', 3]},
+  {out: 'smg', n: 1, need: {pistol: 1, pipe: 2, spring: 3, scrap: 4}, s: ['gun', 1]},
+  {out: 'grip', n: 1, need: {hose: 1, scrap: 2, bolts: 4}, s: ['gun', 1]},
+  {out: 'dot', n: 1, need: {optic: 1, circuit: 1, battery: 1}, s: ['gun', 2]},
+  {out: 'xmag', n: 1, need: {plate: 1, spring: 2, tape: 1}, s: ['gun', 2]},
+  {out: 'shotgun', n: 1, need: {pipe: 2, spring: 2, plate: 1, bolts: 8}, s: ['gun', 2]},
+  {out: 'carbine', n: 1, need: {rifle: 1, spring: 4, optic: 1, plate: 1, bolts: 10}, s: ['gun', 3]},
+  {out: 'sup', n: 1, need: {pipe: 2, plate: 1, oil: 1, cloth: 4}, s: ['gun', 3]},
+  {out: 'a12', n: 10, need: {powder: 2, scrap: 1}, s: ['press', 1]},
+  {out: 'a556', n: 20, need: {powder: 2, scrap: 2}, s: ['press', 1]},
+  {out: 'hp9', n: 30, need: {powder: 2, scrap: 2}, s: ['press', 2]},
+  {out: 'slug12', n: 10, need: {powder: 2, scrap: 3}, s: ['press', 2]},
+  {out: 'ap556', n: 20, need: {powder: 3, plate: 1}, s: ['press', 3]},
+  {out: 'medkit', n: 1, need: {bandage: 2, pills: 1, chem: 1, cloth: 2}, s: ['med', 1]},
+  {out: 'water', n: 4, need: {chem: 1, cloth: 1}, s: ['med', 1]},
+  {out: 'stim', n: 1, need: {pills: 2, energy: 1, chem: 2}, s: ['med', 2]},
+  {out: 'pills', n: 2, need: {chem: 3}, s: ['med', 2]},
+  {out: 'surgery', n: 1, need: {medkit: 1, stim: 1, cloth: 6, whiskey: 1}, s: ['med', 3]},
+  {out: 'duffel', n: 1, need: {cloth: 10, tape: 1}, s: ['sew', 1]},
+  {out: 'tirevest', n: 1, need: {hose: 4, tape: 2, bolts: 6}, s: ['sew', 1]},
+  {out: 'bag2', n: 1, need: {bag1: 1, cloth: 10, tape: 2}, s: ['sew', 2]},
+  {out: 'crate', n: 1, need: {pipe: 3, scrap: 4, bolts: 8, cloth: 4}, s: ['sew', 2]},
+  {out: 'scraparmor', n: 1, need: {scrap: 8, bolts: 8, hose: 1, tape: 1}, s: ['sew', 2]},
+  {out: 'greaves', n: 1, need: {jeans: 1, scrap: 6, bolts: 6, tape: 1}, s: ['sew', 2]},
+  {out: 'riot', n: 1, need: {pads: 1, plate: 1, tape: 2}, s: ['sew', 2]},
+  {out: 'bag3', n: 1, need: {bag2: 1, cloth: 16, tape: 4, spring: 2}, s: ['sew', 3]},
+  {out: 'nomad', n: 1, need: {bag3: 1, pipe: 4, cloth: 20, tape: 4, bolts: 10}, s: ['sew', 3]},
+  {out: 'plates', n: 1, need: {police: 1, plate: 2, cloth: 6, tape: 2}, s: ['sew', 3]},
+  {out: 'assault', n: 1, need: {plates: 1, plate: 3, cloth: 12, tape: 4, circuit: 2}, s: ['sew', 3]},
+  {out: 'racket', n: 2, need: {phone: 1, wire: 1, tape: 1}, s: ['elec', 1]},
+  {out: 'circuit', n: 1, need: {wire: 5, scrap: 1}, s: ['elec', 1]},
+  {out: 'scanner', n: 1, need: {circuit: 3, battery: 1, wire: 4}, s: ['elec', 2]},
+  {out: 's_sentry', n: 1, need: {circuit: 6, laptop: 1, optic: 2}, s: ['elec', 2]},
+  {out: 'nvg', n: 1, need: {combathelm: 1, optic: 2, circuit: 2, battery: 1}, s: ['elec', 3]},
+  {out: 's_arc', n: 1, need: {circuit: 6, battery: 2, wire: 10}, s: ['elec', 3]}
 ];
 // Break things down at the workbench
 export const SALVAGE = {
   laptop: {circuit: 2, wire: 2, battery: 1}, console: {circuit: 2, wire: 2}, phone: {circuit: 1}, camera: {optic: 1, circuit: 1}, gpu: {circuit: 4, wire: 2},
   pistol: {scrap: 2, spring: 1}, revolver: {scrap: 3, spring: 1}, shotgun: {pipe: 1, scrap: 2, spring: 1}, rifle: {pipe: 1, scrap: 2, spring: 1}, smg: {scrap: 3, spring: 2}, carbine: {scrap: 4, spring: 2, optic: 1},
+  dot: {optic: 1}, xmag: {spring: 1, scrap: 1}, grip: {scrap: 1}, sup: {pipe: 1, scrap: 2}, prybar: {scrap: 3, hose: 1}, scanner: {circuit: 2, wire: 2},
   crowbar: {scrap: 2}, bat: {bolts: 3}, fireaxe: {scrap: 3}, machete: {scrap: 2}, wrench: {scrap: 3}, engpart: {scrap: 4, bolts: 6, spring: 1}, battery: {scrap: 1, chem: 2}, motor: {wire: 3, scrap: 1}
 };
 // clothes tear into cloth, hard armor into metal
 for (const id in ITEMS) { const d = ITEMS[id]; if (!d.m || SALVAGE[id]) continue; const n = Math.max(1, Math.round(d.w * d.h * .7)); SALVAGE[id] = ['tirevest', 'football', 'moto', 'pads'].includes(id) ? {hose: 2, cloth: 1} : ['scraparmor', 'harness', 'greaves', 'pot', 'weldmask'].includes(id) ? {scrap: Math.min(6, n + 1), bolts: 3} : ['plates', 'assault', 'riot', 'combathelm', 'riothelm', 'nvg'].includes(id) ? {plate: d.slot === 'vest' ? 1 : 0, cloth: n} : {cloth: n}; for (const k in SALVAGE[id]) if (!SALVAGE[id][k]) delete SALVAGE[id][k]; }
 
 // ---------- RV ----------
-export const RV_BASE = {hull: 300, armor: 0, top: 19, acc: 5.2, tank: 40, use: .0075, rows: 8, ram: 1, self: 1, offroad: .55, hordeSlow: 1};
+export const RV_BASE = {hull: 300, armor: 0, top: 19, acc: 5.2, tank: 40, use: .0075, rows: 8, ram: 1, self: 1, offroad: .55, hordeSlow: 1, hold: 9};
 export const SLOTS = {
-  ram: 'Front ram', armor: 'Armor plating', sides: 'Side defenses', roof1: 'Roof mount, front', roof2: 'Roof mount, rear', sec1: 'Rear section 1', sec2: 'Rear section 2',
+  ram: 'Front ram', doors: 'Doors', armor: 'Armor plating', sides: 'Side defenses', roof1: 'Roof mount, front', roof2: 'Roof mount, rear', sec1: 'Rear section 1', sec2: 'Rear section 2',
   engine: 'Engine', tires: 'Tires', tank: 'Fuel tank', util: 'Utility'
 };
 export const slotKind = s => s.replace(/\d/, '');
@@ -332,6 +385,7 @@ export const MODS = {
   plow:     {n: 'Wedge plow', s: 'ram', cash: 250, need: {plate: 2, pipe: 2, bolts: 12}, d: 'Throws bodies aside, shoves wrecks and snaps trees. Barely slows down.', fx: {ram: 2.2, self: .22, hordeSlow: .35}, smash: 1},
   spikes:   {n: 'Spike ram', s: 'ram', cash: 300, need: {plate: 1, pipe: 4, scrap: 8, bolts: 12}, d: 'Triple ram damage. Kills at a crawl.', fx: {ram: 3.4, self: .35, hordeSlow: .8}},
   sawram:   {n: 'Saw ram', s: 'ram', cash: 700, sch: 's_saw', need: {plate: 2, motor: 2, battery: 1, engpart: 1, bolts: 16}, d: 'Spinning blades. Shreds anything touching the front, even when parked.', fx: {ram: 4, self: .2, hordeSlow: .4}, smash: 1, saw: 1},
+  bars:     {n: 'Door bars', s: 'doors', cash: 400, st: ['bench', 3], need: {pipe: 4, plate: 2, bolts: 16}, d: 'Breaking into your RV takes twice as long, and it is loud whatever they use.', fx: {hold: 9}},
   sheet:    {n: 'Scrap sheeting', s: 'armor', cash: 0, need: {scrap: 14, bolts: 10}, d: 'Hull 400. Blocks 15%.', fx: {hull: 100, armor: .15}},
   steel:    {n: 'Steel plating', s: 'armor', cash: 400, need: {plate: 4, bolts: 20, scrap: 6}, d: 'Hull 550. Blocks 30%. A little slower.', fx: {hull: 250, armor: .3, top: -1}},
   comp:     {n: 'Composite armor', s: 'armor', cash: 1100, sch: 's_comp', need: {plate: 8, bolts: 40, tape: 6, chem: 6}, d: 'Hull 800. Blocks 48%.', fx: {hull: 500, armor: .48, top: -1.5}},

@@ -2,6 +2,7 @@
 // so the same model works in the hand, on the ground, on a shelf and as an inventory picture.
 import {THREE, Kit, circ, rrect, paint, SURF} from './gfx.js';
 import {PEOPLE, Crowd} from './rig.js';
+import {MODEL2, VIEW2} from './items2.js';
 const PI = Math.PI, H = PI / 2, ST = '#4a4e56', SL = '#6d737c', DK = '#2a2c32', BK = '#1f2025', WD = '#8a5230', WL = '#a8683c', BR = '#d6a443', MT = '#a9b2b8', OL = '#5d6640', RD = '#c8342c', CR = '#efe8d6';
 const screws = (k, pts, r = .004, c = MT) => { for (const [x, y, z, ax] of pts) k.rod(x, y, z, r, .003, c, ax === 0 ? 0 : H, 0, ax === 0 ? H : 0, r, 8); };
 const rail = (k, y, z0, z1, w = .022, c = DK) => { k.bev(0, y, (z0 + z1) / 2, w, .007, z1 - z0, c, .002); for (let z = z0 + .006; z < z1 - .004; z += .0125) k.bev(0, y + .0055, z, w + .002, .005, .0065, c, .0012); };
@@ -101,6 +102,7 @@ MODEL.fabric = MODEL.cloth;
 
 // how each picture is taken: [turn, tilt]. Guns lie on their side, muzzle right
 export const VIEW = {fingerless: [0, .1], pistol: [H, .0], revolver: [H, 0], smg: [H, 0], shotgun: [H, 0], rifle: [H, 0], carbine: [H, 0], crowbar: [-1.15, 0], bat: [.3, 0], fireaxe: [-H, 0], machete: [-H, 0], wrench: [-H, 0], jerry: [.45, .22], medkit: [.45, .3], repair: [.45, .3], battery: [.45, .32], propane: [.3, .16], engpart: [.1, .08], plate: [0, .1], console: [0, .4], cash: [0, .5], goldbar: [0, .5], cloth: [.5, .45], coffee: [.4, .15], camera: [.3, .12], motor: [.35, .25], phone: [0, 0], silver: [0, 0], oil: [.35, .1], whiskey: [.3, .08], jewel: [0, .3]};
+Object.assign(MODEL, MODEL2); Object.assign(VIEW, VIEW2);
 const cache = {};
 export function itemGeo(id) { if (cache[id]) return cache[id]; const k = new Kit(); if (MODEL[id]) MODEL[id](k); else return cache[id] = wornGeo(id); return cache[id] = k.geo(); }
 // gear as a loose object: the sculpt in its rest pose, centred
@@ -115,6 +117,9 @@ export function wornObj(id) {
   let b = BOX[id]; if (!b) { b = BOX[id] = new THREE.Box3(); const v = new THREE.Vector3(); for (const n of names) { const a = PEOPLE[n].hi.attributes, p = a.position, k = a.aK, J = a.aJ; for (let i = 0; i < p.count; i += 2) { const va = Math.floor(k.getX(i) / 200); if (va === 1 || va === 4 || va === 7 || va === 8) continue; v.fromBufferAttribute(p, i); if (hands) { const e = J.getX(i) * 12, x = v.x, y = v.y, z = v.z; v.set(c.a[e] * x + c.a[e + 1] * y + c.a[e + 2] * z + c.a[e + 3], c.a[e + 4] * x + c.a[e + 5] * y + c.a[e + 6] * z + c.a[e + 7], c.a[e + 8] * x + c.a[e + 9] * y + c.a[e + 10] * z + c.a[e + 11]); } b.expandByPoint(v); } } }
   o.position.copy(b.getCenter(new THREE.Vector3())).negate(); g.userData.box = b.clone().translate(o.position); return g;
 }
+// whatever is screwed onto a gun, as one piece that sits where the gun sits
+const ATP = {pistol: {dot: [0, .0725, -.006, .8], sup: [0, .055, .222, .85]}, smg: {dot: [0, .084, -.012, 1], sup: [0, .06, .345, 1], grip: [0, -.023, .145, .95]}, shotgun: {dot: [0, .0655, .0, 1], grip: [0, -.037, .37, .95]}, rifle: {sup: [0, .048, .784, 1]}, carbine: {sup: [0, .058, .678, 1], grip: [0, -.0245, .265, .95]}}, XM = {pistol: [0, -.085, -.029, .15, .028, .034, .046], smg: [0, -.255, .006, 0, .024, .08, .038], carbine: [0, -.184, .109, .14, .026, .055, .05]}, atts = {};
+export function attMesh(id, l) { const key = id + l.join(); if (!atts[key]) { const k = new Kit(); for (const a of l) { const p = (ATP[id] || {})[a]; if (p) { k.push(p[0], p[1], p[2], 0, 0, 0, p[3]); MODEL[a](k); k.pop(); } else if (a === 'xmag' && XM[id]) { const [x, y, z, r, w, h, d] = XM[id]; k.push(x, y, z, r, 0, 0); k.as('worn').bev(0, 0, 0, w, h, d, '#3a3e47', .003).bev(0, -h / 2 - .003, 0, w + .004, .01, d + .004, '#c8342c', .002); k.pop(); } } atts[key] = k.geo(); } const m = new THREE.Mesh(atts[key], paint); m.castShadow = m.receiveShadow = true; return m; }
 export const itemMesh = id => { if (WEAR[id]) return wornObj(id);  const m = new THREE.Mesh(itemGeo(id), paint); m.castShadow = m.receiveShadow = true; return m; };
 
 // ---------- light copies for shop shelves: standing on y 0, centred ----------

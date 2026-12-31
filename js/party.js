@@ -52,5 +52,5 @@ export class Party {
   done() { this.link = null; if (this.host && this.L) { this.L.on = 0; for (const p of this.L.p) { p.raid = 0; p.ready = 0; } this.tell(); } }
 }
 // what somebody is seen wearing and carrying
-export const kitOf = p => { const k = {}; for (const s in p.slots) if (p.slots[s]) k[s] = p.slots[s].scope ? [p.slots[s].id, 1] : p.slots[s].id; return k; };
-export const kitWear = k => { const slots = {}; for (const s in k) slots[s] = Array.isArray(k[s]) ? {id: k[s][0], scope: 1} : {id: k[s]}; return {slots}; };
+export const kitOf = p => { const k = {}; for (const s in p.slots) if (p.slots[s]) { const i = p.slots[s]; k[s] = i.scope || i.att ? [i.id, i.scope ? 1 : 0, Object.keys(i.att || {})] : i.id; } return k; };
+export const kitWear = k => { const slots = {}; for (const s in k) slots[s] = Array.isArray(k[s]) ? {id: k[s][0], scope: k[s][1]} : {id: k[s]}; return {slots}; };

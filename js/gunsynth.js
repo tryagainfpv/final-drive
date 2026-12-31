@@ -10,6 +10,7 @@ export const GUNS = {
   rifle:    {blast: .62, low: 1.0, sub: [142, 44, 120, 1.05], barrel: .58, ring: .62, gas: [1.15, 17, 130], bright: 9500, crack: 1.0, act: null, drive: 3.9, tail: [.68, 2.6], lv: 1.15},
   carbine:  {blast: .48, low: .62, sub: [172, 66, 62, .66], barrel: .37, ring: .56, gas: [1.1, 12, 70], bright: 9200, crack: .8, act: [21, 58, .2, 1.0], drive: 3.1, tail: [.42, 1.5], lv: .9},
   mg:       {blast: .6, low: .95, sub: [128, 50, 78, .95], barrel: .52, ring: .62, gas: [1.05, 15, 80], bright: 7400, crack: .6, act: [24, 66, .34, .62], drive: 3.5, tail: [.36, 1.4], lv: .95},
+  hush:     {blast: .26, low: .22, sub: [150, 62, 28, .3], barrel: .24, ring: .22, gas: [1.0, 15, 46], bright: 1900, crack: 0, act: [15, 41, .55, 1.05], drive: 1.5, tail: [.07, .4], lv: .34},
   scatter:  {blast: 1.2, low: 1.55, sub: [102, 34, 175, 1.5], barrel: .5, ring: .66, gas: [1.2, 34, 180], bright: 4400, crack: 0, act: [40, 120, .3, .5], drive: 4, tail: [.6, 2.2], lv: 1.15}
 };
 // ---------- one shot, close and dry ----------

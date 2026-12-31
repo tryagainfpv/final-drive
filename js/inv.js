@@ -1,5 +1,5 @@
 // Inventory rules: grids, stacking, rotating, equipment, loot rolls. Plain data, runs in Node.
-import {ITEMS, TABLES, BOXES, MODS, RV_BASE, GUNS} from './data.js';
+import {ITEMS, TABLES, BOXES, MODS, RV_BASE, GUNS, SPECIAL} from './data.js';
 
 let uid = 1;
 export const seedUid = n => { uid = Math.max(uid, n); };
@@ -11,9 +11,11 @@ export function make(id, n = 1) {
   return it;
 }
 export const size = (it, r = it.r) => { const d = ITEMS[it.id]; return r ? [d.h, d.w] : [d.w, d.h]; };
+// a fitting at home only takes its own kind of thing, and may stack it higher
+export const lets = (g, it) => !g.only || g.only.includes(ITEMS[it.id].gun ? 'gun' : ITEMS[it.id].c), cap = (g, id) => ITEMS[id].st * (g.k || 1);
 export function fits(g, it, x, y, r = it.r) {
   const [w, h] = size(it, r);
-  if (x < 0 || y < 0 || x + w > g.w || y + h > g.h) return false;
+  if (x < 0 || y < 0 || x + w > g.w || y + h > g.h || !lets(g, it)) return false;
   if (it.g && it.g.items.length) return false;                        // a packed bag can only be worn
   for (const o of g.items) { if (o === it) continue; const [ow, oh] = size(o); if (x < o.x + ow && o.x < x + w && y < o.y + oh && o.y < y + h) return false; }
   return true;
@@ -26,7 +28,7 @@ export function spot(g, it) {
 export const remove = (g, it) => { const i = g.items.indexOf(it); if (i >= 0) g.items.splice(i, 1); };
 // Put an item in a grid, topping up stacks first. Returns true if all of it went in; otherwise it.n is what is left over
 export function add(g, it) {
-  const st = ITEMS[it.id].st;
+  if (!lets(g, it)) return false; const st = cap(g, it.id);
   if (st > 1) for (const o of g.items) if (o !== it && o.id === it.id && o.n < st) { const k = Math.min(st - o.n, it.n); o.n += k; it.n -= k; if (!it.n) return true; }
   while (it.n > st) { const part = make(it.id, st), s = spot(g, part); if (!s) return false; Object.assign(part, s); g.items.push(part); it.n -= st; }
   const s = spot(g, it); if (!s) return false;
@@ -38,11 +40,11 @@ export function take(gs, id, n) {
   for (const g of gs) if (g) for (const o of [...g.items].sort((a, b) => a.n - b.n)) if (o.id === id && n > 0 && !(o.g && o.g.items.length)) { const k = Math.min(n, o.n); o.n -= k; n -= k; if (!o.n) remove(g, o); }
   return n <= 0;
 }
-const ORDER = ['weapon', 'gear', 'ammo', 'thrown', 'med', 'tool', 'food', 'val', 'sch', 'cash', 'mat'];
+const ORDER = ['weapon', 'mod', 'part', 'gear', 'ammo', 'thrown', 'med', 'tool', 'food', 'val', 'sch', 'cash', 'mat'];
 export function sort(g) {
   const old = g.items.map(o => ({o, x: o.x, y: o.y, r: o.r, n: o.n})), list = [];
   for (const o of g.items) {                                           // merge stacks
-    const st = ITEMS[o.id].st;
+    const st = cap(g, o.id);
     if (st > 1) for (const p of list) if (p.id === o.id && p.n < st && o.n) { const k = Math.min(st - p.n, o.n); p.n += k; o.n -= k; }
     if (o.n) list.push(o);
   }
@@ -58,6 +60,13 @@ export const newPerson = () => ({food: 100, water: 100, slots: {primary: null, p
 export const bags = p => [p.pock, ...['pants', 'top', 'vest', 'bag'].map(s => p.slots[s] && p.slots[s].g)].filter(Boolean);
 export const stat = (p, k, d = 1) => WORN.reduce((a, s) => { const i = p.slots[s], v = i && ITEMS[i.id][k]; return v ? a * v : a; }, d);
 export const has = (p, k) => WORN.some(s => p.slots[s] && ITEMS[p.slots[s].id][k]);
+// a gun with whatever is screwed onto it and loaded into it
+const GC = {}; export function gunOf(it) {
+  const b = GUNS[ITEMS[it.id].gun], a = it.att, sp = it.sp; if (!a && !sp) return b; const k = it.id + Object.keys(a || {}).sort() + (sp || ''); if (GC[k]) return GC[k]; const g = {...b}; if (a && a.xmag) g.mag = Math.round(b.mag * 1.5); if (a && a.grip) g.kick *= .65; if (a && a.dot) { g.spread *= .8; g.dot = 1; } if (a && a.sup) { g.noise *= .32; g.snd = 'hush'; g.hush = 1; }
+  if (sp === 'hp9') { g.dmg *= 1.33; g.soft = 1.6; } if (sp === 'ap556') { g.soft = .3; g.pierce = (g.pierce || 1) + 1; } if (sp === 'slug12') { delete g.pellets; g.dmg = 150; g.range = 75; g.spread = .012; g.pierce = 2; g.head = 2; g.slug = 1; } return GC[k] = g;
+}
+// the round to load next: the special one if you carry it
+export const roundOf = (it, gs) => { const b = GUNS[ITEMS[it.id].gun].ammo, s = SPECIAL[b]; return s && count(gs, s) ? s : b; };
 export const itemKg = it => ITEMS[it.id].kg * it.n + (it.g ? it.g.items.reduce((a, o) => a + itemKg(o), 0) : 0) + (it.mag ? ITEMS[GUNS[ITEMS[it.id].gun].ammo].kg * it.mag : 0);
 export const kg = p => Object.values(p.slots).reduce((a, i) => a + (i ? itemKg(i) : 0), 0) + p.pock.items.reduce((a, i) => a + itemKg(i), 0);
 export const value = it => ITEMS[it.id].v * it.n + (it.g ? it.g.items.reduce((a, o) => a + value(o), 0) : 0);
