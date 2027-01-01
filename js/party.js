@@ -8,11 +8,15 @@ const clean = s => String(s || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().sli
 export class Party {
   // G: the game. ui: told whenever something changed
   constructor(G, ui) { this.G = G; this.ui = ui; this.net = null; this.L = null; this.busy = ''; this.err = ''; this.link = null; this.wait = []; this.pack = new Map(); this.gear = new Map(); this.trunks = {}; this.T = null; this.seq = 0; this.log = []; setInterval(() => this.sync(), 700); }
-  get on() { return !!this.L; } get host() { return !!(this.net && this.net.host); } get me() { return this.net ? this.net.me : 0; } get mine() { return this.L && this.L.p.find(p => p.id === this.me); }
+  get on() { return !!this.L && !this.L.solo; } get host() { return !!(this.net && this.net.host); } get me() { return this.net ? this.net.me : 0; } get mine() { return this.L && this.L.p.find(p => p.id === this.me); }
   get name() { return clean(this.G.S.name || ''); }
   wire() { return new Net({msg: (id, m) => this.hear(id, m), bin: (id, b) => this.link && this.link.bin(id, b), join: (id, i) => { this.seat({id, name: clean(i.name), team: 0, ready: 0, raid: 0, peer: i.peer}); this.tell(); this.ui.say(`${clean(i.name)} joined`); }, left: id => this.left(id), lost: why => this.lost(why)}); }
   async create() {
     if (this.busy) return; this.busy = 'Opening a lobby…'; this.err = ''; this.ui.lobby(); for (let i = 0; i < 4; i++) { const code = newCode(); this.net = this.wire(); try { await this.net.create(code); this.L = {code, ai: 1, p: [], rv: {}, on: 0}; this.seat({id: 0, name: this.name, team: 0, ready: 0, raid: 0, peer: this.net.peer.id}); break; } catch (e) { this.net.close(); this.net = null; if (e.message !== 'taken') { this.err = e.message; break; } } } this.busy = ''; this.ui.lobby();
+  }
+  // one player on his own, and two crews of the computer's. Nothing leaves this machine
+  alone() {
+    if (this.L || this.busy || this.net) return false; const nil = () => {}; this.net = {links: new Map(), me: 0, host: true, peer: {id: ''}, to: nil, all: nil, up: nil, bin: nil, binAll: nil, close: nil}; this.L = {code: '', ai: 1, solo: 1, p: [], rv: {}, on: 0}; this.seat({id: 0, name: this.name, team: 0, ready: 1, raid: 0, peer: ''}); this.poll(); this.start(); return true;
   }
   async enter(code) {
     if (this.busy) return; code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(-5); if (code.length < 5) { this.err = 'A code has five letters or numbers'; this.ui.lobby(); return; } this.busy = `Joining ${code}…`; this.err = ''; this.ui.lobby(); this.net = this.wire(); try { await this.net.join(code, {name: this.name}); } catch (e) { this.net.close(); this.net = null; this.L = null; this.err = e.message; } this.busy = ''; this.ui.lobby();
@@ -48,9 +52,9 @@ export class Party {
   }
   get can() { return this.host && !this.L.on && this.L.p.every(p => p.ready || p.id === 0); }
   start() {
-    if (!this.can) return; this.sync(1); this.pack.set(0, this.bag()); const seed = this.G.seed || Math.floor(Math.random() * 1e9), teams = [], men = this.L.p.map(p => ({id: p.id, name: p.name, team: p.team, kit: this.pack.get(p.id).kit}));
-    for (let t = 0; t < 5; t++) { const l = this.L.p.filter(p => p.team === t), own = this.L.rv[t]; if (l.length) { const o = l.find(p => p.id === own) || l[0]; teams.push({i: t, ai: 0, owner: o.id, ids: [o.id, ...l.filter(p => p !== o).map(p => p.id)], rv: this.loaded(t, o.id) || this.pack.get(o.id).rv}); } else if (this.L.ai) teams.push({i: t, ai: 1, owner: 0, ids: [], ...rollRig()}); }
-    this.L.on = 1; for (const p of this.L.p) p.raid = 1; const d = {seed, t: Math.random() * .1, teams, men}; this.net.all({k: 'start', d}); this.tell(); this.begin(d);
+    if (!this.can) return; this.sync(1); this.pack.set(0, this.bag()); const seed = this.G.seed || Math.floor(Math.random() * 1e9), teams = [], bots = this.L.solo ? [1, 2, 3, 4].sort(() => Math.random() - .5).slice(0, 2) : [0, 1, 2, 3, 4], men = this.L.p.map(p => ({id: p.id, name: p.name, team: p.team, kit: this.pack.get(p.id).kit}));
+    for (let t = 0; t < 5; t++) { const l = this.L.p.filter(p => p.team === t), own = this.L.rv[t]; if (l.length) { const o = l.find(p => p.id === own) || l[0]; teams.push({i: t, ai: 0, owner: o.id, ids: [o.id, ...l.filter(p => p !== o).map(p => p.id)], rv: this.loaded(t, o.id) || this.pack.get(o.id).rv}); } else if (this.L.ai && bots.includes(t)) teams.push({i: t, ai: 1, owner: 0, ids: [], ...rollRig()}); }
+    this.L.on = 1; for (const p of this.L.p) p.raid = 1; const d = {seed, t: Math.random() * .1, teams, men, solo: this.L.solo ? 1 : 0}; this.net.all({k: 'start', d}); this.tell(); this.begin(d);
   }
   begin(d) { this.starting = 1; for (const t of d.teams) t.rv.store.sh = 1; this.G.goTogether({...d, me: this.me, host: this.host, party: this}); }
   // ---------- what goes into the RV your crew takes ----------

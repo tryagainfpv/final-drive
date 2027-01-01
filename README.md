@@ -1,16 +1,20 @@
 # Final Drive
 
-A cel-shaded extraction shooter that runs in the browser. Drive your RV into a county that is different every raid, crash through a checkpoint or slip through a hole in the fence, loot on foot, and get out alive.
+A cel-shaded extraction shooter that runs in the browser. Drive your RV into Harlan County, crash through a checkpoint or slip through a hole in the fence, loot on foot, and get out alive.
 
 This is a prototype. Progress is saved in your browser.
 
 ## What is in it
 
-- A new 2 km county each raid, with a town, an army base, apartment blocks, a resort and a freight depot, plus fuel stops, farms, camps and roadblocks
+- One hand-made county, 3 km across, with the army base in the middle of it. Around it a town, apartment blocks, a resort and a freight depot, and more than 30 smaller places: a quarry, a sawmill, a trailer park, a motel, a chapel, a salvage yard, a lake, a derailed train, farms, cabins, lookouts and camps
+- The map stays the same. Where you start, your four ways out, the crash sites, the loot and the people change every raid
+- Two other crews, played by the computer, when you go alone
+- Better things the closer you get to the base. Very rarely something purple turns up anywhere
+- Track a trader's job or one upgrade, and whatever it still needs carries a yellow "!" or a green wrench out there
 - An RV you can lengthen, armor and arm between raids
 - Grid inventory, crafting, trading, and 12 each of backpacks and armor
 - Scavs who guard their ground: 6 to 12 at a big place, 3 to 5 at a small one. Shoot, and somebody sounds the alarm, which brings them all out and can be heard far away. A couple stay inside and wait for you
-- Army gear only at the army base and the helicopter crashes
+- Army gear at the army base and the helicopter crashes, and hardly ever anywhere else
 - 29 guns, from a sawed-off double to a .50, and 25 attachments in five places on the gun. What you screw on shows in your hands, on the gun wall and in its picture
 - Sound that comes from where it is made: shots, steps, engines and voices. Headphones are best, and there is a setting for speakers
 
@@ -48,7 +52,7 @@ You need a keyboard and mouse. The game goes full screen when you press Start. Y
 Press **Go**, start a lobby and send the invite link or the five-letter code. Up to four people share one RV, and up to five crews are in the county at once. Every crew nobody picks is played by the computer.
 
 - The driver gets in and out at the driver's door. Everybody else uses the passenger door or the side door. Whoever has his hands free works the roof guns.
-- Your way out is on the far side of the map from where you start.
+- Every team has four ways out, and at least one of them is a dirt track. They are marked green on your map.
 - Every team votes for a captain in the lobby, and the captain's RV goes. Everybody on the team can put things in it.
 - Hold V to talk. In the lobby only your team hears you. Out there everybody within about 60 meters does, quieter the further away they are, unless you switch to your team with T. The lobby also has a text chat for everybody.
 - While somebody of your team is still up, you go down instead of dying, and they can get you back up. Every time you have less time.

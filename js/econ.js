@@ -127,7 +127,7 @@ const RUM = {
   safe: {v: 350, t: () => 'Somebody filled a safe and never came back.', d: 'Marks it on your next map'},
   guns: {v: 450, t: () => 'There is a gun case nobody has opened.', d: 'Marks it on your next map'},
   heavy: {v: 250, t: () => 'I can hear which heavies are awake.', d: 'Marks the heavy in every walled place'},
-  crews: {v: 300, t: () => 'Four other crews are on the radio.', d: 'Shows where they start and leave. Only for raids with other crews'}
+  crews: {v: 300, t: () => 'The other crews are on the radio.', d: 'Shows where they start and where they leave'}
 };
 export const rumor = o => ({v: RUM[o.k].v, t: RUM[o.k].t(o), d: RUM[o.k].d});
 
@@ -175,7 +175,7 @@ export function dressUp(P, k) {
 
 // ---------- saves ----------
 export function upgrade(P) {
-  P.up = P.up || {stash: 1, st: {bench: 1}}; P.hold = P.hold || {}; P.tr = P.tr || {}; P.jobs = P.jobs || {}; P.back = P.back || []; P.sold = P.sold || {}; P.rumor = P.rumor || []; P.fits = P.fits || [null, null, null]; P.stash.h = Math.max(P.stash.h, STASH[P.up.stash - 1].rows); P.lent = P.lent || grid(8, 8); for (const i of P.lent.items.splice(0)) keep(P, i); if (!P.shop) restock(P); delete P.stock; if (!P.v || P.v < 3) { P.v = 3; const W = Object.values(P.person.slots); remake([P.stash, ...Object.values(P.hold), P.rv.store, P.person.pock, ...W.filter(i => i && i.g).map(i => i.g)], W, i => keep(P, i)); } return P;
+  P.up = P.up || {stash: 1, st: {bench: 1}}; P.hold = P.hold || {}; P.tr = P.tr || {}; P.jobs = P.jobs || {}; P.back = P.back || []; P.sold = P.sold || {}; P.rumor = P.rumor || []; P.fits = P.fits || [null, null, null]; P.stash.h = Math.max(P.stash.h, STASH[P.up.stash - 1].rows); P.track = P.track || {j: [], u: null}; P.lent = P.lent || grid(8, 8); for (const i of P.lent.items.splice(0)) keep(P, i); if (!P.shop) restock(P); delete P.stock; if (!P.v || P.v < 3) { P.v = 3; const W = Object.values(P.person.slots); remake([P.stash, ...Object.values(P.hold), P.rv.store, P.person.pock, ...W.filter(i => i && i.g).map(i => i.g)], W, i => keep(P, i)); } return P;
 }
 // put away at home. What finds no room waits in the lost and found, for nothing
 export function keep(P, i) { delete i.by; if (addAny([...holds(P), P.stash], i)) return true; P.back.push({it: i, v: 0, left: 6}); return false; }

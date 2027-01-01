@@ -1,5 +1,5 @@
 // Inventory rules: grids, stacking, rotating, equipment, loot rolls. Plain data, runs in Node.
-import {ITEMS, TABLES, BOXES, MODS, RV_BASE, GUNS, SPECIAL, ATTS} from './data.js';
+import {ITEMS, TABLES, weigh, plain, GEMS, HIDES, BOXES, MODS, RV_BASE, GUNS, SPECIAL, ATTS} from './data.js';
 
 let uid = 1;
 export const seedUid = n => { uid = Math.max(uid, n); };
@@ -78,9 +78,9 @@ const GC = {}; export function gunOf(it) {
 // what fits on a gun besides what is on it. One thing in each place: same place, they trade
 export const suits = (it, m) => !!ATTS[m] && ATTS[m].fits.includes(it.id) && !(it.att && it.att[m]);
 export const inPlace = (it, m) => Object.keys(it.att || {}).find(k => ATTS[k] && ATTS[k].slot === ATTS[m].slot);
-// a few attachments of random people. lv 0: what hunters and neighbours have, 1: what the army has
+// a few attachments of random people. lv 0: what hunters and neighbours have, 1 and up: what the army has, more of it the better he is equipped
 const CIV = ['dot', 'grip', 'gripkit', 'gripkit', 'light', 'choke', 'swire', 'xmag', 'saddle'], MIL = ['holo', 'holo', 'prism', 'comp', 'grip', 'agrip', 'magar', 'magar', 'laser', 'light', 'stac', 'bipod', 'dot', 'xmag', 'sup', 'supr', 'scope8'];
-export function trim(id, lv) { const l = [], R = Math.random, n = lv ? (R() < .42 ? 1 : 0) + (R() < .16 ? 1 : 0) : R() < .13 ? 1 : 0; for (let t = 0; t < 12 && l.length < n; t++) { const P = lv ? MIL : CIV, m = P[Math.floor(R() * P.length)]; if (ATTS[m].fits.includes(id) && !l.some(k => ATTS[k].slot === ATTS[m].slot)) l.push(m); } return l; }
+export function trim(id, lv) { const l = [], R = Math.random, n = lv > 2 ? 1 + (R() < .55 ? 1 : 0) : lv > 1 ? (R() < .62 ? 1 : 0) + (R() < .2 ? 1 : 0) : lv ? (R() < .3 ? 1 : 0) : R() < .1 ? 1 : 0; for (let t = 0; t < 12 && l.length < n; t++) { const P = lv ? MIL : CIV, m = P[Math.floor(R() * P.length)]; if (ATTS[m].fits.includes(id) && !l.some(k => ATTS[k].slot === ATTS[m].slot)) l.push(m); } return l; }
 // things from older saves: attachments had other names, and a rifle was shorter. f gets whatever no longer finds room
 export function remake(grids, worn, f) {
   const old = i => { if (i.scope) { i.att = {...(i.att || {}), prism: 1}; } delete i.scope; const a = i.att; if (a) { const to = (x, y) => { if (a[x] && !ATTS[x].fits.includes(i.id)) { delete a[x]; if (ATTS[y].fits.includes(i.id)) a[y] = 1; } }; to('sup', 'supr'); to('xmag', 'magar'); for (const k of Object.keys(a)) if (!ATTS[k] || !ATTS[k].fits.includes(i.id)) delete a[k]; if (!Object.keys(a).length) delete i.att; } };
@@ -120,13 +120,14 @@ export function equip(p, it, from, slot = place(p, it), spill = []) {
   return true;
 }
 // ---------- loot ----------
-const pick = (t, R) => { let s = 0; for (const e of t) s += e[1]; let k = R() * s; for (const e of t) if ((k -= e[1]) <= 0) return e; return t[0]; };
-export function rollBox(kind, R = Math.random) {
+const pick = (t, R, h) => { const w = h === undefined ? e => e[1] : e => e[1] * weigh(ITEMS[e[0]].r, h); let s = 0; for (const e of t) s += w(e); let k = R() * s; for (const e of t) if ((k -= w(e)) <= 0) return e; return t[0]; };
+// h: how close to the middle of the county this is, 0 to 1
+export function rollBox(kind, R = Math.random, h = .35) {
   const b = BOXES[kind], g = grid(...b.g), n = b.rolls[0] + Math.floor(R() * (b.rolls[1] - b.rolls[0] + 1));
   for (let i = 0; i < n; i++) {
-    const [id, , a, z] = pick(TABLES[b.t[Math.floor(R() * b.t.length)]], R), it = make(id, a + Math.floor(R() * (z - a + 1)));
+    const t = b.t[Math.floor(R() * b.t.length)], gem = HIDES.has(kind) && R() < .002 + .004 * h, [id, , a, z] = gem ? pick(GEMS, R) : pick(TABLES[t], R, plain(t) ? undefined : h), it = make(id, a + Math.floor(R() * (z - a + 1)));
     if (ITEMS[id].gun) it.mag = Math.floor(R() * GUNS[ITEMS[id].gun].mag * .7);
-    add(g, it);
+    if (!add(g, it) && gem) i--;
   }
   return g;
 }
@@ -135,7 +136,7 @@ export { pick };
 export function bodyOf(o, kind) {
   const per = {slots: {primary: null, primary2: null, sidearm: null, melee: null, head: null, face: null, top: null, vest: null, pants: null, hands: null, bag: null}, pock: grid(4, 1)}, gun = make(o.arm), R = Math.random, things = []; if (o.att && o.att.length) gun.att = Object.fromEntries(o.att.map(a => [a, 1]));
   for (const k in o.wear) if (k in per.slots) per.slots[k] = make(o.wear[k]); per.slots[ITEMS[o.arm].slot] = gun;
-  if (o.gun) { gun.mag = Math.floor(R() * o.gun.mag * .6); things.push(make(o.gun.ammo, Math.ceil(o.gun.mag * (.5 + R() * 1.1)))); } things.push(...rollBox(kind).items); if (per.slots.bag) things.push(...rollBox('pack').items); if (R() < .35) things.push(make(pick([['water', 5], ['chips', 4], ['beans', 3], ['bandage', 5], ['energy', 2]], R)[0]));
+  if (o.gun) { gun.mag = Math.floor(R() * o.gun.mag * .6); things.push(make(o.gun.ammo, Math.ceil(o.gun.mag * (.5 + R() * 1.1)))); } things.push(...rollBox(kind, R, o.heat).items); if (per.slots.bag) things.push(...rollBox('pack', R, o.heat).items); if (R() < .35) things.push(make(pick([['water', 5], ['chips', 4], ['beans', 3], ['bandage', 5], ['energy', 2]], R)[0]));
   const at = ['vest', 'pock', 'pants', 'top', 'bag'].map(k => cell(per, k)).filter(Boolean); for (const it of things) { const l = ITEMS[it.id].w * ITEMS[it.id].h > 1 || R() < .4 ? [...at].reverse() : at; while (!addAny(l, it)) per.pock.h++; } return per;
 }
 export const bare = p => !Object.values(p.slots).some(Boolean) && !p.pock.items.length;

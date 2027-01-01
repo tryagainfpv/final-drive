@@ -74,6 +74,15 @@ const surf = s => {
   #endif`);
 }; surf.key = 'surf';
 export const paint = toon({vertexColors: true, shadowSide: THREE.DoubleSide}, 1, surf); export const paint2 = toon({vertexColors: true, side: THREE.DoubleSide}, 1, surf);
+// anything green that moves in the wind, without ink
+export const SLIM = {on: 0}; // slow computers see less far into the small things
+export const wind = {value: 0}; const sway = s => { s.uniforms.wtime = wind; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float wtime;').replace('#include <begin_vertex>', `#include <begin_vertex>
+#ifdef USE_INSTANCING
+{vec3 ip=instanceMatrix[3].xyz;transformed.xz+=vec2(sin(wtime*1.5+ip.x*.3+ip.z*.2),cos(wtime*1.2+ip.z*.3))*transformed.y*transformed.y*.035;}
+#endif`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);'); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', 'normal=normalize(vNormal);'); }; sway.key = 'sway';
+export const plant = toon({vertexColors: true, side: THREE.DoubleSide}, 0, sway);
+// paint that lies on top of something flat: road markings and the like
+export const decal = toon({vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4}, 1, surf);
 export const glow = new THREE.MeshBasicMaterial({vertexColors: true, fog: false});
 glow.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', 'gl_FragColor.a=.5;'); };
 export const soft = o => new THREE.MeshBasicMaterial({transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, ...o});
@@ -179,7 +188,7 @@ export class Gfx {
   constructor(canvas) {
     const r = this.r = new THREE.WebGLRenderer({canvas, antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance'});
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping;
-    this.cam = new THREE.PerspectiveCamera(62, 1, .15, 1400); this.scale = 1; this.quality = 1;
+    this.cam = new THREE.PerspectiveCamera(62, 1, .15, 2200); this.scale = 1; this.quality = 1;
     r.setClearColor(0, 0); this.rt = new THREE.WebGLRenderTarget(4, 4, {type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4)}); this.rt.depthTexture.type = THREE.UnsignedIntType;
     this.u = {t: {value: this.rt.texture}, d: {value: this.rt.depthTexture}, px: {value: new THREE.Vector2()}, near: {value: .15}, far: {value: 1400}, hurt: {value: 0}, ink: {value: 1}, sat: {value: 1}, cut: {value: 0}, heat: {value: 0}};
     const mat = new THREE.ShaderMaterial({
@@ -211,7 +220,7 @@ export class Gfx {
     this.r.setPixelRatio(pr); this.r.setSize(w, h, false); const W = Math.floor(w * pr), H = Math.floor(h * pr); this.rt.setSize(W, H); this.u.px.value.set(1 / W, 1 / H); this.u.ink.value = Math.max(1, H / 900);
     this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
   }
-  low(on) { this.quality = on ? 0 : 1; this.rt.samples = on ? 0 : 4; this.rt.dispose(); this.size(); }
+  low(on) { this.quality = on ? 0 : 1; SLIM.on = on ? 1 : 0; this.rt.samples = on ? 0 : 4; this.rt.dispose(); this.size(); }
   render(scene) {
     this.u.near.value = this.cam.near; this.u.far.value = this.cam.far;
     this.r.setRenderTarget(this.rt); this.r.render(scene, this.cam); this.r.setRenderTarget(null); this.r.render(this.ps, this.pc);
@@ -219,12 +228,12 @@ export class Gfx {
 }
 // Sun, sky light, sky dome and fog for a scene
 export class Air {
-  constructor(scene, far = 520) {
+  constructor(scene, far = 1250) {
     this.scene = scene; this.sun = new THREE.DirectionalLight(); this.hemi = new THREE.HemisphereLight(); this.sun.castShadow = true;
     const s = this.sun.shadow; s.mapSize.set(2048, 2048); const c = s.camera; c.left = c.bottom = -95; c.right = c.top = 95; c.near = 1; c.far = 360; s.bias = -.0008; s.normalBias = .12; s.autoUpdate = false; s.needsUpdate = true; this.n = 0;
     const f = this.fine = new THREE.DirectionalLight('#000', 0), q = f.shadow; f.castShadow = true; q.mapSize.set(2048, 2048); q.camera.near = 1; q.camera.far = 320; q.bias = -.0004; q.normalBias = .035; this.span = 0;
     scene.add(this.sun, this.sun.target, this.hemi); scene.add(f, f.target); // the sun must come first: the shader reads its shadow from light 0 and the fine map from light 1
-    scene.fog = new THREE.Fog('#fff', far * .3, far);
+    scene.fog = new THREE.Fog('#fff', far * .16, far);
     this.u = {top: {value: new THREE.Color()}, hor: {value: new THREE.Color()}, sun: {value: new THREE.Color()}, dir: {value: new THREE.Vector3()}, time: {value: 0}, night: {value: 0}};
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1000, 24, 16), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, uniforms: this.u, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -239,7 +248,7 @@ export class Air {
         for(int i=0;i<11;i++){float fi=float(i),a0=fi*.5712+h(vec2(fi,1.))*.45+time*.0012,e0=.10+.42*h(vec2(fi,2.))*h(vec2(fi,8.))+.05*h(vec2(fi,6.)),w=.10+.15*h(vec2(fi,3.));float da=mod(az-a0+3.14159,6.28318)-3.14159;vec2 p=vec2(da*cos(el),(el-e0))/w;if(abs(p.x)>1.7||p.y>1.3||p.y<-.12)continue;
           for(int j=0;j<6;j++){float fj=float(j)/5.-.5,hh=h(vec2(fi,float(j)+11.)),R=.24+.30*(1.-abs(fj)*1.5)+.16*hh;vec2 q=p-vec2(fj*2.1+(hh-.5)*.2,.02+.16*hh*(1.-abs(fj)));float in1=step(length(q*vec2(1.,1.12)),R)*step(-.09-.03*sin(p.x*5.+fi),p.y);m=max(m,in1);lt=max(lt,in1*step(length((q-sd*.10)*vec2(1.,1.12)),R*.84)*step(.06+.05*sin(p.x*6.+fi*2.),p.y));}}
         vec2 wq=(d.xz*mat2(.8,.6,-.6,.8))/(max(d.y,0.)+.12);float wi=smoothstep(.62,.63,n(wq*vec2(.75,3.6)+vec2(time*.002,0.))*.7+n(wq*vec2(2.6,9.))*.3)*smoothstep(.14,.24,el);c=mix(c,mix(hor,vec3(1.),.35*(1.-night)),wi*.24*(1.-m));
-        vec3 wc=mix(vec3(1.),sun/max(sun.r,.01),smoothstep(.55,.3,sun.b/max(sun.r,.01)));vec3 cl=mix(mix(hor,top,.42),mix(hor,wc,.72*(1.-night)),lt);c=mix(c,cl,m*.95);gl_FragColor=vec4(c,0.);}`
+        vec3 wc=mix(vec3(1.),sun/max(sun.r,.01),smoothstep(.55,.3,sun.b/max(sun.r,.01)));vec3 cl=mix(mix(hor,top,.42),mix(hor,wc,.72*(1.-night)),lt);cl=mix(cl,mix(top,hor,.34+.3*lt),night*.85);c=mix(c,cl,m*.95);gl_FragColor=vec4(c,0.);}`
     }));
     this.dome.frustumCulled = false; this.dome.renderOrder = -1; scene.add(this.dome); this.az = .7; this.want = 19; this.sx = 1e9; this.sz = 1e9; this.dir = new THREE.Vector3();
   }

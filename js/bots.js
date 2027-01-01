@@ -19,7 +19,7 @@ class Roads {
   constructor(W) {
     this.P = []; this.E = []; const at = new Map(), join = (a, b) => { const d = Math.hypot(this.P[a][0] - this.P[b][0], this.P[a][1] - this.P[b][1]); this.E[a].push([b, d]); this.E[b].push([a, d]); };
     for (const r of W.roads) { at.set(r, this.P.length); r.p.forEach((p, i) => { this.P.push(p); this.E.push([]); if (i) join(this.P.length - 2, this.P.length - 1); }); } this.at = (r, i) => at.get(r) + i;
-    for (const r of W.roads) if (r.from) join(this.at(r, 0), this.at(r.from, r.at)); const n = W.ring.p.length; join(this.at(W.ring, 0), this.at(W.ring, n - 1)); for (const s of W.spokes) join(this.at(s, 0), this.near(...s.p[0], this.at(W.ring, 0), n));
+    for (const [r, i, q, j] of W.joins) join(this.at(r, i), this.at(q, j)); join(this.at(W.ring, 0), this.at(W.ring, W.ring.p.length - 1));
   }
   near(x, z, a = 0, n = this.P.length) { let b = 1e9, k = a; for (let i = a; i < a + n; i++) { const d = Math.hypot(this.P[i][0] - x, this.P[i][1] - z); if (d < b) { b = d; k = i; } } return k; }
   way(a, b) { const n = this.P.length, D = new Float64Array(n).fill(1e9), F = new Int32Array(n).fill(-1), Q = [[0, a]]; D[a] = 0; while (Q.length) { let m = 0; for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[m][0]) m = i; const [d, u] = Q[m]; Q[m] = Q[Q.length - 1]; Q.pop(); if (d > D[u]) continue; if (u === b) break; for (const [v, w] of this.E[u]) if (d + w < D[v]) { D[v] = d + w; F[v] = u; Q.push([d + w, v]); } } const o = []; for (let u = b; u >= 0; u = F[u]) o.push(this.P[u]); return o.reverse(); }
@@ -42,13 +42,13 @@ class Crew {
   constructor(C, rv, t) {
     this.C = C; this.R = C.R; this.rv = rv; this.t = t; this.men = []; this.kit = Array.from({length: t.crew || 3}, () => ({hp: 100, bag: []})); rv.bot = 1; rv.crew = this.kit.length; this.v = 0; this.st = 'wait'; this.tm = 0; this.pause = rnd(3, 25); this.nav = new Nav(this.R.W); this.R.W.navs.push(this.nav); this.goal = null; this.goals = []; this.took = 0; this.squad = ++this.R.H.squad;
     // one big place, and perhaps something small on the way
-    const W = this.R.W, near = W.spots.filter(s => s.k !== 'convoy' && s.road), big = one(W.pois); this.trips = [big]; if (R() < .6 && near.length) this.trips.splice(R() < .5 ? 0 : 1, 0, one(near)); if (R() < .6) this.trips.push(one(W.pois.filter(p => p !== big)));
+    const W = this.R.W, near = W.spots.filter(s => !s.on && s.road), big = R() < .45 ? W.heart : one(W.pois); this.trips = [big]; if (R() < .6 && near.length) this.trips.splice(R() < .5 ? 0 : 1, 0, one(near)); if (R() < .6) this.trips.push(one(W.pois.filter(p => p !== big)));
   }
   // on his feet
   get up() { return this.men.filter(o => !o.dead && !(o.down > 0)); }
   get lead() { const l = this.up; return l.find(o => !o.keep) || l[0]; }
   next() {
-    const W = this.R.W, G = this.C.roads, from = G.near(this.rv.x, this.rv.z), p = this.place = this.trips.shift(); let to, cut = 0; if (!p) { const q = W.ways[(this.rv.from + 3) % 6]; to = G.at(q, q.p.length - 9); this.leaving = 1; } else if (p.road) to = G.at(p.road, p.i); else { const g = one(p.gates); this.gate = g; const r = W.roads.find(q => q.poi === p && Math.hypot(q.p[q.p.length - 4][0] - g.x, q.p[q.p.length - 4][1] - g.z) < 40); if (r) { to = G.at(r, r.p.length - 1); cut = 9; } else to = G.near(g.x + g.nx * 40, g.z, G.at(W.ring, 0), W.ring.p.length); }
+    const W = this.R.W, G = this.C.roads, from = G.near(this.rv.x, this.rv.z), p = this.place = this.trips.shift(); let to, cut = 0; if (!p) { const e = W.exits[this.exitAt ?? (this.exitAt = one(this.rv.outs))]; to = G.at(e.road, e.i); this.leaving = 1; } else if (p.road) to = G.at(p.road, p.i); else { const g = one(p.gates.filter(g => g.road)); this.gate = g; const r = g.road, e = Math.hypot(r.p[0][0] - g.x, r.p[0][1] - g.z) < 20 ? 0 : r.p.length - 1; to = G.at(r, e); cut = 10; }
     const w = G.way(from, to); if (cut) w.splice(Math.max(2, w.length - cut)); this.rail(w); this.st = 'drive';
   }
   // the RV follows the road like a train follows its rails, only slower in the bends. Corners are rounded off first
@@ -70,7 +70,7 @@ class Crew {
   }
   step_out(k, i, keep) {
     const H = this.R.H, W = this.R.W, rv = this.rv, [x, z] = rv.at(i % 2 ? -2.1 : 2.1, i < 2 ? 2.2 : -.6 - i * .4), y = W.floor(x, z, rv.y + .6); if (k.as) k.as.i = ++H.ids; const o = H.spawn('raider', x, z, 'idle', this.squad, y, i % 2, k.as); if (!o) { this.kit.push(k); rv.crew = this.kit.length; return null; }
-    if (!k.as) { if (!o.wear.vest && R() < .7) o.wear.vest = one(['chestrig', 'chestrig', 'police', 'scraparmor', 'padvest', 'plates']); if (!o.wear.bag) o.wear.bag = one(['bag1', 'duffel', 'assaultpack', 'bag2', 'sling']); if (!o.wear.head && R() < .5) o.wear.head = one(['combathelm', 'cap', 'beanie', 'pot']); o.look = dress(o.wear, o.opt); o.a.pz = o.look.z; o.arm_b = 1 - (1 - (ITEMS[o.wear.vest]?.arm || 0)) * (1 - (ITEMS[o.wear.top]?.arm || 0)); o.arm_h = 1 - (1 - (ITEMS[o.wear.head]?.arm || 0)) * (1 - (ITEMS[o.wear.face]?.arm || 0)); }
+    if (!k.as) { if (!o.wear.vest && R() < .7) o.wear.vest = one(['chestrig', 'chestrig', 'police', 'scraparmor', 'padvest', 'police']); if (!o.wear.bag) o.wear.bag = one(['bag1', 'duffel', 'assaultpack', 'bag2', 'sling']); if (!o.wear.head && R() < .5) o.wear.head = one(['combathelm', 'cap', 'beanie', 'pot']); o.look = dress(o.wear, o.opt); o.a.pz = o.look.z; o.arm_b = 1 - (1 - (ITEMS[o.wear.vest]?.arm || 0)) * (1 - (ITEMS[o.wear.top]?.arm || 0)); o.arm_h = 1 - (1 - (ITEMS[o.wear.head]?.arm || 0)) * (1 - (ITEMS[o.wear.face]?.arm || 0)); }
     o.team = rv.i + 1; o.sq = this; o.bag = k.bag; o.hp = k.hp; o.dn = k.dn || 0; o.yaw = rv.yaw; o.slot = i; o.keep = keep ? 1 : 0; this.men.push(o); return o;
   }
   // the one inside comes out, by the door on the far side from whoever is at it
@@ -81,7 +81,7 @@ class Crew {
   aim(x, z, y) { this.goal = {x, z, y}; this.tm = 0; this.dig = 0; this.nav.flow(x, z, y); }
   // what is worth opening here, near things first
   plan() {
-    const W = this.R.W, p = this.place, q = p.road ? {x: p.x, z: p.z, w: 30, d: 30} : p, L = W.boxes.filter(b => !b.body && b.kind !== 'drop' && !b.gone && !b.lock && Math.abs(b.x - q.x) < q.w && Math.abs(b.z - q.z) < q.d), o = []; let at = this.gate && !p.road ? {x: this.gate.x - this.gate.nx * 14, z: this.gate.z - this.gate.nz * 14} : this.rv; if (this.gate && !p.road) o.push({x: at.x, z: at.z, y: W.h(at.x, at.z), pass: 1});
+    const W = this.R.W, p = this.place, L = W.boxes.filter(b => !b.body && b.kind !== 'drop' && !b.loose && !b.gone && !b.lock && (p.road ? Math.hypot(b.x - p.x, b.z - p.z) < p.r + 5 : W.within(p, b.x, b.z))), o = []; let at = this.gate && !p.road ? {x: this.gate.x - this.gate.nx * 14, z: this.gate.z - this.gate.nz * 14} : this.rv; if (this.gate && !p.road) o.push({x: at.x, z: at.z, y: W.h(at.x, at.z), pass: 1});
     for (let n = p.road ? 3 : 7 + Math.floor(R() * 6); n > 0 && L.length; n--) { L.sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z)); const b = L.splice(Math.floor(R() * Math.min(L.length, 7)), 1)[0]; o.push({b, x: b.x, z: b.z, y: W.floor(b.x, b.z, b.y - .4)}); at = b; } if (this.gate && !p.road) o.push({...o[0]}); this.goals = o;
   }
   step(dt) {
