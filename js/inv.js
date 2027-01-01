@@ -4,6 +4,16 @@ import {ITEMS, TABLES, BOXES, MODS, RV_BASE, GUNS, SPECIAL} from './data.js';
 let uid = 1;
 export const seedUid = n => { uid = Math.max(uid, n); };
 export const grid = (w, h) => ({w, h, items: []});
+// Who brought a thing along: it.by is his number in the lobby plus one. Things of two people never share a stack, except that what you find tops up your own.
+// In a shared hold (g.sh) not even that, because what was found there is divided
+let me_ = 0; export const iAm = n => { me_ = n; };
+export const mix = (g, o, it) => { const a = o.by || 0, b = it.by || 0; return a === b || !g.sh && (!a || a === me_) && (!b || b === me_); };
+export const blend = (o, it) => { if ((o.by || 0) !== (it.by || 0)) o.by = me_; };
+// what somebody else has put in the same hold. You see it, and it is in your way, but it is not yours to touch. Never saved
+export const ghosts = (g, l) => { Object.defineProperty(g, 'ghosts', {value: l, writable: true, enumerable: false, configurable: true}); return g; };
+// everything somebody has on him, what is inside other things included: f(item, the grid it is in or null, the slot it is worn in or null)
+export const each = (per, f) => { const go = (g) => { for (const i of [...g.items]) { if (i.g) go(i.g); f(i, g, null); } }; go(per.pock); for (const s in per.slots) { const i = per.slots[s]; if (i) { if (i.g) go(i.g); f(i, null, s); } } };
+export const mark = (l, by) => { for (const i of l) { if (i.g) mark(i.g.items, by); if (by) i.by = by; else delete i.by; } return l; };
 export function make(id, n = 1) {
   const d = ITEMS[id], it = {u: Date.now().toString(36) + (uid++).toString(36), id, n, r: 0, x: 0, y: 0};
   if (d.g) it.g = grid(...d.g);
@@ -17,7 +27,7 @@ export function fits(g, it, x, y, r = it.r) {
   const [w, h] = size(it, r);
   if (x < 0 || y < 0 || x + w > g.w || y + h > g.h || !lets(g, it)) return false;
   if (it.g && it.g.items.length) return false;                        // a packed bag can only be worn
-  for (const o of g.items) { if (o === it) continue; const [ow, oh] = size(o); if (x < o.x + ow && o.x < x + w && y < o.y + oh && o.y < y + h) return false; }
+  for (const o of g.ghosts && g.ghosts.length ? [...g.items, ...g.ghosts] : g.items) { if (o === it) continue; const [ow, oh] = size(o); if (x < o.x + ow && o.x < x + w && y < o.y + oh && o.y < y + h) return false; }
   return true;
 }
 export function spot(g, it) {
@@ -29,8 +39,8 @@ export const remove = (g, it) => { const i = g.items.indexOf(it); if (i >= 0) g.
 // Put an item in a grid, topping up stacks first. Returns true if all of it went in; otherwise it.n is what is left over
 export function add(g, it) {
   if (!lets(g, it)) return false; const st = cap(g, it.id);
-  if (st > 1) for (const o of g.items) if (o !== it && o.id === it.id && o.n < st) { const k = Math.min(st - o.n, it.n); o.n += k; it.n -= k; if (!it.n) return true; }
-  while (it.n > st) { const part = make(it.id, st), s = spot(g, part); if (!s) return false; Object.assign(part, s); g.items.push(part); it.n -= st; }
+  if (st > 1) for (const o of g.items) if (o !== it && o.id === it.id && o.n < st && mix(g, o, it)) { const k = Math.min(st - o.n, it.n); blend(o, it); o.n += k; it.n -= k; if (!it.n) return true; }
+  while (it.n > st) { const part = make(it.id, st), s = spot(g, part); if (!s) return false; if (it.by) part.by = it.by; Object.assign(part, s); g.items.push(part); it.n -= st; }
   const s = spot(g, it); if (!s) return false;
   Object.assign(it, s); g.items.push(it); return true;
 }
@@ -45,7 +55,7 @@ export function sort(g) {
   const old = g.items.map(o => ({o, x: o.x, y: o.y, r: o.r, n: o.n})), list = [];
   for (const o of g.items) {                                           // merge stacks
     const st = cap(g, o.id);
-    if (st > 1) for (const p of list) if (p.id === o.id && p.n < st && o.n) { const k = Math.min(st - p.n, o.n); p.n += k; o.n -= k; }
+    if (st > 1) for (const p of list) if (p.id === o.id && p.n < st && o.n && mix(g, p, o)) { const k = Math.min(st - p.n, o.n); blend(p, o); p.n += k; o.n -= k; }
     if (o.n) list.push(o);
   }
   list.sort((a, b) => { const A = ITEMS[a.id], B = ITEMS[b.id]; return B.w * B.h - A.w * A.h || ORDER.indexOf(A.c) - ORDER.indexOf(B.c) || a.id.localeCompare(b.id) || b.n - a.n; });

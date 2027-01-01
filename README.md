@@ -1,6 +1,6 @@
 # Final Drive
 
-A cel-shaded extraction shooter that runs in the browser. Drive your RV into a county that is different every raid, park outside the barricades, loot on foot, and get out alive.
+A cel-shaded extraction shooter that runs in the browser. Drive your RV into a county that is different every raid, crash through a checkpoint or slip through a hole in the fence, loot on foot, and get out alive.
 
 This is a prototype. Progress is saved in your browser.
 

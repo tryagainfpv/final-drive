@@ -4,7 +4,7 @@ import {THREE} from './gfx.js';
 import {Survivor} from './actors.js';
 import {Nav} from './world.js';
 import {ITEMS} from './data.js';
-import {make, add, addAny, take, grid, bodyOf, GRIDS, cell} from './inv.js';
+import {make, add, addAny, take, grid, bodyOf, GRIDS, cell, each, bags, remove} from './inv.js';
 import {kitOf, kitWear, TEAMS} from './party.js';
 import {wear} from './parts.js';
 import * as A from './audio.js';
@@ -15,7 +15,7 @@ export class Link {
   constructor(R, mp) {
     this.R = R; this.mp = mp; this.net = mp.party.net; this.me = mp.me; this.host = mp.host; this.mates = new Map(); this.boxes = new Map(); this.locks = new Map(); this.seats = {}; this.held = null; this.t1 = this.t2 = this.t3 = this.tk = 0; this.born = []; this.lost = []; this.pile = 0; this.fate = null; this.kitS = ''; this.waiting = true; this.ready = new Set([this.me]); this.age = 0; this.asks = new Map();
     for (const m of mp.men) if (m.id !== this.me) { const man = new Survivor(R.scene), q = {id: m.id, name: m.name, team: m.team + 1, c: TEAMS[m.team].c, kit: m.kit, man, x: 0, y: 0, z: 0, vx: 0, vz: 0, n: null, age: 9, hp: 100, dead: 0, out: 0, rv: null, sees: 0, yaw: 0, pit: 0, f: 0, sel: 0, v: new Float32Array(PS)}; q.T = {mate: q, team: q.team, x: 0, y: 0, z: 0, see: 1}; man.wear(kitWear(m.kit)); man.hide(); this.mates.set(m.id, q); if (this.host) { q.nav = q.T.nav = new Nav(R.W); R.W.navs.push(q.nav); } }
-    for (const t of mp.teams) this.seats[t.i] = [0, 1, 2, 3].map(i => t.ids[i] ?? null); R.W.boxes.forEach((b, i) => this.reg(b, 'b' + i)); for (const t of mp.teams) this.reg({n: `${TEAMS[t.i].n} crew's RV`, kind: 'rv', g: t.rv.store, ri: t.i, x: 0, z: 0, lock: 1}, 'r' + t.i); if (this.host) for (const t of mp.teams) { t.own = {u: new Set(), n: {}}; for (const i of t.rv.store.items) { t.own.u.add(i.u); t.own.n[i.id] = (t.own.n[i.id] || 0) + i.n; } }
+    for (const t of mp.teams) this.seats[t.i] = [0, 1, 2, 3].map(i => t.ids[i] ?? null); R.W.boxes.forEach((b, i) => this.reg(b, 'b' + i)); for (const t of mp.teams) this.reg({n: `${TEAMS[t.i].n} crew's RV`, kind: 'rv', g: t.rv.store, ri: t.i, x: 0, z: 0, lock: 1}, 'r' + t.i);
     if (!this.host) { R.H.ask = (o, n, vx, vz, by, head) => { this.net.up({k: 'h', i: o.i, n: R1(n), v: [R1(vx), R1(vz)], by, h: head ? 1 : 0, q: R.H.soft !== 1 ? R.H.soft : undefined}); return true; }; } else { R.H.born = o => this.born.push(o); R.H.bye = o => this.lost.push(o.i); }
     R.H.quiet = !this.host;
   }
@@ -37,7 +37,7 @@ export class Link {
   }
   sendMe() {
     const R = this.R, p = R.p, a = this.buf1 = this.buf1 || new Float32Array(PS), u = R.use, hot = R.aim || p.swing || R.time - (R.shotT || -9) < 2.2 || p.reload > 0; a[0] = 1; a[1] = this.me; a[2] = p.x; a[3] = p.y; a[4] = p.z; a[5] = p.vx; a[6] = p.vz; a[7] = R.yaw; a[8] = R.pit;
-    a[9] = (p.crouch ? 1 : 0) | (p.prone ? 2 : 0) | (hot && !R.run ? 4 : 0) | (R.run ? 8 : 0) | (R.act || u && !u.eat ? 16 : 0) | (R.light ? 32 : 0) | (R.driving ? 64 : 0) | (R.power > 1 ? 128 : 0) | (R.welding ? 256 : 0) | (p.mant ? 1024 : 0) | (p.fly > .04 ? 2048 : 0); a[10] = SEL.indexOf(p.sel); a[11] = p.roll || 0; a[12] = p.mant ? p.mant.y - p.y : p.ra || 0; a[13] = p.swing || 0; a[14] = p.reload > 0 ? p.reload / (p.reloadT || 1) : 0; a[15] = u && u.eat ? FOOD.indexOf(u.id) + 1 : 0; a[16] = p.mant ? Math.min(.99, p.mant.t) : u ? Math.min(1, u.t / u.T) : 0; a[17] = p.hp; a[18] = R.driving ? R.rv.i : -1;
+    a[9] = (p.crouch ? 1 : 0) | (p.prone ? 2 : 0) | (hot && !R.run ? 4 : 0) | (R.run ? 8 : 0) | (R.act || u && !u.eat ? 16 : 0) | (R.light ? 32 : 0) | (R.driving ? 64 : 0) | (R.power > 1 ? 128 : 0) | (R.welding ? 256 : 0) | (p.mant ? 1024 : 0) | (p.fly > .04 ? 2048 : 0) | (R.down ? 512 : 0); a[10] = SEL.indexOf(p.sel); a[11] = p.roll || 0; a[12] = p.mant ? p.mant.y - p.y : p.ra || 0; a[13] = p.swing || 0; a[14] = p.reload > 0 ? p.reload / (p.reloadT || 1) : 0; a[15] = u && u.eat ? FOOD.indexOf(u.id) + 1 : 0; a[16] = p.mant ? Math.min(.99, p.mant.t) : u ? Math.min(1, u.t / u.T) : 0; a[17] = R.down ? -Math.max(.01, R.down.t) : p.hp; a[18] = R.driving ? R.rv.i : -1;
     if (R.driving && this.gunner(R.rv)) R.rv.v.turrets.slice(0, 4).forEach((t, i) => { a[19 + i * 2] = t.t.rotation.y; a[20 + i * 2] = t.p.rotation.x; }); this.net[this.host ? 'binAll' : 'bin'](...(this.host ? [a.buffer] : [0, a.buffer]));
   }
   sendRV(r) { const a = this.buf2 = this.buf2 || new Float32Array(RS), d = r.d; a.set([2, r.i, d.p.x, d.p.y, d.p.z, d.q.x, d.q.y, d.q.z, d.q.w, d.v.x, d.v.y, d.v.z, r.steer, r.thr, r.rpm, r.hull, r.fuel, (r.dead ? 1 : 0) | (r.nit ? 2 : 0), this.me]); if (this.host) this.net.binAll(a.buffer); else this.net.bin(0, a.buffer); }
@@ -75,12 +75,18 @@ export class Link {
   on_n(m) { this.R.H.noise(m.x, m.z, Math.min(110, m.r)); }
   noise(x, z, r) { if (r < 12 && (this.nz = (this.nz || 0) + 1) % 2) return; this.net.up({k: 'n', x: R1(x), z: R1(z), r}); }
   on_wound(m) { const R = this.R; if (R.over || R.driving) return; if (m.b) R.blow = m.b; R.wound(Math.min(400, m.n), m.z, m.q > 0 && m.q < 3 ? m.q : 1); if (m.bite) { R.p.slow = .4; A.play('hit', .8); } this.by = m.who; }
+  // somebody of a crew goes down, and somebody else picks him up
+  get myName() { const m = this.mp.men.find(q => q.id === this.me); return m ? m.name : 'Your mate'; }
+  on_down(m, id) { const q = this.mates.get(m.id ?? id); if (!q || this.R.over) return; if (q.team === this.R.team) { this.R.ui.say(`${q.name} is down. Get to him`, 'bad'); A.play('hurt', .5); } }
+  on_helping() { const d = this.R.down; if (d) d.help = this.R.time + .9; }
+  on_revive(m) { this.R.revived(String(m.by || 'Your mate').slice(0, 20)); }
   on_whiz() { A.play('whiz', .7); }
   // ---------- things everybody sees and hears ----------
   shot(kind, id, m, ends, n) { this.all({k: 'fx', s: kind, i: id, m: P3(m), q: ends.map(P3), n}); }
   on_fx(m, id) { const R = this.R, fx = R.fx, a = {x: m.m[0], y: m.m[1], z: m.m[2]}; if (Math.hypot(a.x - (R.view || R.p).x, a.z - (R.view || R.p).z) > 320) return; fx.flash(a.x, a.y, a.z, m.n > 1 ? 1.4 : .9); fx.puff(a.x, a.y, a.z, m.n > 1 ? .38 : .25, '#fff0a0', .07, 0, 0, 0); if (m.s) A.at(m.s, a.x, a.z, 1.05); for (const q of m.q) { const b = {x: q[0], y: q[1], z: q[2]}; fx.ray(a, b, '#ffd8a0', .03, .07); fx.burst(b.x, b.y, b.z, 2, ['#d8ccb0', '#8a8078'], 2, .05, 1.5, .35); if (!R.driving && !R.over) { const p = R.p, dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, t = ((p.x - a.x) * dx + (p.z - a.z) * dz) / l; if (t > 3 && t < l && Math.abs((p.x - a.x) * dz - (p.z - a.z) * dx) / l < 1.6 && Math.random() < .6) A.play('whiz', .5); } } if (m.i >= 0) { const q = this.mates.get(m.i); if (q) { q.man.kick = .12; q.shot = this.age; } } else { const o = this.byId && this.byId.get(-m.i - 1); if (o) o.a.kick = .14; } }
   on_lob(m) { this.R.lob(m.id, {x: m.p[0], y: m.p[1], z: m.p[2]}, ...m.v, 1); const t = this.R.thrown[this.R.thrown.length - 1]; if (m.l) { t.lob = 1; t.t = 4; } }
   on_break(m) { const R = this.R, W = R.W; if (m.b !== undefined) { const b = W.breaks[m.b]; if (b && !b.o.off) { W.smash(b); for (const s of W.near(b.x, b.z, 3)) if (s.brk === b) s.off = 1; A.at('wood', b.x, b.z, 1); } } else if (m.t !== undefined) { const o = W.trees[m.t]; if (o && !o.dead) { o.dead = 1; W.stale = 1; for (const s of W.near(o.x, o.z, 2)) if (s.tree === o) s.off = 1; A.at('crash', o.x, o.z, .7); } } else if (m.w !== undefined) { const w = W.wrecks[m.w]; if (w) { w.x = m.p[0]; w.z = m.p[1]; w.yaw = m.p[2]; w.vx = m.v[0]; w.vz = m.v[1]; w.vr = m.v[2]; } } }
+  on_raise(m) { const b = this.R.W.breaks[m.b]; if (b && b.k === 'boomarm') this.R.W.raise(b); }
   on_pump(m) { const q = this.R.W.pumps[m.i]; if (q) q.fuel = m.f; } on_unlock(m) { const b = this.boxes.get(m.c); if (b) { b.lock = 0; if (b.ri === this.R.team - 1) this.R.ui.say('Your RV has been broken into', 'bad'); } } on_alarm(m) { if (m.i === this.R.team - 1 && !this.R.over) { this.R.ui.say('Somebody is breaking into your RV', 'bad'); A.at('pry', this.R.rv.x, this.R.rv.z, 1); } }
   on_siren(m) { const r = this.R.rvs.find(q => q.i === m.i); if (r) { this.R.siren = 15; this.R.sirRV = r; } }
   on_say(m) { this.R.ui.say(String(m.t).slice(0, 90), m.b ? 'bad' : ''); }
@@ -106,10 +112,23 @@ export class Link {
   on_parts(m, id) { const rv = this.R.rvs.find(r => r.i === m.i); if (rv && rv.auth !== this.me && Array.isArray(m.l)) rv.setParts(m.l); }
   rvOut(rv) { this.up({k: 'leave', i: rv.i}); }
   on_leave(m, id) {
-    const rv = this.R.rvs.find(r => r.i === m.i), t = this.team(m.i); if (!rv || rv.out || rv.auth !== id && id !== this.me) return; const l = this.aboard(rv), mine = [], loot = [], n = {...t.own.n};
-    // what the owner brought along stays his. Only what was found on the way is divided
-    for (const i of flat(this.store(rv)).items) { delete i.hid; if (t.own.u.has(i.u) && ITEMS[i.id].st <= 1) mine.push(i); else if (n[i.id] > 0 && ITEMS[i.id].st > 1) { const k = Math.min(n[i.id], i.n); n[i.id] -= k; mine.push({...i, n: k}); if (i.n > k) loot.push({...i, n: i.n - k}); } else loot.push(i); }
+    const rv = this.R.rvs.find(r => r.i === m.i), t = this.team(m.i); if (!rv || rv.out || rv.auth !== id && id !== this.me) return; const l = this.aboard(rv), mine = [], loot = [], back = new Map();
+    // what somebody of the crew brought along goes back to him, wherever he is now. Only what was found on the way is divided
+    for (const i of flat(this.store(rv)).items) { delete i.hid; const o = i.by ? i.by - 1 : -1, m = o >= 0 && this.mp.men.find(q => q.id === o && q.team === t.i); delete i.by; if (!m) loot.push(i); else if (o === t.owner) mine.push(i); else if (this.here(o)) back.set(o, [...back.get(o) || [], i]); else mine.push(i); }
+    for (const [o, l] of back) this.to(o, {k: 'back', l, from: 'The RV'});
     const store = grid(t.rv.store.w, t.rv.store.h); for (const i of mine) if (!add(store, i)) loot.push(i); const d = {k: 'rvout', i: m.i, l, rv: {hull: Math.round(rv.hull), fuel: rv.fuel, store, parts: wear(rv.parts)}, n: loot.length}; this.net.all(d); this.on_rvout(d); if (!t.ai && l.length) this.divide(m.i, l, loot);
+  }
+  // is he still in the lobby, alive or not
+  here(id) { return id === this.me || this.mates.has(id) && !this.mates.get(id).gone; }
+  on_back(m) { this.R.ui.G.giveBack(m); }
+  // whose thing is this, if it belongs to somebody else of your crew
+  whose(i) { if (!i.by || i.by === this.me + 1) return null; const l = this.mp.men.filter(q => q.team === this.R.team - 1), k = l.findIndex(q => q.id === i.by - 1); return k < 0 ? null : {id: l[k].id, n: l[k].name, k}; }
+  // on the way out: what belongs to others of your crew goes back to them. What you had packed in their things comes out first
+  handBack(per) {
+    if (this.cutOff) return; const R = this.R, out = new Map(); R.loose = []; R.gave = [];
+    each(per, (i, g, s) => { const w = this.whose(i); if (!w || !this.here(w.id)) return; if (i.g) R.loose.push(...i.g.items.splice(0)); g ? remove(g, i) : per.slots[s] = null; delete i.by; if (!out.has(w.id)) out.set(w.id, {n: w.n, l: []}); out.get(w.id).l.push(i); });
+    for (const i of [...R.loose]) if (i.id !== 'cash' && addAny(bags(per), i)) R.loose.splice(R.loose.indexOf(i), 1);
+    for (const [id, o] of out) { this.to(id, {k: 'back', l: flat(o.l), from: this.myName}); R.gave.push({n: o.n, l: o.l.map(i => ({id: i.id, n: i.n}))}); }
   }
   on_rvout(m) { const R = this.R, rv = R.rvs.find(r => r.i === m.i); if (!rv || rv.out) return; rv.out = 1; rv.v.g.visible = false; const t = this.team(m.i); if (!t.ai && t.owner === this.me) { this.fate = m.rv; if (this.settled) R.ui.G.rvHome(m.rv); } if (rv === R.rv && !R.over && m.l.includes(this.me)) { this.sharing = m.n > 0; R.finish('out'); } else if (rv === R.rv && !R.over) R.ui.say('Your crew drove off without you. You can still walk out', 'bad'); else if (rv !== R.rv) R.ui.say(`The ${TEAMS[m.i].n} crew got away`); }
   // everybody who made it sees the haul, and says what he can do without
@@ -156,8 +175,8 @@ export class Link {
   move(m, dt) {
     const R = this.R, n = m.n, T = m.T; if (m.dead) { m.dead += dt; if (Math.hypot(m.x - (R.view || R.p).x, m.z - (R.view || R.p).z) < 160 || m.dead < 6) { m.man.vis = true; m.man.pose(dt, m.x, m.y, m.z, m.yaw, {speed: 0, fine: 1, hit: m.fall || [0, 0, 0], pitch: 0, id: null, dead: cl(m.dead / .6, .01, 1), back: true, grime: .15}); const dl = m.man.a.doll; if (dl && m.box) { m.box.x = dl.mid.x; m.box.y = dl.mid.y + .05; m.box.z = dl.mid.z; } } else m.man.hide(); return; } if (m.out || !n) { m.man.hide(); return; }
     m.age += dt; if (m.rv) { m.x = m.rv.x; m.y = m.rv.y; m.z = m.rv.z; } else { const e = Math.min(m.age, .22), tx = n[2] + n[5] * e, tz = n[4] + n[6] * e, k = Math.min(1, dt * 14); if (Math.hypot(tx - m.x, tz - m.z) > 5) { m.x = tx; m.z = tz; m.y = n[3]; } else { m.x += (tx - m.x) * k; m.z += (tz - m.z) * k; m.y += (n[3] - m.y) * k; } }
-    m.yaw += wrap(n[7] - m.yaw) * Math.min(1, dt * 16); m.pit += (n[8] - m.pit) * Math.min(1, dt * 16); T.x = m.x; T.y = m.y; T.z = m.z; T.rv = m.rv; T.crouch = !!(m.f & 1); T.prone = !!(m.f & 2); T.roll = n[11]; T.light = !!(m.f & 32); T.moving = m.rv ? 0 : Math.hypot(n[5], n[6]); T.dead = m.dead || m.out;
-    const v = R.view || R.p, d = Math.hypot(m.x - v.x, m.z - v.z); m.d = d; const wd = m.f & 256, s = wd ? 'sidearm' : SEL[n[10]] || 'melee', it = wd ? 'welder' : m.kit[s], id = Array.isArray(it) ? it[0] : it, g = wd || id && ITEMS[id].gun; if (m.rv || d > (R.power > 1 ? 320 : 210)) { m.man.hide(); return; } m.man.vis = true; if (wd && (m.wf = (m.wf || 0) - dt) < 0) { m.wf = .08; const w = m.man.a.muzzle ? m.man.a.muzzle('pistol', tp) : null; if (w) R.sparks({x: w.x + Math.sin(m.yaw) * .1, y: w.y - .05, z: w.z + Math.cos(m.yaw) * .1}); } const roll = n[11] > 0 ? Math.min(.99, n[11] + m.age / .74) : 0, eat = FOOD[n[15] - 1], sp = Math.hypot(n[5], n[6]);
+    m.yaw += wrap(n[7] - m.yaw) * Math.min(1, dt * 16); m.pit += (n[8] - m.pit) * Math.min(1, dt * 16); T.x = m.x; T.y = m.y; T.z = m.z; T.rv = m.rv; T.crouch = !!(m.f & 1); T.prone = !!(m.f & 2); T.roll = n[11]; T.light = !!(m.f & 32); T.moving = m.rv ? 0 : Math.hypot(n[5], n[6]); T.dead = m.dead || m.out || m.hp < 0;
+    const v = R.view || R.p, d = Math.hypot(m.x - v.x, m.z - v.z); m.d = d; const wd = m.f & 256, dn = m.f & 512, s = wd ? 'sidearm' : SEL[n[10]] || 'melee', it = dn ? null : wd ? 'welder' : m.kit[s], id = Array.isArray(it) ? it[0] : it, g = wd || id && ITEMS[id].gun; if (m.rv || d > (R.power > 1 ? 320 : 210)) { m.man.hide(); return; } m.man.vis = true; if (wd && (m.wf = (m.wf || 0) - dt) < 0) { m.wf = .08; const w = m.man.a.muzzle ? m.man.a.muzzle('pistol', tp) : null; if (w) R.sparks({x: w.x + Math.sin(m.yaw) * .1, y: w.y - .05, z: w.z + Math.cos(m.yaw) * .1}); } const roll = n[11] > 0 ? Math.min(.99, n[11] + m.age / .74) : 0, eat = FOOD[n[15] - 1], sp = Math.hypot(n[5], n[6]);
     m.man.pose(dt, m.x, m.y, m.z, roll ? m.yaw + wrap(n[12] - m.yaw) * cl(roll / .12, 0, 1) * (1 - cl((roll - .74) / .26, 0, 1)) : m.yaw, {speed: sp, roll, climb: m.f & 1024 ? Math.min(.99, Math.max(.001, n[16] + m.age / .7)) : 0, ledge: n[12], air: m.f & 2048 ? .2 : 0, fine: d < 25, hit: [0, 0, 0], crouch: T.crouch, prone: T.prone, pitch: m.pit, id, gun: !!g, aiming: !!(m.f & 4 || wd), swing: n[13] ? Math.min(.99, n[13] + m.age) : 0, sel: s, busy: !!(m.f & 16), eat: eat ? {id: eat, k: KIND[eat], u: Math.min(1, n[16] + m.age * .4)} : null, scoped: Array.isArray(it) && !!it[1], att: Array.isArray(it) ? it[2] : null, reload: n[14], dead: 0, back: true, grime: .15});
     if (sp > 1 && !T.crouch && !T.prone && d < 26 && (m.sd = (m.sd || 0) + sp * dt) > (m.f & 8 ? 2.4 : 1.7)) { m.sd = 0; A.at('step', m.x, m.z, m.f & 8 ? 1 : .6); }
   }
@@ -178,7 +197,7 @@ export class Link {
   anyOf(i, not) { const l = this.mp.men.filter(m => m.team === i && m.id !== not && (m.id === this.me ? !this.R.over : this.mates.has(m.id) && !this.mates.get(m.id).out && !this.mates.get(m.id).dead)); return l.length ? l[0].id : this.me; }
   // a player's connection dropped
   left(id) { const q = this.mates.get(id); if (!q) return; q.gone = 1; if (!q.out) { this.on_gone({id, why: 'left'}); this.net.all({k: 'gone', id, why: 'left'}); } this.ready.add(id); }
-  cut(why) { const R = this.R; for (const m of this.mates.values()) if (!m.dead) { m.out = 1; m.man.hide(); } this.net = {to() {}, all() {}, up() {}, bin() {}, binAll() {}}; if (!R.over) { R.ui.say(why, 'bad'); R.finish('cut'); } else R.ui.cut && R.ui.cut(); }
+  cut(why) { const R = this.R; this.cutOff = 1; for (const m of this.mates.values()) if (!m.dead) { m.out = 1; m.man.hide(); } this.net = {to() {}, all() {}, up() {}, bin() {}, binAll() {}}; if (!R.over) { R.ui.say(why, 'bad'); R.finish('cut'); } else R.ui.cut && R.ui.cut(); }
   // who is still in there
   get left_() { return [...this.mates.values()].filter(m => !m.out && !m.dead); }
 }

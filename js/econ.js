@@ -139,7 +139,7 @@ export function restock(P) {
   for (const g of [...stores(P), P.person.pock, ...Object.values(P.person.slots).filter(i => i && i.g).map(i => i.g)]) for (const i of g.items) if (ITEMS[i.id].gas) delete i.left; // bottles are filled at home
 }
 // what you died with sometimes turns up at Pell's
-export function salvageLost(P, items) { for (const it of some(items.filter(i => ITEMS[i.id].v >= 180 && ['weapon', 'armor', 'pack', 'mod', 'cloth'].includes(ITEMS[i.id].c)), 4)) if (Math.random() < .5) { const c = JSON.parse(JSON.stringify(it)); if (c.g) c.g.items = []; P.back.push({it: c, v: Math.round(ITEMS[it.id].v * .6), left: 3}); } P.back = P.back.slice(-6); }
+export function salvageLost(P, items) { for (const it of some(items.filter(i => ITEMS[i.id].v >= 180 && ['weapon', 'armor', 'pack', 'mod', 'cloth'].includes(ITEMS[i.id].c)), 4)) if (Math.random() < .5) { const c = JSON.parse(JSON.stringify(it)); if (c.g) c.g.items = []; P.back.push({it: c, v: Math.round(ITEMS[it.id].v * .6), left: 3}); } P.back = [...P.back.filter(o => !o.v), ...P.back.filter(o => o.v).slice(-6)]; }
 
 // ---------- jobs ----------
 // every job on offer: {t: trader, j: the job, s: its place in the save, chain}
@@ -175,6 +175,8 @@ export function dressUp(P, k) {
 
 // ---------- saves ----------
 export function upgrade(P) {
-  P.up = P.up || {stash: 1, st: {bench: 1}}; P.hold = P.hold || {}; P.tr = P.tr || {}; P.jobs = P.jobs || {}; P.back = P.back || []; P.sold = P.sold || {}; P.rumor = P.rumor || []; P.fits = P.fits || [null, null, null]; P.stash.h = Math.max(P.stash.h, STASH[P.up.stash - 1].rows); if (!P.shop) restock(P); delete P.stock; return P;
+  P.up = P.up || {stash: 1, st: {bench: 1}}; P.hold = P.hold || {}; P.tr = P.tr || {}; P.jobs = P.jobs || {}; P.back = P.back || []; P.sold = P.sold || {}; P.rumor = P.rumor || []; P.fits = P.fits || [null, null, null]; P.stash.h = Math.max(P.stash.h, STASH[P.up.stash - 1].rows); P.lent = P.lent || grid(8, 8); for (const i of P.lent.items.splice(0)) keep(P, i); if (!P.shop) restock(P); delete P.stock; return P;
 }
+// put away at home. What finds no room waits in the lost and found, for nothing
+export function keep(P, i) { delete i.by; if (addAny([...holds(P), P.stash], i)) return true; P.back.push({it: i, v: 0, left: 6}); return false; }
 export function build(P, k) { const f = FIT[k]; P.up[k] = 1; if (f.g) { const g = P.hold[k] = {...grid(...f.g), only: f.only}; if (f.k) g.k = f.k; for (const i of [...P.stash.items]) if (lets(g, i) && !(i.g && i.g.items.length)) { remove(P.stash, i); if (!add(g, i)) add(P.stash, i); } } }
