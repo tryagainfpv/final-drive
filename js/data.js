@@ -379,6 +379,9 @@ const T = {
   scav:     [['cash', 20, 3, 35], ['bandage', 9, 1, 2], ['beans', 7, 1, 1], ['chips', 5, 1, 1], ['energy', 5, 1, 1], ['water', 5, 1, 1], ['phone', 3, 1, 1], ['lockpick', 3, 1, 1], ['pills', 4, 1, 1], ['molotov', 2, 1, 1], ['tape', 5, 1, 1], ['cloth', 5, 1, 2], ['scrap', 5, 1, 3], ['bolts', 4, 2, 6], ['whiskey', 2, 1, 1], ['watch', .7, 1, 1], ['jewel', .7, 1, 1]],
   // what people lug around: whatever they came across. Now and then it was worth it
   junk:     [['tape', 9, 1, 2], ['cloth', 9, 1, 3], ['scrap', 9, 1, 4], ['bolts', 7, 2, 8], ['wire', 6, 1, 3], ['chem', 6, 1, 1], ['beans', 8, 1, 2], ['chips', 6, 1, 1], ['water', 8, 1, 2], ['energy', 5, 1, 1], ['coffee', 4, 1, 1], ['bandage', 7, 1, 2], ['a9', 6, 5, 18], ['a12', 4, 2, 7], ['a556', 3, 4, 12], ['a45', 3, 4, 12], ['gripkit', .5, 1, 1], ['light', .5, 1, 1], ['dot', .25, 1, 1], ['comp', .15, 1, 1], ['powder', 4, 1, 2], ['hose', 3, 1, 1], ['spring', 3, 1, 1], ['pills', 3, 1, 1], ['phone', 4, 1, 1], ['whiskey', 3, 1, 1], ['silver', 1.6, 1, 1], ['circuit', 2, 1, 1], ['camera', 1.2, 1, 1], ['watch', 1, 1, 1], ['jewel', 1, 1, 1], ['medkit', 1.2, 1, 1], ['optic', .6, 1, 1], ['laptop', .5, 1, 1], ['stim', .5, 1, 1], ['goldbar', .15, 1, 1], ['gpu', .2, 1, 1]],
+  m_dog:    [['a50', 8, 4, 12], ['a556', 8, 15, 30], ['motor', 8, 1, 2], ['battery', 7, 1, 1], ['circuit', 8, 1, 2], ['wire', 8, 1, 3], ['bolts', 7, 2, 5], ['scrap', 7, 2, 4], ['optic', 3, 1, 1], ['laser', 4, 1, 1], ['gpu', .5, 1, 1], ['s_sentry', .5, 1, 1]],
+  m_drone:  [['motor', 9, 1, 2], ['battery', 9, 1, 1], ['circuit', 8, 1, 2], ['camera', 8, 1, 1], ['wire', 7, 1, 3], ['optic', 4, 1, 1], ['laser', 2, 1, 1], ['gpu', .6, 1, 1]],
+  m_suit:   [['a50', 8, 8, 20], ['a556', 8, 20, 40], ['engpart', 8, 1, 2], ['motor', 8, 1, 2], ['hose', 8, 1, 2], ['propane', 6, 1, 1], ['plate', 8, 1, 3], ['spring', 7, 1, 3], ['pipe', 7, 1, 3], ['oil', 6, 1, 1], ['circuit', 5, 1, 2], ['battery', 5, 1, 1], ['s_saw', .7, 1, 1], ['s_arc', .7, 1, 1], ['goldbar', .4, 1, 1]],
   boss:     [['medkit', 8, 1, 1], ['pipebomb', 10, 1, 2], ['cash', 20, 90, 260], ['s_comp', 3, 1, 1], ['s_saw', 2, 1, 1], ['goldbar', .8, 1, 1]],
   closet:   [['tee', 7, 1, 1], ['tee2', 6, 1, 1], ['polo', 5, 1, 1], ['longsleeve', 5, 1, 1], ['flannel', 6, 1, 1], ['flannel2', 5, 1, 1], ['hoodie', 5, 1, 1], ['hoodie2', 4, 1, 1], ['denimjacket', 4, 1, 1], ['jacket', 2.5, 1, 1], ['campshirt', 3, 1, 1], ['jeans', 7, 1, 1], ['jeans2', 5, 1, 1], ['shorts', 4, 1, 1], ['track', 4, 1, 1], ['cargo', 4, 1, 1], ['overalls', 3, 1, 1], ['leathers', 1.5, 1, 1], ['cap', 4, 1, 1], ['beanie', 4, 1, 1], ['cowboy', 1.5, 1, 1], ['bandana', 3, 1, 1], ['shades', 2.5, 1, 1], ['bag1', 3, 1, 1], ['raincoat', 2, 1, 1], ['football', 1, 1, 1], ['hockey', .8, 1, 1], ['pads', .8, 1, 1]],
   apparel:  [['puffer', 6, 1, 1], ['coat', 5, 1, 1], ['jacket', 5, 1, 1], ['denimjacket', 6, 1, 1], ['campshirt', 5, 1, 1], ['hoodie2', 5, 1, 1], ['flannel', 5, 1, 1], ['jeans2', 6, 1, 1], ['leathers', 4, 1, 1], ['snowpants', 4, 1, 1], ['track', 5, 1, 1], ['cowboy', 4, 1, 1], ['ushanka', 3, 1, 1], ['beanie2', 5, 1, 1], ['goggles', 4, 1, 1], ['shades', 5, 1, 1], ['balaclava', 4, 1, 1], ['fingerless', 5, 1, 1], ['workgloves', 5, 1, 1], ['padvest', 5, 1, 1], ['cloth', 8, 3, 7]],
@@ -451,7 +454,10 @@ export const BOXES = {
   barncrate:{n: 'Farm supplies', g: [6, 4], rolls: [2, 3], t: ['barn']},
   corpse:   {n: 'Body', g: [8, 7], rolls: [1, 2], t: ['scav']},
   pack:     {n: 'Backpack', g: [8, 7], rolls: [2, 5], t: ['junk']},
-  boss:     {n: 'Heavy', g: [8, 8], rolls: [2, 3], t: ['boss']}
+  boss:     {n: 'Heavy', g: [8, 8], rolls: [2, 3], t: ['boss']},
+  m_dog:    {n: 'Robot dog', g: [5, 3], rolls: [3, 4], t: ['m_dog']},
+  m_drone:  {n: 'Scanner drone', g: [4, 2], rolls: [2, 3], t: ['m_drone']},
+  m_suit:   {n: 'Powered suit', g: [6, 4], rolls: [4, 6], t: ['m_suit']}
 };
 
 // ---------- crafting ----------

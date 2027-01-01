@@ -15,7 +15,10 @@ This is a prototype. Progress is saved in your browser.
 - Track a trader's job or one upgrade, and whatever it still needs carries a yellow "!" or a green wrench out there. On the map the area where it can be found is shaded
 - An RV you can lengthen, armor and arm between raids
 - Grid inventory, crafting, trading, and 12 each of backpacks and armor
-- Scavs who guard their ground: 6 to 12 at a big place, 3 to 5 at a small one. Shoot, and somebody runs for the siren on its post at the gate, which brings them all out. Stop him, or switch it off at the box. A couple stay inside and wait for you
+- Scavs who guard their ground. How many goes by how many of you there are in a crew: alone you meet 5 to 10 at a big place, four friends meet 11 to 20. The other crews are as large as the largest crew of players. Shoot, and somebody runs for the siren on its post at the gate, which brings them all out. Stop him, or switch it off at the box. A couple stay inside and wait for you
+- Robot dogs with a machine gun on their back. They sweep the ground with a wide laser. Whoever it falls on sees it close to a single line, and then they fire a few rounds and have to find you again. Get behind something before the line is thin
+- Scanner drones that circle the outside of the walled places. Stay out of the square of light, or shoot them down. If they see you, the siren goes off and they follow you
+- A powered suit at the army base and the freight depot. When the alarm sounds, somebody climbs in. A tank on an arm takes out its machine gun or its flamethrower, one on a leg makes it limp, all four shut it down, and the big one on its back blows it up
 - Army gear at the army base and the helicopter crashes, and hardly ever anywhere else
 - 29 guns, from a sawed-off double to a .50, and 25 attachments in five places on the gun. What you screw on shows in your hands, on the gun wall and in its picture
 - Enemies who fight as a squad: they get behind something, lean out to shoot, keep your head down while one of them moves closer or round your side, and throw a bomb if you sit still. Scavs do a little of this, soldiers more, and the other crews all of it, quickly

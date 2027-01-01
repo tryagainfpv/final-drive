@@ -42,6 +42,23 @@ export function sirens(l, cut) {
     const u = (t - h.t0) % 10, r = u < 4.4 ? 1.4 : .66; h.s.playbackRate.setTargetAtTime(r, t, u < 4.4 ? 1.15 : 2.1); const hid = q.d > 14 && ear.sees && !ear.sees(q.x, q.y, q.z); h.g.gain.setTargetAtTime(.5 / (1 + Math.pow(q.d / 24, 1.75)) * (hid ? .8 : 1) * (ear.inside ? .6 : 1) * Math.max(0, Math.min(1, (560 - q.d) / 160)), t, .25); h.at.move(q.x, q.y, q.z, (hid ? .5 : 1) * (ear.inside ? .5 : 1) * (620 + 7800 * Math.exp(-q.d / 75)));
   }
 }
+// Things that hum: the four props of a drone, the motor of a powered suit. l: [{key, kind, x, y, z, r: how fast it turns}]. What comes toward you sounds higher, like anything that moves
+const hummers = new Map(), loops = {}, HUM = {rotor: [.62, 11, 150], suit: [.5, 7, 75]};
+function loopOf(kind) {
+  if (loops[kind]) return loops[kind]; const sr = c.sampleRate, T = 4, n = sr * T, b = c.createBuffer(1, n, sr), d = b.getChannelData(0), N = 4096, tab = new Float32Array(N), P2 = Math.PI * 2, rot = kind === 'rotor';
+  // one turn of a blade: a hard edge with everything over it. And the slow wandering of each motor, whole turns in the loop so that it has no seam
+  for (let h = 1; h < (rot ? 26 : 14); h++) { const a = rot ? Math.pow(h, -.82) * (h % 2 ? 1 : .72) * (h > 9 ? .8 : 1) : Math.pow(h, -1.15), p = h * h * .7; for (let i = 0; i < N; i++) tab[i] += a * Math.sin(P2 * h * i / N + p); } let lp = 0, bp = 0; const M = rot ? [[168, .9], [173.25, 1], [179.5, .85], [164.5, 1]] : [[27, 1], [27.25, .5]], W = M.map((m, j) => [[3 + j, .9], [7 + j * 2, .55], [19 + j * 3, .3], [31 + j, .16]].map(([k, a]) => [k, a * (rot ? 1 : .2), j * 1.7 + k]));
+  for (let i = 0; i < n; i++) { const t = i / sr; let y = 0, e = 0; for (let j = 0; j < M.length; j++) { let ph = M[j][0] * t; for (const [k, a, p] of W[j]) ph += a * Math.sin(P2 * k * t / T + p) * .5; const q = ((ph % 1) + 1) % 1; y += tab[q * N | 0] * M[j][1]; e += Math.exp(-q * 5); if (rot) y += .06 * Math.sin(P2 * ph * 21) * M[j][1]; } const w = Math.random() * 2 - 1; lp += (w - lp) * (rot ? .5 : .12); bp += (lp - bp) * .06; const air = (lp - bp) * (rot ? .55 + e * .5 : .7 + e * 1.1); d[i] = rot ? y * .085 + air * .2 : y * .16 * (.6 + .4 * e) + air * .3 + .05 * Math.sin(P2 * 412 * t) * (.7 + .3 * Math.sin(P2 * 6 * t / T * 4)); }
+  const f = sr * .05 | 0; for (let i = 0; i < f; i++) { const k = i / f; d[i] = d[i] * k + d[i] * (1 - k); } return loops[kind] = b;
+}
+export const primeHums = () => { if (c) for (const k in HUM) loopOf(k); };
+export function hums(l, cut) {
+  if (!c || c.state !== 'running') return; const t = c.currentTime; for (const q of l) q.d = Math.hypot(q.x - ear.x, q.y - ear.y, q.z - ear.z); l = l.filter(q => q.d < HUM[q.kind][2]).sort((a, b) => a.d - b.d).slice(0, 5); for (const [k, h] of hummers) if (!l.some(q => q.key === k)) { h.g.gain.setTargetAtTime(0, t, cut ? .02 : .12); setTimeout(() => { h.s.stop(); h.g.disconnect(); h.at.end(); }, cut ? 120 : 700); hummers.delete(k); }
+  for (const q of l) {
+    const [v, near, far] = HUM[q.kind]; let h = hummers.get(q.key); if (!h) { const s = c.createBufferSource(), g = c.createGain(), at = place(); s.buffer = loopOf(q.kind); s.loop = true; g.gain.value = 0; s.connect(g).connect(at.in); s.start(0, Math.random() * 3); h = {s, g, at, d: q.d, t, dop: 1, lt: 0, hid: 0}; hummers.set(q.key, h); }
+    const dt = t - h.t; if (dt > .03) { const w = Math.max(-40, Math.min(40, (q.d - h.d) / dt)); h.dop += (343 / (343 + w) - h.dop) * Math.min(1, dt * 8); h.d = q.d; h.t = t; } if (t > h.lt) { h.lt = t + .2; h.hid = q.d > 6 && ear.sees && !ear.sees(q.x, q.y, q.z) ? 1 : 0; } h.s.playbackRate.setTargetAtTime(Math.max(.4, q.r * h.dop), t, .09); h.g.gain.setTargetAtTime(v / (1 + Math.pow(q.d / near, 1.55)) * (h.hid ? .7 : 1) * (ear.inside ? .55 : 1) * Math.max(0, Math.min(1, (far - q.d) / (far * .35))), t, .08); h.at.move(q.x, q.y, q.z, (h.hid ? .42 : 1) * (ear.inside ? .5 : 1) * (900 + 11000 * Math.exp(-q.d / 42)));
+  }
+}
 export function ambience(dt = 0, s) { listen(); if (!amb) return; amb.vol = s ? snd.bg * 1.4 : 0; amb.step(dt, s || {night: 0, trees: 0, speed: 0}); }
 const LOUD = {pistol: 9, smg: 12, magnum: 14, rifle: 16, shotgun: 16, boom: 25, crash: 9, siren: 12};
 // the nearest RVs that are not under you, each where it is. l: [{key, x, y, z, kind, s}], nearest first
@@ -86,6 +103,9 @@ const S = {
   win(v) { [392, 494, 587, 784].forEach((f, i) => tone(v * .25, f, f, .35, 'triangle', i * .12)); }, lose(v) { [330, 262, 196].forEach((f, i) => tone(v * .3, f, f * .97, .5, 'triangle', i * .22)); },
   weld(v, p) { hiss(v * .5, 4200, .8, .09, 'bandpass', 2600 + Math.random() * 3000, 0, p); if (Math.random() < .5) tone(v * .1, 90 + Math.random() * 60, 70, .08, 'sawtooth', 0, p); if (Math.random() < .3) hiss(v * .5, 7000, 2, .02, 'highpass', 6000, Math.random() * .05, p); }, pop(v, p) { hiss(v * 1.2, 1600, .7, .09, 'lowpass', 300, 0, p); tone(v * .6, 190, 60, .12, 'sine', 0, p); hiss(v * .35, 3200, 1, .9, 'bandpass', 1500, .05, p); },
   ring(v, p) { for (let i = 0; i < 6; i++) { tone(v * .16, 2350, 2330, .035, 'triangle', i * .05, p); tone(v * .09, 3680, 3650, .03, 'triangle', i * .05 + .02, p); } }, beep(v) { tone(v * .14, 1400, 1400, .07, 'sine'); tone(v * .14, 1900, 1900, .1, 'sine', .11); }, radio(v, p) { hiss(v * .3, 1700, 1.2, .5, 'bandpass', 2400, 0, p); for (let i = 0; i < 5; i++) tone(v * .12, 700 + Math.random() * 900, 700 + Math.random() * 900, .07, 'square', i * .09, p); },
+  // the laser of a machine: short pips that come faster, one long tone when it has you, and the drone that tells everybody
+  mlock(v, p) { tone(v * .16, 1850, 1840, .035, 'square', 0, p); tone(v * .1, 3700, 3690, .03, 'sine', 0, p); }, mlocked(v, p) { tone(v * .2, 2480, 2470, .3, 'square', 0, p); tone(v * .14, 1240, 1236, .3, 'sawtooth', 0, p); },
+  mspot(v, p) { for (let i = 0; i < 4; i++) { tone(v * .2, 940, 950, .09, 'square', i * .2, p); tone(v * .2, 1410, 1420, .09, 'square', i * .2 + .1, p); } },
   siren(v) { tone(v * .4, 480, 980, .8, 'sawtooth'); tone(v * .4, 980, 480, .8, 'sawtooth', .8); }, door(v) { hiss(v * .5, 700, 1, .1); tone(v * .5, 140, 70, .1); }, pry(v) { hiss(v * .4, 1800, 12, .18, 'bandpass', 1200); }, horn(v) { tone(v * .3, 262, 260, .4, 'sawtooth'); tone(v * .3, 330, 328, .4, 'sawtooth'); }
 };
 // ---------- guns and their handling, worked out once and kept. A few versions of each, so no two shots in a row are the same ----------

@@ -129,5 +129,16 @@ const MAKE = {
   dogHull, dogGun, dogUL: k => dogUpper(k, 1), dogUR: k => dogUpper(k, -1), dogLower, dogFoot, droneHull, droneEye, rotorBlades, suitHips, suitTorso, suitCage, suitPL: k => suitPad(k, 1), suitPR: k => suitPad(k, -1), suitUL: k => suitUpper(k, 1), suitUR: k => suitUpper(k, -1), suitGun, suitFlame, suitTL: k => suitThigh(k, 1), suitTR: k => suitThigh(k, -1), suitShin, suitFoot,
   canA: k => bottle(k, .072, .33, 1, 0), canL: k => bottle(k, .07, .31), canB: k => bottle(k, .165, .96), off: k => k.as('metal').lathe([[.045, -.15], [.066, -.12], [.07, -.06], [.06, -.03], [.045, -.05], [.025, -.07]], '#3b2420', 0, 0, 0, 0, 0, 0, 12).bev(.05, .1, .0, .03, .05, .02, '#4a2c26', .004, .4, 0, .5)
 };
-export const PART = n => once(n, () => { const k = new Kit(); MAKE[n](k); return k.geo(); });
-export const piece = (n, to, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(PART(n), paint); m.castShadow = m.receiveShadow = true; m.position.set(x, y, z); to.add(m); return m; };
+// the same thing for far away: no cut edges, no screws, fewer sides
+class Lo extends Kit {
+  bev(x, y, z, w, h, d, col, b, rx = 0, ry = 0, rz = 0) { return this.add('box', x, y, z, w, h, d, col, rx, ry, rz); }
+  lathe(prof, col, x, y, z, rx, ry, rz, seg = 16) { return super.lathe(prof, col, x, y, z, rx, ry, rz, Math.min(seg, 8)); }
+  rod(x, y, z, r, h, col, rx = 0, ry = 0, rz = 0, r2 = r) { return r < .0125 && h < .03 ? this : super.lathe([[0, -h / 2], [r, -h / 2], [r2, h / 2], [0, h / 2]], col, x, y, z, rx, ry, rz, r > .1 ? 10 : 6); }
+  tube(pts, r, col) { const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), false, 'catmullrom', .3); return this.geom(new THREE.TubeGeometry(c, pts.length * 2, r, 4), 0, 0, 0, col); }
+  slab(pts, d, col, x, y, z, b, rx, ry, rz) { return super.slab(pts, d, col, x, y, z, 0, rx, ry, rz); }
+  ring(x, y, z, R, r, col, rx, ry, rz) { return super.ring(x, y, z, R, r, col, rx, ry, rz, 10); } orb(x, y, z, rx, ry, rz, col) { return super.orb(x, y, z, rx, ry, rz, col, 7); }
+}
+export const PART = (n, lo) => once(n + (lo ? '~' : ''), () => { const k = lo ? new Lo() : new Kit(); MAKE[n](k); return k.geo(); });
+export const warm = () => { for (const n in MAKE) { PART(n); PART(n, true); } };
+export const lighter = (root, lo) => { if (root.lo9 === lo) return; root.lo9 = lo; root.traverse(m => { if (m.part) m.geometry = PART(m.part, lo); }); };
+export const piece = (n, to, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(PART(n), paint); m.part = n; m.castShadow = m.receiveShadow = true; m.position.set(x, y, z); to.add(m); return m; };

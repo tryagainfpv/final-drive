@@ -240,6 +240,8 @@ export class Horde {
   group(n, x, z, st, heavy, y) { const q = ++this.squad, R = []; for (let i = 0; i < n; i++) { const r = Math.random(); R.push(this.spawn(heavy && !i ? 'heavy' : r < .3 ? 'brawler' : r < .72 ? 'gunner' : 'rifleman', x + rnd(-2, 2), z + rnd(-2, 2), st, q, y)); } return R.filter(Boolean); }
   // somebody went through his things: he wears what is left
   redress(o, s) { const w = {}; for (const k of ['head', 'face', 'top', 'vest', 'pants', 'hands', 'bag']) if (s[k]) w[k] = s[k]; o.wear = w; o.look = dress(w, o.opt); o.a.pz = o.look.z; o.looted = !['primary', 'primary2', 'sidearm', 'melee'].some(k => s[k] && s[k] === o.arm); }
+  // in somebody else's clothes
+  wear9(o, w, opt) { o.wear = w; if (opt) o.opt = opt; o.look = dress(w, o.opt); o.a.pz = o.look.z; }
   drop(o) { if (o.off9) return; o.off9 = 1; this.free.push(o.row); if (this.bye) this.bye(o); }
   // they guard a place. Too far from it, they let you go and walk back
   home(o) { o.st = 'idle'; o.sus = 0; o.tx = o.hx; o.tz = o.hz; o.gox = null; o.think = 60; }
@@ -302,7 +304,7 @@ export class Horde {
   }
   // scavs are in the way of a crew just like everybody else: the nearest one it can see, or just the nearest
   foes(o) {
-    const l = []; for (const c of this.l) { if (c.team || c.dead || c === o) continue; const dx = Math.abs(c.x - o.x), dz = Math.abs(c.z - o.z); if (dx > 62 || dz > 62) continue; l.push({c, e: Math.hypot(dx, dz)}); } if (!l.length) return null; l.sort((a, b) => a.e - b.e);
+    const l = []; for (const c of this.l) { if (c.team || c.dead || c === o) continue; const dx = Math.abs(c.x - o.x), dz = Math.abs(c.z - o.z); if (dx > 62 || dz > 62) continue; l.push({c, e: Math.hypot(dx, dz)}); } if (this.more) for (const c of this.more()) { const e = Math.hypot(c.x - o.x, c.z - o.z); if (e < 62) l.push({c, e}); } if (!l.length) return null; l.sort((a, b) => a.e - b.e);
     for (const q of l.slice(0, 6)) if (this.W.sees(o.x, o.y + 1.5, o.z, q.c.x, q.c.y + 1.2, q.c.z)) return {...q, see: 1}; return l[0].e < 62 ? {...l[0], see: 0} : null;
   }
   // you hear them walk, if you are close and they are not sneaking
