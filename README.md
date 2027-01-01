@@ -9,7 +9,8 @@ This is a prototype. Progress is saved in your browser.
 - A new 2 km county each raid, with a town, an army base, apartment blocks, a resort and a freight depot, plus fuel stops, farms, camps and roadblocks
 - An RV you can lengthen, armor and arm between raids
 - Grid inventory, crafting, trading, and 12 each of backpacks and armor
-- Scavs who guard their ground and shoot back
+- Scavs who guard their ground: 6 to 12 at a big place, 3 to 5 at a small one. Shoot, and somebody sounds the alarm, which brings them all out and can be heard far away. A couple stay inside and wait for you
+- Army gear only at the army base and the helicopter crashes
 - Sound that comes from where it is made: shots, steps, engines and voices. Headphones are best, and there is a setting for speakers
 
 If you die, you lose what you are wearing and what you are carrying. If the RV does not make it out, it is gone too, with its upgrades and everything in it. A base RV is always free, and you can own several and choose which one to take.

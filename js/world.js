@@ -61,7 +61,7 @@ export class World {
     this.exits = this.ways.map(r => { const p = r.p[r.p.length - 9]; return {x: p[0], z: p[1], dx: r.dx, dz: r.dz, n: r.n + ' road'}; });
     this.starts = this.ways.map(r => { const i = r.p.length - 22, a = r.p[i], b = r.p[i - 2]; return {x: a[0], z: a[1], yaw: Math.atan2(b[0] - a[0], b[1] - a[1]), road: r, i}; });
     // small stops along the way: a flat patch beside a fairly straight piece of road
-    this.spots = []; const need = [['gas', 4, 18, 18, 23.4], ['crash', 1, 17, 17, 26], ['farm', 4, 27, 25, 32], ['camp', 3, 13, 13, 19], ['convoy', 2, 0, 0, 0]];
+    this.spots = []; const need = [['gas', 4, 18, 18, 23.4], ['crash', 2, 17, 17, 26], ['farm', 4, 27, 25, 32], ['camp', 3, 13, 13, 19], ['convoy', 2, 0, 0, 0]];
     for (const [k, n, w, d, off] of need) for (let c = 0, g = 0; c < n && g++ < 900;) {
       const r = this.roads[1 + Math.floor(R() * (this.roads.length - 1))]; if ((k === 'gas' || k === 'convoy') && !r.spoke) continue; const i = 16 + Math.floor(R() * (r.p.length - 34)), a = r.p[i - 2], b = r.p[i + 2]; if (!a || !b || i > r.p.length - 18) continue; const l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; if (Math.max(Math.abs(ux), Math.abs(uz)) < .955) continue; const s = R() < .5 ? 1 : -1, nx = Math.abs(ux) > .7 ? 0 : s, nz = nx ? 0 : s, x = Math.round(r.p[i][0] + nx * off), z = Math.round(r.p[i][1] + nz * off), W2 = nx ? d : w, D2 = nx ? w : d;
       if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 190 || this.pads.some(q => Math.abs(q.x - x) < q.w + W2 + 40 && Math.abs(q.z - z) < q.d + D2 + 40) || this.spots.some(q => Math.hypot(q.x - x, q.z - z) < (q.k === k ? 380 : 130)) || k !== 'convoy' && this.roads.some(q => q.p.some(p => Math.max(Math.abs(p[0] - x) - W2, Math.abs(p[1] - z) - D2) < 4.6))) continue;
@@ -409,9 +409,10 @@ export class Nav {
   cell(x, z, y) { const i = Math.floor(x - this.nx), j = Math.floor(z - this.nz); return i < 1 || j < 1 || i >= this.nw - 1 || j >= this.nd - 1 ? -1 : this.W.level(x, z, y) * this.nw * this.nd + j * this.nw + i; }
   // nobody can say outside the window: null
   free(x, z, y) { const c = this.cell(x, z, y); return c < 0 ? null : this.block[c] !== 1; }
-  flow(x, z, y) {
-    this.navTo(x, z); const w = this.nw, A = w * this.nd, F = this.field, Q = this.queue, B = this.block, K = this.link, c0 = this.cell(x, z, y ?? this.W.h(x, z)); F.fill(65535); this.flowOn = c0 >= 0; if (!this.flowOn) return; let a = 0, b = 0; for (const n of [c0, c0 + 1, c0 - 1, c0 + w, c0 - w]) if (n === c0 || B[n] !== 1) { F[n] = n === c0 ? 0 : 1; Q[b++] = n; }
-    while (a < b) { const k = Q[a++], v = F[k] + 1; if (v > 150) break; const u = k % w, r = Math.floor(k % A / w), go = (n, ax) => { if (F[n] > v && this.step(k, n, ax)) { F[n] = v; Q[b++] = n; } }; if (u > 0) go(k - 1, 2); if (u < w - 1) go(k + 1, 2); if (r > 0) go(k - w, 3); if (r < this.nd - 1) go(k + w, 3); const l = K.get(k); if (l !== undefined && F[l] > v) { F[l] = v; Q[b++] = l; } }
+  // c: [x, z, steps] keeps the window on a place instead of on the one they are after. He may be a little outside of it
+  flow(x, z, y, c) {
+    if (c) { this.navTo(c[0], c[1]); const m = 4; x = Math.max(this.nx + m, Math.min(this.nx + this.nw - m, x)); z = Math.max(this.nz + m, Math.min(this.nz + this.nd - m, z)); } else this.navTo(x, z); const max = c ? c[2] : 150, w = this.nw, A = w * this.nd, F = this.field, Q = this.queue, B = this.block, K = this.link, c0 = this.cell(x, z, y ?? this.W.h(x, z)); F.fill(65535); this.flowOn = c0 >= 0; if (!this.flowOn) return; let a = 0, b = 0; for (const n of [c0, c0 + 1, c0 - 1, c0 + w, c0 - w]) if (n === c0 || B[n] !== 1) { F[n] = n === c0 ? 0 : 1; Q[b++] = n; }
+    while (a < b) { const k = Q[a++], v = F[k] + 1; if (v > max) break; const u = k % w, r = Math.floor(k % A / w), go = (n, ax) => { if (F[n] > v && this.step(k, n, ax)) { F[n] = v; Q[b++] = n; } }; if (u > 0) go(k - 1, 2); if (u < w - 1) go(k + 1, 2); if (r > 0) go(k - w, 3); if (r < this.nd - 1) go(k + w, 3); const l = K.get(k); if (l !== undefined && F[l] > v) { F[l] = v; Q[b++] = l; } }
   }
   // unit direction toward the target, or null
   way(x, z, y, out) {

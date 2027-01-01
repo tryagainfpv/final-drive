@@ -124,7 +124,7 @@ export { pick };
 export function bodyOf(o, kind) {
   const per = {slots: {primary: null, primary2: null, sidearm: null, melee: null, head: null, face: null, top: null, vest: null, pants: null, hands: null, bag: null}, pock: grid(4, 1)}, gun = make(o.arm), R = Math.random, things = [];
   for (const k in o.wear) if (k in per.slots) per.slots[k] = make(o.wear[k]); per.slots[ITEMS[o.arm].slot] = gun;
-  if (o.gun) { gun.mag = Math.floor(R() * o.gun.mag * .6); things.push(make(o.gun.ammo, Math.ceil(o.gun.mag * (.5 + R() * 1.1)))); } things.push(...rollBox(kind).items); if (per.slots.bag) things.push(...rollBox('corpse').items, ...rollBox('corpse').items); if (R() < .35) things.push(make(pick([['water', 5], ['chips', 4], ['beans', 3], ['bandage', 5], ['energy', 2]], R)[0]));
+  if (o.gun) { gun.mag = Math.floor(R() * o.gun.mag * .6); things.push(make(o.gun.ammo, Math.ceil(o.gun.mag * (.5 + R() * 1.1)))); } things.push(...rollBox(kind).items); if (per.slots.bag) things.push(...rollBox('pack').items); if (R() < .35) things.push(make(pick([['water', 5], ['chips', 4], ['beans', 3], ['bandage', 5], ['energy', 2]], R)[0]));
   const at = ['vest', 'pock', 'pants', 'top', 'bag'].map(k => cell(per, k)).filter(Boolean); for (const it of things) { const l = ITEMS[it.id].w * ITEMS[it.id].h > 1 || R() < .4 ? [...at].reverse() : at; while (!addAny(l, it)) per.pock.h++; } return per;
 }
 export const bare = p => !Object.values(p.slots).some(Boolean) && !p.pock.items.length;

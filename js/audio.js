@@ -17,6 +17,11 @@ document.addEventListener('visibilitychange', () => c && (document.hidden && !sn
 export const setVol = v => { snd.vol = v; if (snd.m) snd.m.gain.value = v; };
 export const setBg = v => { snd.bg = v; };
 // the world around, or nothing at all when s is left out
+// the alarms of places, up to three at once: a motor that winds up and runs down. l: [{key, x, y, z, d}], nearest first
+const horns = new Map(); export function sirens(l) {
+  if (!c) return; l = l.filter(q => q.d < 680).slice(0, 3); for (const [k, h] of horns) if (!l.some(q => q.key === k)) { h.g.gain.setTargetAtTime(0, c.currentTime, .5); h.o.frequency.setTargetAtTime(90, c.currentTime, .7); h.o2.frequency.setTargetAtTime(91, c.currentTime, .7); const x = h; setTimeout(() => { x.o.stop(); x.o2.stop(); x.at.end(); }, 2600); horns.delete(k); }
+  for (const q of l) { let h = horns.get(q.key); if (!h) { const o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(), at = place(); o.type = 'sawtooth'; o2.type = 'square'; f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = .5; g.gain.value = 0; const g2 = c.createGain(); g2.gain.value = .35; o.connect(f); o2.connect(g2).connect(f); f.connect(g).connect(at.in); o.frequency.value = o2.frequency.value = 110; o.start(); o2.start(); h = {o, o2, g, f, at, t: 0}; horns.set(q.key, h); } const t = c.currentTime; h.t0 = h.t0 || t; const u = (t - h.t0) % 6.4, hz = u < 3.4 ? 210 + 290 * Math.min(1, u / 2.2) : 210 + 290 * Math.max(0, 1 - (u - 3.4) / 2.6); h.o.frequency.setTargetAtTime(hz, t, .12); h.o2.frequency.setTargetAtTime(hz * 1.006, t, .12); const hid = q.d > 20 && ear.sees && !ear.sees(q.x, q.y, q.z); h.g.gain.setTargetAtTime(.5 * (ear.inside ? .7 : 1) / (1 + q.d * .012) * Math.max(0, Math.min(1, (680 - q.d) / 220)), t, .25); h.at.move(q.x, q.y, q.z, (hid ? .55 : 1) * (700 + 4200 * Math.exp(-q.d / 220))); }
+}
 export function ambience(dt = 0, s) { listen(); if (!amb) return; amb.vol = s ? snd.bg * 1.4 : 0; amb.step(dt, s || {night: 0, trees: 0, speed: 0}); }
 const LOUD = {pistol: 9, smg: 12, magnum: 14, rifle: 16, shotgun: 16, boom: 25, crash: 9, siren: 12};
 // the nearest RVs that are not under you, each where it is. l: [{key, x, y, z, kind, s}], nearest first
