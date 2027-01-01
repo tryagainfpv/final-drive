@@ -28,7 +28,7 @@ export class Crews {
   constructor(raid, mp) {
     this.R = raid; this.l = []; this.roads = new Roads(raid.W); for (const t of mp.teams) if (t.ai) this.l.push(new Crew(this, raid.rvs.find(r => r.i === t.i), t));
     // one of a crew goes down instead of dying while there is somebody left to help him, like you
-    raid.H.sink = (o, by) => { const c = o.sq; if (!c || o.down > 0 || by === 'bleed' || !c.up.some(q => q !== o) && !c.kit.length) return false; o.dn = (o.dn || 0) + 1; o.down = [60, 36, 18, 8][Math.min(3, o.dn - 1)]; o.hp = 45; o.help = 0; o.aiming = false; o.st = 'idle'; o.gox = null; o.tg = null; o.busy = 0; o.burn = 0; return true; };
+    raid.H.sink = (o, by) => { const c = o.sq; if (!c || o.down > 0 || by === 'bleed' || (o.dn || 0) > 2 || !c.up.some(q => q !== o) && !c.kit.length) return false; o.dn = (o.dn || 0) + 1; o.down = [60, 36, 18, 8][Math.min(3, o.dn - 1)]; o.hp = 45; o.help = 0; o.aiming = false; o.st = 'idle'; o.gox = null; o.tg = null; o.busy = 0; o.burn = 0; return true; };
   }
   // everybody on foot
   get men() { return this.l.flatMap(c => c.men.filter(o => !o.dead)); }
