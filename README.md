@@ -20,7 +20,10 @@ This is a prototype. Progress is saved in your browser.
 - Scanner drones that circle the outside of the walled places. Stay out of the square of light, or shoot them down. If they see you, the siren goes off and they follow you
 - A powered suit at the army base and the freight depot. When the alarm sounds, somebody climbs in. A tank on an arm takes out its machine gun or its flamethrower, one on a leg makes it limp, all four shut it down, and the big one on its back blows it up
 - Army gear at the army base and the helicopter crashes, and hardly ever anywhere else
-- 29 guns, from a sawed-off double to a .50, and 25 attachments in five places on the gun. What you screw on shows in your hands, on the gun wall and in its picture
+- 29 guns, from a sawed-off double to a .50, and 26 attachments in five places on the gun. What you screw on shows in your hands, on the gun wall and in its picture
+- Sneaking: crouched, an eye above the crosshair opens as somebody starts to notice you, with an arc toward each one who is looking. Get out of his sight and he forgets it, or comes over to check. Guards take a few seconds to make you out, longer from far away, from the side and at night
+- Silencers that do what they should: nobody hears the shot. Somebody has to see the man fall, or find him later, and then he runs for the siren unless you stop him
+- A silencer you can make yourself: drink a bottle of water, drag duct tape onto the empty bottle, and screw it on. It lasts one magazine
 - Enemies who fight as a squad: they get behind something, lean out to shoot, keep your head down while one of them moves closer or round your side, and throw a bomb if you sit still. Scavs do a little of this, soldiers more, and the other crews all of it, quickly
 - Scavs who talk: six recorded voices that mutter at the fire, call each other out and shout in a fight
 - Reasons to leave the middle alone: parts that are only found at the sawmill, the quarry, the chapel, the train wreck and other small places, and trader jobs that send you there
@@ -39,7 +42,7 @@ If you die, you lose what you are wearing and what you are carrying. If the RV d
 | 1 2 3 4 | First gun, second gun, sidearm, melee |
 | R | Reload |
 | Shift | Sprint |
-| C / Z | Crouch / prone |
+| C / Z | Crouch / prone. They take longer to notice you, and you see how close they are |
 | Space | Vault over low things, climb onto higher ones, or jump. Also climbs onto an RV, stands up from a crouch, and is the handbrake in the RV |
 | E at a ladder | Climb it. W and S go up and down, Space lets go |
 | Hold F | Weld your RV, standing beside it with a portable welder |

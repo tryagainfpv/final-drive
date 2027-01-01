@@ -106,6 +106,8 @@ const S = {
   // the laser of a machine: short pips that come faster, one long tone when it has you, and the drone that tells everybody
   mlock(v, p) { tone(v * .16, 1850, 1840, .035, 'square', 0, p); tone(v * .1, 3700, 3690, .03, 'sine', 0, p); }, mlocked(v, p) { tone(v * .2, 2480, 2470, .3, 'square', 0, p); tone(v * .14, 1240, 1236, .3, 'sawtooth', 0, p); },
   mspot(v, p) { for (let i = 0; i < 4; i++) { tone(v * .2, 940, 950, .09, 'square', i * .2, p); tone(v * .2, 1410, 1420, .09, 'square', i * .2 + .1, p); } },
+  // somebody has begun to look at you, and then: he is sure
+  notice(v) { tone(v * .13, 392, 396, .16, 'sine'); tone(v * .09, 523, 526, .2, 'sine', .09); }, spotted(v) { tone(v * .2, 740, 730, .09, 'triangle'); tone(v * .2, 988, 975, .2, 'triangle', .08); tone(v * .07, 1976, 1950, .16, 'sine', .08); },
   siren(v) { tone(v * .4, 480, 980, .8, 'sawtooth'); tone(v * .4, 980, 480, .8, 'sawtooth', .8); }, door(v) { hiss(v * .5, 700, 1, .1); tone(v * .5, 140, 70, .1); }, pry(v) { hiss(v * .4, 1800, 12, .18, 'bandpass', 1200); }, horn(v) { tone(v * .3, 262, 260, .4, 'sawtooth'); tone(v * .3, 330, 328, .4, 'sawtooth'); }
 };
 // ---------- guns and their handling, worked out once and kept. A few versions of each, so no two shots in a row are the same ----------

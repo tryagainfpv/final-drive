@@ -52,6 +52,6 @@ export class Barks {
     }
   }
   // one of theirs is dead: a friend who was close by notices, if he knows there is a fight
-  fell(o, near, wait) { const q = near.filter(q => q !== o && !q.dead && !q.hide && q.team === o.team && !(q.down > 0) && Math.hypot(q.x - o.x, q.z - o.z) < 24 && (q.st === 'fight' || Math.hypot(q.x - o.x, q.z - o.z) < 9 && this.R.W.sees(q.x, q.y + 1.5, q.z, o.x, o.y + .6, o.z))).sort((a, b) => Math.hypot(a.x - o.x, a.z - o.z) - Math.hypot(b.x - o.x, b.z - o.z))[0]; if (q && Math.random() < .75) wait(q, 'friend', rnd(.5, 1.1)); }
+  fell(o, near, wait) { const q = near.filter(q => q !== o && !q.dead && !q.hide && q.team === o.team && !(q.down > 0) && Math.hypot(q.x - o.x, q.z - o.z) < 24 && (q.st === 'fight' || o.known && this.R.W.sees(q.x, q.y + 1.5, q.z, o.x, o.y + .6, o.z))).sort((a, b) => Math.hypot(a.x - o.x, a.z - o.z) - Math.hypot(b.x - o.x, b.z - o.z))[0]; if (q && Math.random() < .75) wait(q, 'friend', rnd(.5, 1.1)); }
   free() { for (const q of this.live) q.h.stop(.03); this.live = []; this.later = []; }
 }
