@@ -21,6 +21,7 @@ import {grid, make, add, addAny, newPerson, bags, rvStats, value, remove, itemKg
 import * as A from './audio.js';
 import {pictures} from './gunpic.js';
 import {Tour} from './tour.js';
+import {Sandbox} from './sandbox.js';
 const $ = s => document.getElementById(s), SLOTS = ['dead-end-county-1', 'dead-end-county-2', 'dead-end-county-3'], SKEY = 'dead-end-county-set', WKEY = 'dead-end-county-who'; // three accounts. The names are from the working title. Changing them would wipe everybody's save
 const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
@@ -39,7 +40,7 @@ const G = window.__game = {
   // who is in place i, or nobody. Reading does not touch anything
   who(i) { if (i === this.slot) return this.P; const P = mend(get(SLOTS[i])); if (P && !P.name) P.name = this.S.name || `Driver ${i + 1}`; return P; },
   // somebody sits down. What the one before him did is saved already
-  enter(i, name) { const P = this.who(i) || fresh(), born = !get(SLOTS[i]); if (name) P.name = name; this.slot = i; put(WKEY, i); this.P = yard(upgrade(P)); if (born) P.tut = {}; this.keep(); ui.clean(); this.refit(); base.built(this.P); return born; },
+  enter(i, name) { const P = this.who(i) || fresh(), born = !get(SLOTS[i]); if (name) P.name = name; this.slot = i; put(WKEY, i); this.P = yard(upgrade(P)); if (born) P.tut = {}; this.keep(); if (this.dbg) this.dbg.guard(); ui.clean(); this.refit(); base.built(this.P); return born; },
   erase(i) { try { localStorage.removeItem(SLOTS[i]); } catch (e) {} if (i === this.slot) { this.slot = -1; this.P = yard(upgrade(fresh())); this.refit(); base.built(this.P); } },
   // back to the sign at the front of the garage
   title() { if (this.party && (this.party.on || this.party.L)) this.party.leave(); this.save(); this.tour.stop(); ui.clean(); ui.show('title'); base.look(null); lock(false); },
@@ -135,13 +136,13 @@ addEventListener('mousedown', () => { if (G.raid && G.raid.watching && !ui.view)
 addEventListener('beforeunload', e => { if (G.raid && (!G.raid.over || G.raid.N && G.party.host && G.raid.N.left_.length && !G.party.safe)) { e.preventDefault(); e.returnValue = ''; } });
 function lock(on) { want = on; const c = $('view'); if (on && !document.pointerLockElement) { try { const p = c.requestPointerLock(); p && p.catch && p.catch(() => fails++); } catch (e) { fails++; } } else if (!on && document.pointerLockElement) document.exitPointerLock(); document.body.style.cursor = on ? 'none' : ''; }
 document.addEventListener('pointerlockchange', () => { const l = !!document.pointerLockElement; if (l) fails = 0; else if (locked && want && G.raid && !G.raid.over && !ui.view) G.pause(); locked = l; });
-const free = () => G.raid && !ui.view && !G.raid.over && !G.paused, mapOn = () => !$('map').hidden;
+const free = () => G.raid && !ui.view && !G.raid.over && !G.paused && !G.dbg.open && !G.dbg.asking, mapOn = () => !$('map').hidden;
 // the map: the mouse belongs to it, the legs still belong to you
 G.chart = on => { if (on && !free() || on === mapOn()) return; $('map').hidden = !on; letGo('fire'); G.k.aim = 0; if (on) { if (ui.atlas) { ui.atlas.c = null; ui.atlas.hold = null; } lock(false); ui.map(); } else { hand = null; $('map').className = ''; if (free()) lock(true); } A.play('it_paper', 1.2, 0, 0, '', on ? 1 : .9); };
 let hand = null; { const m = $('map'), cv = m.firstElementChild, uv = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height]; }, mark = (u, v) => ui.atlas.near(G.raid.pins.pins, u, v);
   m.addEventListener('mousedown', e => { e.preventDefault(); if (e.target !== cv) { if (e.target === m) G.chart(false); return; } const [u, v] = uv(e); if (e.button === 2) { const p = mark(u, v); if (p) G.raid.pins.drop(p.id); return; } hand = {u, v, far: 0, b: e.button}; });
   addEventListener('mousemove', e => { if (!mapOn() || !ui.atlas) return; const [u, v] = uv(e); if (!hand) { m.className = e.target === cv && mark(u, v) ? 'over' : ''; return; } hand.far += Math.hypot(u - hand.u, v - hand.v); if (hand.far > .006) { ui.atlas.drag(u - hand.u, v - hand.v); m.className = 'drag'; } hand.u = u; hand.v = v; });
-  addEventListener('mouseup', e => { if (!hand) return; const h = hand; hand = null; m.className = ''; if (!mapOn() || h.far > .006 || h.b) return; const p = mark(h.u, h.v); if (p && p.by === G.raid.pins.me) G.raid.pins.drop(p.id); else G.raid.pins.set(...ui.atlas.at(h.u, h.v)); });
+  addEventListener('mouseup', e => { if (!hand) return; const h = hand; hand = null; m.className = ''; if (!mapOn() || h.far > .006 || h.b) return; if (e.shiftKey && G.dbg.cheat.sp) { G.dbg.go(...ui.atlas.at(h.u, h.v)); G.chart(false); return; } const p = mark(h.u, h.v); if (p && p.by === G.raid.pins.me) G.raid.pins.drop(p.id); else G.raid.pins.set(...ui.atlas.at(h.u, h.v)); });
   m.addEventListener('wheel', e => { e.preventDefault(); if (ui.atlas) ui.atlas.zoom(e.deltaY > 0 ? .8 : 1.25, ...uv(e)); }, {passive: false}); }
 addEventListener('mousemove', e => { if (!free() || mapOn()) return; const s = .0022 * G.S.sens * (G.raid.power > 1 ? .9 / G.raid.power : G.raid.aim ? .55 : 1), x = Math.max(-200, Math.min(200, e.movementX || 0)), y = Math.max(-200, Math.min(200, e.movementY || 0)); G.raid.yaw -= x * s; G.raid.pit -= y * s * (G.S.inv ? -1 : 1); if (x || y) G.k.moved = .4; edge = locked ? 0 : e.clientX < innerWidth * .08 ? 1 : e.clientX > innerWidth * .92 ? -1 : 0; });
 $('view').addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); if (!free()) return; if (!locked && fails < 3) full().then(() => lock(true)); if (e.button === 0) { G.k.fire = 1; fresh1.fire = 1; } if (e.button === 2) G.k.aim = 1; if (e.button === 1) G.raid.pins.ping(); }); addEventListener('mouseup', e => { if (e.button === 0) letGo('fire'); if (e.button === 2) G.k.aim = 0; }); addEventListener('contextmenu', e => e.preventDefault()); addEventListener('blur', () => { G.k = {}; }); addEventListener('resize', () => { gfx.size(); if (ui.view) ui.draw(); });
@@ -155,13 +156,16 @@ addEventListener('keydown', e => {
 });
 addEventListener('blur', () => G.voice && G.voice.hold(false)); addEventListener('keyup', e => { if (e.code === 'KeyV' && G.voice && G.party.on) G.voice.hold(false); if (e.code === 'AltLeft' && G.raid && free()) e.preventDefault(); if (MAP[e.code]) letGo(MAP[e.code]); });
 
+// the sandbox: tilde, and a password
+G.dbg = new Sandbox(G, ui, {lock, slots: SLOTS});
+
 // ---------- loop ----------
 let last = performance.now(), t = 0;
 function frame(now) {
   requestAnimationFrame(frame); if (G.raid && !G.S.low && !G.slowTold && !document.hidden) { const d = (now - last) / 1000; if (d < .5) { G.avg = (G.avg || .02) + (d - (G.avg || .02)) * .01; G.seen9 = (G.seen9 || 0) + d; if (G.seen9 > 15 && G.avg > 1 / 27) { G.slowTold = 1; ui.say('Running slowly? Press Esc and turn on Faster graphics'); } } } const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; t += dt; if (!G.hold) tick(dt);
 }
 function tick(dt) {
-  const R = G.raid; if (R && (!G.paused || R.N && !R.solo)) { if (G.k.moved) G.k.moved = Math.max(0, G.k.moved - dt); if (edge && !locked && free()) R.yaw += edge * dt * 1.8; const busy = ui.view || G.paused; R.step(dt, busy ? {} : G.k); fresh1 = {}; for (const n of late) G.k[n] = 0; late = []; ui.search(dt); if (busy === 'inv' && ui.box && ui.box !== 'rv' && Math.hypot(ui.box.x - R.p.x, ui.box.z - R.p.z) > 3.4) G.inv(false); if (!R.over) { ui.hud(dt); if (!$('map').hidden) ui.map(); } else { if (ui.view === 'inv' || ui.view === 'field') ui.show(null); $('map').hidden = true; if (R.over.t > (R.over.why === 'dead' ? 2.6 : .4) && !ui.view && !R.done) G.end(); ui.watchbar(); } if (!document.hidden) gfx.render(R.scene); } else if (R) gfx.render(R.scene); else if (ui.view === 'base' && ui.tab === 'trade') shops.shoot(gfx, ui.trd || 't_dot', dt, t, -.585); else { base.step(dt, t); if (ui.view === 'base') base.bay(gfx.cam); gfx.render(base.scene); }
+  const R = G.raid; if (R && (!G.paused || R.N && !R.solo)) { if (G.k.moved) G.k.moved = Math.max(0, G.k.moved - dt); if (edge && !locked && free()) R.yaw += edge * dt * 1.8; const busy = ui.view || G.paused || G.dbg.open || G.dbg.asking; R.step(dt, busy ? {} : G.k); fresh1 = {}; for (const n of late) G.k[n] = 0; late = []; ui.search(dt); if (busy === 'inv' && ui.box && ui.box !== 'rv' && Math.hypot(ui.box.x - R.p.x, ui.box.z - R.p.z) > 3.4) G.inv(false); if (!R.over) { ui.hud(dt); if (!$('map').hidden) ui.map(); } else { if (ui.view === 'inv' || ui.view === 'field') ui.show(null); $('map').hidden = true; if (R.over.t > (R.over.why === 'dead' ? 2.6 : .4) && !ui.view && !R.done) G.end(); ui.watchbar(); } if (!document.hidden) gfx.render(R.scene); } else if (R) gfx.render(R.scene); else if (ui.view === 'base' && ui.tab === 'trade') shops.shoot(gfx, ui.trd || 't_dot', dt, t, -.585); else { base.step(dt, t); if (ui.view === 'base') base.bay(gfx.cam); gfx.render(base.scene); }
 }
 // the host's game has to go on when he looks at another window. Browsers stop the picture then, so a clock in a worker takes over
 try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 33)'], {type: 'text/javascript'}))); let l = 0; w.onmessage = () => { const n = performance.now(); if (document.hidden && G.raid && G.raid.N && !G.raid.solo && !G.hold) { tick(Math.min(.1, (n - (l || n)) / 1000)); last = n; } l = n; }; } catch (e) {}
