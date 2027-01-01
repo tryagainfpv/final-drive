@@ -3,13 +3,14 @@ import {THREE, Kit, paint, sign} from './gfx.js';
 import * as P1 from './props.js';
 import * as P2 from './props2.js';
 import * as P3 from './scenery.js';
+import * as P4 from './heli.js';
 import {stockGeo} from './items3d.js';
 import {rect, H} from './geo.js';
 import {building} from './nav.js';
 
 export const GOODS = {partshelf: ['bolts', 'tape', 'oil', 'spring', 'hose', 'motor', 'wire', 'scrap', 'engpart'], partshelf0: ['battery', 'jerry', 'engpart'], bulkrack: ['battery', 'jerry', 'repair', 'plate', 'engpart'], bulkrack0: ['propane', 'jerry', 'plate'], foodshelf: ['beans', 'chips', 'coffee', 'beans', 'chem', 'water'], foodshelf0: ['water', 'coffee', 'beans'], medshelf: ['pills', 'bandage', 'chem', 'medkit', 'bandage'], snackrack: ['chips', 'energy', 'water', 'chips', 'oil', 'tape'], gunshelf: ['a9', 'a12', 'powder', 'optic', 'boonie', 'fatigues', 'chestrig', 'a556'], gunshelf0: ['assaultpack', 'powder', 'alice'], gunshelf3: ['combathelm', 'boonie', 'cap'], display: ['phone', 'camera', 'laptop', 'console', 'motor', 'optic', 'wire', 'circuit'], fuelrack: ['jerry', 'oil', 'propane', 'hose'], packshelf: ['bag1', 'bag2', 'roll', 'duffel', 'medic', 'sling', 'assaultpack', 'bag3'], folded: ['cap', 'cowboy', 'beanie', 'beanie2', 'boonie', 'hardhat', 'moto'], rail: ['flannel', 'jacket', 'hoodie', 'denimjacket', 'puffer', 'coat', 'tee', 'polo', 'campshirt', 'flannel2', 'hoodie2', 'raincoat', 'longsleeve']};
 // A building lot. Local x runs along the front, +z out of the door. r turns it in quarter circles, or any part of one. Everything is modelled in its own metres and turned as a whole
-const PR = {...P1, ...P2, ...P3}, small = seed => () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
+const PR = {...P1, ...P2, ...P3, ...P4}, small = seed => () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
 // what still counts from far away. Everything else that is bolted on is only drawn close by
 const LARGE = new Set(['gableRoof', 'porchRoof', 'steeple', 'hangar', 'bunker', 'awning', 'berm', 'fuelTank']);
 export class Site {

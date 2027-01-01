@@ -167,7 +167,9 @@ export function sign(text, w, h, bg, fg, sub) {
   do { x.font = `900 ${s}px Overpass, "Arial Black", sans-serif`; s -= 2; } while (x.measureText(text).width > c.width - 56 && s > 10);
   x.fillText(text, 256, c.height * (sub ? .385 : .54)); if (sub) { let q = c.height * .17; do { x.font = `700 ${q}px Overpass, Arial, sans-serif`; q -= 1; } while (x.measureText(sub).width > c.width - 60 && q > 8); x.fillText(sub, 256, c.height * .7); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), toon({map: t})); m.userData.own = 1; return m;
+  // the board has a back too: one colour, taken from the edge of the picture
+  const g = new THREE.BufferGeometry(), a = w / 2, b = h / 2, d = -.012; g.setAttribute('position', new THREE.Float32BufferAttribute([-a, b, 0, a, b, 0, -a, -b, 0, a, -b, 0, a, b, d, -a, b, d, a, -b, d, -a, -b, d], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 0, 0, 1, 0, .004, .5, .004, .5, .004, .5, .004, .5], 2)); g.setIndex([0, 2, 1, 2, 3, 1, 4, 6, 5, 6, 7, 5]);
+  const m = new THREE.Mesh(g, toon({map: t})); m.userData.own = 1; return m;
 }
 
 // ---------- light by time of day: 0 afternoon, .5 sunset, .8 dusk, 1 night ----------
