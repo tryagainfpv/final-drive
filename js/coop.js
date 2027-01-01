@@ -4,7 +4,7 @@ import {THREE} from './gfx.js';
 import {Survivor} from './actors.js';
 import {Nav} from './world.js';
 import {ITEMS} from './data.js';
-import {make, add, addAny, take, grid, bodyOf, GRIDS, cell, each, bags, remove} from './inv.js';
+import {make, add, addAny, take, grid, bodyOf, GRIDS, cell, each, bags, remove, spot, size, isBag, packed, unpack, mark} from './inv.js';
 import {kitOf, kitWear, TEAMS} from './party.js';
 import {wear} from './parts.js';
 import * as A from './audio.js';
@@ -122,11 +122,11 @@ export class Link {
   rvOut(rv) { this.up({k: 'leave', i: rv.i}); }
   on_leave(m, id) {
     const rv = this.rig(m.i), t = rv && this.team(rv.own - 1); if (!rv || rv.out || rv.auth !== id && id !== this.me) return; // whoever brought the RV of the crew that drives it out gets it, stolen or not
-    const owner = t.ai || this.here(t.owner) ? t.owner : id; const l = this.aboard(rv), mine = [], loot = [], back = new Map(), view = flat(this.store(rv)), crew = this.mp.men.filter(q => q.team === t.i).map(q => q.id); for (const i of view.items) { delete i.hid; if (i.by && !crew.includes(i.by - 1)) delete i.by; } if (!t.ai) for (const id of crew) if (this.here(id)) this.to(id, {k: 'hold', i: t.i, g: {w: view.w, h: view.h, items: view.items}, l});
+    const owner = t.ai || this.here(t.owner) ? t.owner : id; const l = this.aboard(rv), mine = [], loot = [], back = new Map(), view = flat(this.store(rv)), crew = this.mp.men.filter(q => q.team === t.i).map(q => q.id); for (const i of unpack(view.items.slice())) if (!view.items.includes(i)) { let s = spot(view, i); while (!s) { view.h++; s = spot(view, i); } Object.assign(i, s); view.items.push(i); } for (const i of view.items) { delete i.hid; if (i.by && !crew.includes(i.by - 1)) delete i.by; } if (!t.ai) for (const id of crew) if (this.here(id)) this.to(id, {k: 'hold', i: t.i, g: {w: view.w, h: view.h, items: view.items}, l});
     // what somebody of the crew brought along goes back to him, wherever he is now. Only what was found on the way is divided
-    for (const i of flat(this.store(rv)).items) { delete i.hid; const o = i.by ? i.by - 1 : -1, m = o >= 0 && this.mp.men.find(q => q.id === o && q.team === t.i); delete i.by; if (!m) loot.push(i); else if (o === owner) mine.push(i); else if (this.here(o)) back.set(o, [...back.get(o) || [], i]); else mine.push(i); }
+    for (const i of unpack(flat(this.store(rv)).items)) { delete i.hid; if (i.g) mark(i.g.items); const o = i.by ? i.by - 1 : -1, m = o >= 0 && this.mp.men.find(q => q.id === o && q.team === t.i); delete i.by; if (!m) loot.push(i); else if (o === owner) mine.push(i); else if (this.here(o)) back.set(o, [...back.get(o) || [], i]); else mine.push(i); }
     for (const [o, l] of back) this.to(o, {k: 'back', l, from: 'The RV'});
-    const store = grid(view.w, view.h); for (const i of mine) if (!add(store, i)) loot.push(i); const d = {k: 'rvout', i: m.i, t: t.i, to: t.ai ? -1 : owner, l, rv: {hull: Math.round(rv.hull), fuel: rv.fuel, store, parts: wear(rv.parts), fit: rv.fit}, n: loot.length}; this.net.all(d); this.on_rvout(d); if (!t.ai && l.length) this.divide(t.i, l, loot);
+    const store = grid(view.w, this.store(rv).h); for (const i of mine) if (!add(store, i)) loot.push(i); const d = {k: 'rvout', i: m.i, t: t.i, to: t.ai ? -1 : owner, l, rv: {hull: Math.round(rv.hull), fuel: rv.fuel, store, parts: wear(rv.parts), fit: rv.fit}, n: loot.length}; this.net.all(d); this.on_rvout(d); if (!t.ai && l.length) this.divide(t.i, l, loot);
   }
   // is he still in the lobby, alive or not
   here(id) { return id === this.me || this.mates.has(id) && !this.mates.get(id).gone; }
@@ -187,7 +187,7 @@ export class Link {
   use(rv, id, n) { take([this.store(rv)], id, n); if (!this.host) this.net.up({k: 'use', i: rv.i, id, n}); }
   on_use(m) { const t = this.team(m.i); if (t && ITEMS[m.id]) take([t.rv.store], m.id, Math.min(50, m.n)); }
   drop(it, p) { this.up({k: 'drop', p: P3(p), it}); }
-  on_drop(m, id) { const R = this.R, it = clean(m.it); if (!it) return; let b = R.drops.find(d => Math.hypot(d.x - m.p[0], d.z - m.p[2]) < 2 && !this.locks.has(d.c)); if (!b) b = this.pileAt('d' + ++this.pile, m.p); if (it.g && it.g.items.length) { const r = it.g.items; it.g.items = []; for (const o of r) while (!add(b.g, o)) b.g.h++; } while (!add(b.g, it)) b.g.h++; R.heap(b); this.net.all({k: 'pile', c: b.c, p: [b.x, b.y, b.z], g: b.g}); }
+  on_drop(m, id) { const R = this.R, it = clean(m.it); if (!it) return; let b = R.drops.find(d => Math.hypot(d.x - m.p[0], d.z - m.p[2]) < 2 && !this.locks.has(d.c)); if (!b) b = this.pileAt('d' + ++this.pile, m.p); if (packed(it) && !isBag(it)) { const r = it.g.items; it.g.items = []; for (const o of r) while (!add(b.g, o)) b.g.h++; } while (!add(b.g, it)) b.g.h++; R.heap(b); this.net.all({k: 'pile', c: b.c, p: [b.x, b.y, b.z], g: b.g}); }
   pileAt(c, p) { const R = this.R, b = this.reg(R.pileBox(p[0], p[1], p[2]), c); return b; }
   on_pile(m) { let b = this.boxes.get(m.c); if (!b) b = this.pileAt(m.c, m.p); if (this.held !== m.c) this.fill(b, {g: m.g}); this.R.heap(b); }
   // ---------- other players ----------

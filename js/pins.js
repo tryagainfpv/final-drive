@@ -1,4 +1,4 @@
-// Marks people set: on the map, where they stay, and with the middle mouse button at whatever the crosshair is on, where they fade. Your whole crew sees both
+// Marks people set: on the map, where they stay, and with the middle mouse button at whatever the crosshair is on, one for each of you, for a minute. Your whole crew sees both
 import {THREE} from './gfx.js';
 import {ITEMS} from './data.js';
 import {TEAMS} from './party.js';
@@ -39,8 +39,8 @@ export class Pins {
   }
   // ---------- everybody's ----------
   add(by, o) {
-    const R = this.R; if (o.off) { this.l = this.l.filter(p => p.id !== o.id); return; } if (![o.x, o.z].every(isFinite)) return; const ping = o.q !== 'pin', p = {id: String(o.id), by, k: ping ? 'ping' : 'pin', q: SVG[o.q] ? o.q : 'spot', x: +o.x, y: ping ? +o.y : 0, z: +o.z, n: String(o.n || '').slice(0, 40), c: o.q === 'foe' ? FOE : this.ink(by), who: this.name(by), t0: R.time, T: ping ? o.q === 'foe' ? 7 : 14 : 1e9};
-    if (ping) { const l = this.pings.filter(q => q.by === by); if (l.length > 2) this.l = this.l.filter(q => q !== l[0]); } this.l.push(p); if (ping) A.play(o.q === 'foe' ? 'pingfoe' : 'ping', .8); return p;
+    const R = this.R; if (o.off) { this.l = this.l.filter(p => p.id !== o.id); return; } if (![o.x, o.z].every(isFinite)) return; const ping = o.q !== 'pin', p = {id: String(o.id), by, k: ping ? 'ping' : 'pin', q: SVG[o.q] ? o.q : 'spot', x: +o.x, y: ping ? +o.y : 0, z: +o.z, n: String(o.n || '').slice(0, 40), c: o.q === 'foe' ? FOE : this.ink(by), who: this.name(by), t0: R.time, T: ping ? 60 : 1e9};
+    if (ping) this.l = this.l.filter(q => q.k !== 'ping' || q.by !== by); /* his last one makes way */ this.l.push(p); if (ping) A.play(o.q === 'foe' ? 'pingfoe' : 'ping', .8); return p;
   }
   left(id) { this.l = this.l.filter(p => p.by !== id); }
   // the pings, drawn over the world

@@ -45,7 +45,8 @@ If you die, you lose what you are wearing and what you are carrying. If the RV d
 | Right click with a scoped rifle | Look through the scope. Wheel zooms, Shift holds your breath |
 | G | Throw a pipe bomb or molotov |
 | L | Flashlight |
-| Middle click | Ping what you are looking at: a place, a container, a body, an enemy. Your team sees it |
+| Middle click | Ping what you are looking at: a place, a container, a body, an enemy. Your team sees it for a minute, one per person |
+| Right click an item | Everything you can do with it. Empty packs and armor fold up small. A loaded pack fits inside the one you wear, one level deep |
 | M | Map. Click sets a marker your team sees on the compass, right click removes it, drag moves the map, the wheel zooms |
 
 You need a keyboard and mouse. The game goes full screen when you press Start. You can turn that off in the settings.

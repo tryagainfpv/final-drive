@@ -11,8 +11,9 @@ import {Survivor, Horde} from './actors.js';
 import {FX, Tracks} from './fx.js';
 import * as A from './audio.js';
 import {ITEMS, GUNS, MELEE, MODS} from './data.js';
-import {bags, count, take, make, add, addAny, armor, kg, grid, value, remove, stat, has, bodyOf, bare, GRIDS, cell as pocket} from './inv.js';
+import {bags, count, take, make, add, addAny, armor, kg, grid, value, remove, stat, has, bodyOf, bare, GRIDS, cell as pocket, isBag, packed} from './inv.js';
 import {itemMesh} from './items3d.js';
+import {foldedMesh} from './folded.js';
 import {gunMesh, restOf} from './guns3d.js';
 import {dress, SKIN} from './dress.js';
 import {Life} from './life.js';
@@ -427,8 +428,8 @@ export class Raid {
   }
   quickHeal() { for (const id of this.p.hp < 45 ? ['medkit', 'stim', 'surgery', 'bandage', 'pills'] : ['bandage', 'pills', 'stim', 'medkit', 'surgery']) for (const g of this.carry) { const it = g.items.find(i => i.id === id); if (it) { this.consume(it, g); return; } } this.ui.say('No medical supplies', 'bad'); }
   pileBox(x, y, z) { const q = {kind: 'drop', n: 'Dropped things', x, y, z, g: grid(6, 6), seen: 1e9}; this.drops.push(q); this.W.boxes.push(q); q.pile = new THREE.Group(); q.pile.position.set(x, y - .3, z); this.scene.add(q.pile); return q; }
-  drop(it) { const p = this.p; if (this.N) { this.N.drop(it, {x: p.x + Math.sin(this.yaw) * .7, y: p.y + .3, z: p.z + Math.cos(this.yaw) * .7}); A.play('drop', 1); return true; } let q = this.drops.find(d => Math.hypot(d.x - p.x, d.z - p.z) < 2.2); if (!q) { q = {kind: 'drop', n: 'Dropped things', x: p.x + Math.sin(this.yaw) * .7, y: p.y + .3, z: p.z + Math.cos(this.yaw) * .7, g: grid(6, 6), seen: 1e9}; this.drops.push(q); this.W.boxes.push(q); q.pile = new THREE.Group(); q.pile.position.set(q.x, p.y, q.z); this.scene.add(q.pile); } if (it.g && it.g.items.length) { const r = it.g.items; it.g.items = []; for (const o of r) if (!add(q.g, o)) add(it.g, o); } A.play('drop', 1); const ok = add(q.g, it); this.heap(q); return ok; }
-  heap(q) { const g = q.pile; if (!g) return; const k = q.g.items.map(i => i.id + Object.keys(i.att || {})).join(); if (k === q.pk) return; q.pk = k; g.clear(); q.g.items.slice(0, 8).forEach((i, n) => { const gl = ITEMS[i.id].gun && Object.keys(i.att || {}), rs = gl && restOf(i.id, gl), m = gl ? gunMesh(i.id, gl) : itemMesh(i.id), b = m.userData.box || m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox), long = b.max.y - b.min.y > .5 || ITEMS[i.id].gun, a = n * 2.4, r = n ? .22 + n * .035 : 0; m.rotation.set(0, a, rs ? rs.roll : long ? Math.PI / 2 : 0); m.position.set(Math.cos(a) * r, rs ? rs.h : long ? .05 : -b.min.y + .02, Math.sin(a) * r); g.add(m); }); }
+  drop(it) { const p = this.p; if (this.N) { this.N.drop(it, {x: p.x + Math.sin(this.yaw) * .7, y: p.y + .3, z: p.z + Math.cos(this.yaw) * .7}); A.play('drop', 1); return true; } let q = this.drops.find(d => Math.hypot(d.x - p.x, d.z - p.z) < 2.2); if (!q) { q = {kind: 'drop', n: 'Dropped things', x: p.x + Math.sin(this.yaw) * .7, y: p.y + .3, z: p.z + Math.cos(this.yaw) * .7, g: grid(6, 6), seen: 1e9}; this.drops.push(q); this.W.boxes.push(q); q.pile = new THREE.Group(); q.pile.position.set(q.x, p.y, q.z); this.scene.add(q.pile); } if (packed(it) && !isBag(it)) { const r = it.g.items; it.g.items = []; for (const o of r) if (!add(q.g, o)) add(it.g, o); } A.play('drop', 1); const ok = add(q.g, it); this.heap(q); return ok; }
+  heap(q) { const g = q.pile; if (!g) return; const k = q.g.items.map(i => i.id + (i.f || '') + Object.keys(i.att || {})).join(); if (k === q.pk) return; q.pk = k; g.clear(); q.g.items.slice(0, 8).forEach((i, n) => { const gl = ITEMS[i.id].gun && Object.keys(i.att || {}), rs = gl && restOf(i.id, gl), m = gl ? gunMesh(i.id, gl) : i.f ? foldedMesh(i.id) : itemMesh(i.id), b = m.userData.box || m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox), long = b.max.y - b.min.y > .5 || ITEMS[i.id].gun, a = n * 2.4, r = n ? .22 + n * .035 : 0; m.rotation.set(0, a, rs ? rs.roll : long ? Math.PI / 2 : 0); m.position.set(Math.cos(a) * r, rs ? rs.h : long ? .05 : -b.min.y + .02, Math.sin(a) * r); g.add(m); }); }
   // ---------- camera ----------
   look(dt, k) {
     if (this.watching) return this.watch(dt);

@@ -20,19 +20,33 @@ export function make(id, n = 1) {
   if (d.gun) it.mag = 0;
   return it;
 }
-export const size = (it, r = it.r) => { const d = ITEMS[it.id]; return r ? [d.h, d.w] : [d.w, d.h]; };
+export const size = (it, r = it.r) => { const d = ITEMS[it.id], [w, h] = it.f && d.fold || [d.w, d.h]; return r ? [h, w] : [w, h]; };
+// ---------- packs inside packs ----------
+export const isBag = it => !!it && ITEMS[it.id].slot === 'bag', packed = it => !!(it.g && it.g.items.length);
+// whose space this is: the thing it belongs to, and the grid that thing lies in. Never saved
+export const tie = (g, i, p = null) => { if (!g.of || g.of.i !== i || g.of.p !== p) Object.defineProperty(g, 'of', {value: {i, p}, writable: true, enumerable: false, configurable: true}); return g; };
+// the one pack that is open inside the pack he wears
+export const inner = p => { const b = p.slots.bag; return b && b.g ? b.g.items.find(o => isBag(o) && !o.f && o.g) || null : null; };
+// why a thing may not go in there, whatever room there is. A pack takes one other pack with everything in it, and that is as deep as it goes. Folded ones are luggage like anything else
+export function refuse(g, it) {
+  if (packed(it) && !isBag(it)) return 'Empty it before packing it away'; if (!isBag(it)) return ''; if (it.g === g) return 'It does not fit into itself';
+  const o = g.of && isBag(g.of.i) ? g.of : null; if (!o) return ''; if (o.p && o.p.items.includes(o.i)) return 'That pack is inside another one already'; if (it.g && it.g.items.some(isBag)) return 'There is another pack in it. Take that one out first';
+  return !it.f && g.items.some(q => q !== it && isBag(q) && !q.f) ? 'Only one pack fits inside another. Fold this one up first' : '';
+}
+// folded up small, or opened out again. Only when empty. False: no room to open it
+export function fold(g, it) { const d = ITEMS[it.id]; if (!d.fold || packed(it)) return false; if (!it.f) { it.f = 1; return true; } const was = {x: it.x, y: it.y, r: it.r}; delete it.f; if (!g || fits(g, it, it.x, it.y)) return true; const s = spot(g, it); if (s) { Object.assign(it, s); return true; } it.f = 1; Object.assign(it, was); return false; }
 // a fitting at home only takes its own kind of thing, and may stack it higher
 export const lets = (g, it) => !g.only || g.only.includes(ITEMS[it.id].gun ? 'gun' : ITEMS[it.id].c), cap = (g, id) => ITEMS[id].st * (g.k || 1);
 export function fits(g, it, x, y, r = it.r) {
   const [w, h] = size(it, r);
   if (x < 0 || y < 0 || x + w > g.w || y + h > g.h || !lets(g, it)) return false;
-  if (it.g && it.g.items.length) return false;                        // a packed bag can only be worn
+  if ((it.g || isBag(it)) && refuse(g, it)) return false;
   for (const o of g.ghosts && g.ghosts.length ? [...g.items, ...g.ghosts] : g.items) { if (o === it) continue; const [ow, oh] = size(o); if (x < o.x + ow && o.x < x + w && y < o.y + oh && o.y < y + h) return false; }
   return true;
 }
 export function spot(g, it) {
-  const d = ITEMS[it.id];
-  for (const r of d.w === d.h ? [0] : [it.r, 1 - it.r]) for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) if (fits(g, it, x, y, r)) return {x, y, r};
+  const d = size(it, 0); if ((it.g || isBag(it)) && refuse(g, it)) return null;
+  for (const r of d[0] === d[1] ? [0] : [it.r, 1 - it.r]) for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) if (fits(g, it, x, y, r)) return {x, y, r};
   return null;
 }
 export const remove = (g, it) => { const i = g.items.indexOf(it); if (i >= 0) g.items.splice(i, 1); };
@@ -58,7 +72,7 @@ export function sort(g) {
     if (st > 1) for (const p of list) if (p.id === o.id && p.n < st && o.n && mix(g, p, o)) { const k = Math.min(st - p.n, o.n); blend(p, o); p.n += k; o.n -= k; }
     if (o.n) list.push(o);
   }
-  list.sort((a, b) => { const A = ITEMS[a.id], B = ITEMS[b.id]; return B.w * B.h - A.w * A.h || ORDER.indexOf(A.c) - ORDER.indexOf(B.c) || a.id.localeCompare(b.id) || b.n - a.n; });
+  const sq = i => { const [w, h] = size(i, 0); return w * h; }; list.sort((a, b) => { const A = ITEMS[a.id], B = ITEMS[b.id]; return sq(b) - sq(a) || ORDER.indexOf(A.c) - ORDER.indexOf(B.c) || a.id.localeCompare(b.id) || b.n - a.n; });
   g.items = [];
   for (const o of list) { o.r = 0; const s = spot(g, o); if (!s) { g.items = old.map(q => Object.assign(q.o, {x: q.x, y: q.y, r: q.r, n: q.n})); return false; } Object.assign(o, s); g.items.push(o); }
   return true;
@@ -66,8 +80,8 @@ export function sort(g) {
 // ---------- the person ----------
 export const WORN = ['pants', 'top', 'vest', 'bag', 'head', 'face', 'hands'];
 export const newPerson = () => ({food: 100, water: 100, slots: {primary: null, primary2: null, sidearm: null, melee: null, head: null, face: null, top: null, vest: null, pants: null, hands: null, bag: null}, pock: grid(4, 1)});
-// everything with space in it, small pockets first
-export const bags = p => [p.pock, ...['pants', 'top', 'vest', 'bag'].map(s => p.slots[s] && p.slots[s].g)].filter(Boolean);
+// everything with space in it, small pockets first, the pack inside your pack last
+export const bags = p => GRIDS.map(k => cell(p, k)).filter(Boolean);
 export const stat = (p, k, d = 1) => WORN.reduce((a, s) => { const i = p.slots[s], v = i && ITEMS[i.id][k]; return v ? a * v : a; }, d);
 export const has = (p, k) => WORN.some(s => p.slots[s] && ITEMS[p.slots[s].id][k]);
 // a gun with whatever is screwed onto it and loaded into it
@@ -98,27 +112,28 @@ export const armor = (p, zone = 'body') => zone === 'head' ? Math.min(.75, 1 - (
 export const goes = (it, slot) => { const s = ITEMS[it.id].slot; return !!s && (s === slot || s === 'primary' && slot === 'primary2'); };
 // where an item would go: a second long gun hangs on the back
 export const place = (p, it) => { const s = ITEMS[it.id].slot; return s === 'primary' && p.slots.primary && !p.slots.primary2 ? 'primary2' : s; };
-export const GRIDS = ['pock', 'pants', 'top', 'vest', 'bag'], cell = (p, k) => k === 'pock' ? p.pock : p.slots[k] && p.slots[k].g;
+export const GRIDS = ['pock', 'pants', 'top', 'vest', 'bag', 'in'], cell = (p, k) => { if (k === 'pock') return p.pock; if (k === 'in') { const i = inner(p); return i && tie(i.g, i, p.slots.bag.g); } const i = p.slots[k]; return i && i.g ? tie(i.g, i) : i && i.g; };
+// how some grids are right now, to put them back that way
+const photo = gs => { const l = [...new Set(gs.filter(Boolean))].map(g => [g, g.items.map(i => [i, i.x, i.y, i.r, i.n, i.by, i.f])]); return () => { for (const [g, q] of l) { g.items = q.map(([i, x, y, r, n, by, f]) => { Object.assign(i, {x, y, r, n}); by === undefined ? delete i.by : i.by = by; f ? i.f = f : delete i.f; return i; }); } }; };
 export function equip(p, it, from, slot = place(p, it), spill = []) {
   if (!goes(it, slot)) return false;
-  const old = p.slots[slot], at = {x: it.x, y: it.y, r: it.r};
-  if (from) remove(from, it);
+  const old = p.slots[slot], at = {x: it.x, y: it.y, r: it.r}, f0 = it.f; if (from) remove(from, it); delete it.f;
   if (old && old.g && (it.g || old.g.items.length)) {
     if (!it.g) it.g = grid(0, 0);
-    const from2 = old.g === from, move = [...old.g.items]; old.g.items = []; const left = [];
-    for (const o of move.sort((a, b) => ITEMS[b.id].w * ITEMS[b.id].h - ITEMS[a.id].w * ITEMS[a.id].h)) if (!add(it.g, o)) left.push(o);
-    for (const o of [...left]) if (addAny([p.pock, ...spill], o)) left.splice(left.indexOf(o), 1);
-    p.slots[slot] = it;
-    if (left.length || !addAny([from2 ? null : from, it.g, p.pock, ...spill].filter(Boolean), old)) {   // no room: undo
-      for (const o of [...it.g.items]) { remove(it.g, o); left.push(o); }
-      p.slots[slot] = old; for (const o of left) add(old.g, o); Object.assign(it, at); if (from) addAny([from, ...bags(p), ...spill], it); return false;
-    }
-    if (!it.g.w) delete it.g; return true;
+    const in2 = old.g === from, back = photo([from, it.g, old.g, p.pock, ...spill]), done = () => { if (!it.g.w) delete it.g; return true; };
+    // a pack goes off as it is, with everything in it: where the new one was, or into the new one
+    const whole = () => { if (!isBag(old) || !packed(old)) return false; p.slots[slot] = it; if (addAny([in2 ? null : from, tie(it.g, it), ...spill].filter(Boolean), old)) return true; back(); return false; };
+    // or the new one takes over what the old one held
+    const over = () => { const left = [], move = [...old.g.items]; old.g.items = []; for (const o of move.sort((a, b) => ITEMS[b.id].w * ITEMS[b.id].h - ITEMS[a.id].w * ITEMS[a.id].h)) if (!add(it.g, o)) left.push(o); for (const o of [...left]) if (addAny([p.pock, ...spill], o)) left.splice(left.indexOf(o), 1); p.slots[slot] = it; if (!left.length && addAny([in2 ? null : from, it.g, p.pock, ...spill].filter(Boolean), old)) return true; back(); return false; };
+    if (packed(it) ? whole() || over() : over() || whole()) return done();
+    if (!it.g.w) delete it.g; p.slots[slot] = old; Object.assign(it, at); if (f0) it.f = f0; if (from) from.items.push(it); return false;
   }
   p.slots[slot] = it;
-  if (old && !addAny([from, ...bags(p), ...spill].filter(Boolean), old)) { p.slots[slot] = old; Object.assign(it, at); if (from) from.items.push(it); return false; }
+  if (old && !addAny([from, ...bags(p), ...spill].filter(Boolean), old)) { p.slots[slot] = old; Object.assign(it, at); if (f0) it.f = f0; if (from) from.items.push(it); return false; }
   return true;
 }
+// what lies in packs and does not belong to whoever owns the pack comes out of it
+export function unpack(l) { const o = [], go = i => { if (!i.g) return; for (const c of i.g.items.splice(0)) { (c.by && c.by === i.by ? i.g.items : o).push(c); go(c); } }; for (const i of l) { o.push(i); go(i); } return o; }
 // ---------- loot ----------
 const pick = (t, R, h) => { const w = h === undefined ? e => e[1] : e => e[1] * weigh(ITEMS[e[0]].r, h); let s = 0; for (const e of t) s += w(e); let k = R() * s; for (const e of t) if ((k -= w(e)) <= 0) return e; return t[0]; };
 // h: how close to the middle of the county this is, 0 to 1

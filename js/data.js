@@ -261,6 +261,8 @@ G('crate', 'Crate rig', 'bag', 3, 3, 4.5, 130, 1, 'Holds 7 x 6. A fruit crate on
 G('alice', 'Army rucksack', 'bag', 3, 3, 2.6, 480, 2, 'Holds 7 x 7. External frame, canteen, shovel.', ['alice'], {G: ['#66704a']}, {g: [7, 7]});
 G('bag3', 'Expedition pack', 'bag', 3, 4, 2.4, 850, 3, 'Holds 8 x 8.', ['bag3'], {G: ['#8a9455']}, {g: [8, 8]});
 G('nomad', 'Nomad hauler', 'bag', 4, 4, 4.8, 1700, 4, 'Holds 9 x 9. A whole life on two straps.', ['nomad'], {G: ['#6a5a4a']}, {g: [9, 9], mv: .95});
+// empty and folded up they are this big
+for (const [id, w, h] of [['sack', 2, 1], ['sling', 2, 1], ['bag1', 2, 1], ['roll', 2, 1], ['medic', 2, 1], ['duffel', 2, 1], ['assaultpack', 2, 1], ['bag2', 2, 2], ['crate', 3, 2], ['alice', 2, 2], ['bag3', 2, 2], ['nomad', 3, 2], ['padvest', 2, 1], ['books', 2, 2], ['chestrig', 2, 1], ['pads', 2, 2], ['tirevest', 2, 2], ['scraparmor', 2, 2], ['police', 2, 1], ['riot', 2, 2], ['harness', 3, 2], ['plates', 2, 2], ['assault', 3, 2], ['eod', 3, 3]]) ITEMS[id].fold = [w, h];
 export const WEARSLOTS = {head: 'Hat', face: 'Mask', top: 'Top', vest: 'Armor', pants: 'Pants', hands: 'Gloves', bag: 'Pack'};
 export const CATS = {weapon: 'Weapon', ammo: 'Ammo', thrown: 'Thrown', med: 'Medical', food: 'Food', cloth: 'Clothing', armor: 'Body armor', pack: 'Pack', mod: 'Attachment', part: 'Machine part', tool: 'Tool', mat: 'Material', cash: 'Money', val: 'Valuable', sch: 'Schematic'};
 // What the parts dealer pays, as a share of value
@@ -590,4 +592,4 @@ export const MARKUP = 1.35;
 export const FREEKIT = {gear: [['a9', 60], ['a9', 60], ['bandage', 5]], top: ['tee', 'tee2', 'polo', 'longsleeve', 'campshirt', 'flannel', 'flannel2', 'hoodie', 'hoodie2', 'denimjacket', 'raincoat'], pants: ['jeans', 'jeans2', 'shorts', 'track', 'cargo', 'overalls', 'snowpants'], head: [null, null, 'beanie', 'beanie2', 'cap', 'dorag'], bag: ['sling', 'bag1']};
 // with attachments on it a gun gets its own picture, see gunpic.js
 export const PICS = {};
-export const icon = (id, r, it) => { const d = ITEMS[id], k = it && it.att && d.gun ? id + '|' + Object.keys(it.att).sort().join() : '', a = `alt="" draggable="false" ${k ? `data-gp="${k}" ` : ''}src="${k && PICS[k] || `img/${id}.webp`}"`; return r ? `<img ${a} class="r" style="width:${d.w / d.h * 100}%;height:${d.h / d.w * 100}%">` : `<img ${a}>`; };
+export const icon = (id, r, it) => { const d = ITEMS[id], f = it && it.f && d.fold, [iw, ih] = f || [d.w, d.h], k = it && it.att && d.gun ? id + '|' + Object.keys(it.att).sort().join() : '', a = `alt="" draggable="false" ${k ? `data-gp="${k}" ` : ''}src="${k && PICS[k] || `img/${id}${f ? '_f' : ''}.webp`}"`; return r ? `<img ${a} class="r" style="width:${iw / ih * 100}%;height:${ih / iw * 100}%">` : `<img ${a}>`; };
