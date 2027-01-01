@@ -79,7 +79,7 @@ export function buildRV(fit) {
   const rz = rear; const tail = secs.length ? {cargo: '#77805c', medbay: '#eef0ea', workshop: '#cf9a3c'}[secs[secs.length - 1]] : BODY; k.as('metal').slab(rrect(1.16, .68, .08), .05, TRIM, .12, 2.24, rz - .005, .012, 0, 0, 0, [rrect(1.06, .58, .06)]); k.as('glass').slab(rrect(1.08, .6, .06), .02, GL, .12, 2.24, rz - .012, .002); both(s => { k.as('metal').slab(rrect(.19, .62, .05), .04, TRIM, s * 1.08, 1.22, rz - .015, .01); for (const [y, c] of [[1.42, '#d83a2c'], [1.22, AMB], [1.02, '#f3ead6']]) (c === '#d83a2c' ? L : k.as('gloss')).lathe([[.075, 0], [.065, .02], [0, .032]], c, s * 1.08, y, rz - .035, -H, 0, 0, 16); }); k.as('metal').bev(0, .52, rz - .1, 2.4, .18, .18, CH, .035); k.bev(0, .52, rz - .195, 2.2, .05, .02, '#dfe4e6', .006); k.as('soft').bev(-.27, .8, rz - .02, .36, .18, .02, '#efe6cc', .005); k.as('plain').bev(-.27, .8, rz - .032, .26, .07, .004, '#3a5a7a', .001); { const za = (secs.length ? REAR - SECL * (secs.length - 1) - AX : -2) - (big ? .62 : m('tires') ? .53 : .45) - .17; both(s => { k.as('plain').bev(s * .95, .36, za, .52, .4, .02, '#26262c', .004); k.as('metal').bev(s * .82, .58, za, .84, .05, .04, '#5a5d63', .008).bev(s * .95, .2, za - .012, .5, .03, .008, CH, .002); }); }
   if (!secs.length) { const sw = wheel(''); const M = new THREE.Matrix4().makeRotationY(H).setPosition(.46, 1.24, rz - .2); mergeKit(k, sw.k, M); k.as('metal').bev(.46, 1.24, rz - .05, .34, .34, .08, '#5a5d63', .02); both(q => k.bev(.46 + q * .12, .82, rz - .06, .05, .62, .05, '#5a5d63', .01)); rivets(k, 0, 0, 0, 0, 0, 0); }
   // ladder up the back corner
-  k.as('metal'); for (const x of [-.56, -.92]) for (const y of [.78, 2.98]) k.bev(x, y, rz - .045, .05, .07, .09, '#5a5d63', .008); for (const x of [-.56, -.92]) k.tube([[x, .72, rz - .09], [x, 3.0, rz - .09], [x, 3.27, rz - .04], [x, 3.27, rz + .22], [x, 3.08, rz + .3]], .019, CH, 7, .15); for (let i = 0; i < 8; i++) k.rod(-.74, .9 + i * .29, rz - .09, .015, .36, CH, 0, 0, H);
+  k.as('metal'); for (const x of [-.56, -.92]) for (const y of [.78, 2.98]) k.bev(x, y, rz - .045, .05, .07, .09, '#5a5d63', .008); for (const x of [-.56, -.92]) k.tube([[x, .56, rz - .09], [x, 3.0, rz - .09], [x, 3.27, rz - .04], [x, 3.27, rz + .22], [x, 3.08, rz + .3]], .019, CH, 7, .15); for (let i = 0; i < 9; i++) k.rod(-.74, .6 + i * .3, rz - .09, .015, .36, CH, 0, 0, H);
   // ---------- rear sections ----------
   secs.forEach((id, i) => section(k, L, id, REAR - SECL * i - SECL / 2 - .03, A, ar, ay));
   if (A) armor(KA, A, secs, rear, ar, ay);
@@ -187,6 +187,7 @@ export function showPart(v, p) {
 const nq = new THREE.Vector3(), pq = new THREE.Vector3(), oq = new THREE.Vector3(), hitQ = {};
 // where people get in and out, from the middle of the RV: the driver's door on the left, the passenger's opposite, and the side door behind it
 export const DOORS = [{n: 'driver', x: 1.72, z: 2.3}, {n: 'passenger', x: -1.72, z: 2.3}, {n: 'side', x: -1.86, z: -.35}];
+const PV = new THREE.Vector3(), QV = new THREE.Quaternion();
 export class RV {
   constructor(scene, W, fit, hull, fuel, was) {
     this.W = W; this.fit = fit; this.parts = partsOf(fit, was); const s = this.st = statsOf(fit, this.parts); this.v = buildRV(fit); scene.add(this.v.g); this.hull = Math.min(hull, s.hull); this.fuel = Math.min(fuel, s.tank); const n = this.v.wheels.length / 2 - 2; this.len = this.v.front - this.v.rear; this.mid = (this.v.front + this.v.rear) / 2;
@@ -197,6 +198,11 @@ export class RV {
   place(x, z, yaw) { this.d.place(x, z, yaw); this.read(); this.pose(); }
   at(lx, lz) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); return [this.x + lx * c + lz * s, this.z - lx * s + lz * c]; }
   local(x, z) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw), dx = x - this.x, dz = z - this.z; return [dx * c - dz * s, dx * s + dz * c]; }
+  // a spot in the world as across, up, along on this RV, tilt and all, and the way back
+  onto(x, y, z) { PV.set(x - this.x, y - this.y, z - this.z).applyQuaternion(QV.copy(this.d.q).invert()); return [PV.x, PV.y, PV.z]; }
+  spot(a, h, b) { PV.set(a, h, b).applyQuaternion(this.d.q); return [PV.x + this.x, PV.y + this.y, PV.z + this.z]; }
+  // how high you would stand there: the roof, what sits on it, the hood, or 0 beside it
+  top(a, b) { a = Math.abs(a); if (a > 1.27 || b < this.v.rear - .04 || b > 4.14) return 0; if (b < 3.2) return a < .43 && b > -2.53 && b < -1.45 && !this.v.turrets.some(t => t.slot === 'roof2') ? 3.38 : 3.09; return a > 1.08 ? 0 : b < 3.3 ? 0 : 1.48 - Math.max(0, b - 3.3) * .16; }
   // how far outside the body a point is
   gap(x, z) { const [a, b] = this.local(x, z), dx = Math.max(Math.abs(a) - 1.3, 0), dz = Math.max(b - this.v.front, this.v.rear - b, 0); return Math.hypot(dx, dz); }
   // how far along a ray the RV is, or max. What it hit is in rv.at_: a part, or null for the bare body
