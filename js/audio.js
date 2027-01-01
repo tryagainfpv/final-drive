@@ -119,8 +119,8 @@ export function at(n, x, z, v = 1, y = ear.y) {
 // ---------- people talking ----------
 export const decode = b => c ? c.decodeAudioData(b) : Promise.resolve(null);
 // how much of it reaches you from there, and how dull it gets on the way
-// R: how far away nothing of it is left
-function reach(x, y, z, v, R = 11) { const d = Math.hypot(x - ear.x, y - ear.y, z - ear.z); let k = v / (1 + Math.pow(Math.max(0, d - 1.2) / 2.6, 1.4)) * Math.max(0, Math.min(1, (R - d) / (R * .5))), f = 2400 + 17000 * Math.exp(-d / 9); if (d > 2.5 && ear.sees && !ear.sees(x, y, z)) { f = Math.max(950, Math.min(f, 7000) * .36); k *= .72; } if (ear.inside) { f = Math.min(f, 3800); k *= .8; } return [k, f]; }
+// R: how far away nothing of it is left. A shout carries: clear at 20 m, hardly there at 50
+function reach(x, y, z, v, R = 24) { const d = Math.hypot(x - ear.x, y - ear.y, z - ear.z); let k = v / (1 + Math.pow(Math.max(0, d - 1.5) / (R * .12 + 1), 1.4)) * Math.max(0, Math.min(1, (R - d) / (R * .4))), f = 2400 + 17000 * Math.exp(-d / (R * .5)); if (d > 2.5 && ear.sees && !ear.sees(x, y, z)) { f = Math.max(950, Math.min(f, 7000) * .36); k *= .72; } if (ear.inside) { f = Math.min(f, 3800); k *= .8; } return [k, f]; }
 // plays one recorded line: somewhere in the world, over the radio, or right next to you
 export function utter(b, o) {
   if (!c || c.state !== 'running') return null; const s = c.createBufferSource(), g = c.createGain(), v = o.v ?? 1, t = c.currentTime; s.buffer = b; let P = null, alive = 1;
