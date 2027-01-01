@@ -45,6 +45,8 @@ const NB = 20, TW = NB * 3 + 10, HEAD = `attribute vec4 aJ,aW;attribute float aK
   #endif
   if(K==14)faceA=1.;
   if(K==10)gl_FragColor.rgb=diffuseColor.rgb*1.15;if(vX.z<0.)gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.,.86,.74),.42);if(hot>.5)gl_FragColor.rgb=vec3(2.7+.9*dot(normal,V)+.25*C.r);}`;
+// the same bodies as a flat shape, for the line around what you point at
+export const skinVertex = `#include <common>\n${HEAD}\nvoid main(){${NRM}${POS}gl_Position=projectionMatrix*viewMatrix*vec4(transformed,1.);}`;
 // seen through a thermal sight, everybody glows
 export const HOT = {value: 0};
 function skinPatch(tex) {

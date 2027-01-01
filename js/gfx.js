@@ -225,7 +225,7 @@ export class Gfx {
   low(on) { this.quality = on ? 0 : 1; SLIM.on = on ? 1 : 0; this.rt.samples = on ? 0 : 4; this.rt.dispose(); this.size(); }
   render(scene) {
     this.u.near.value = this.cam.near; this.u.far.value = this.cam.far;
-    this.r.setRenderTarget(this.rt); this.r.render(scene, this.cam); this.r.setRenderTarget(null); this.r.render(this.ps, this.pc);
+    this.r.setRenderTarget(this.rt); this.r.render(scene, this.cam); this.r.setRenderTarget(null); this.r.render(this.ps, this.pc); if (this.glow && this.glow.R.scene === scene) this.glow.draw(this.r, this.cam);
   }
 }
 // Sun, sky light, sky dome and fog for a scene

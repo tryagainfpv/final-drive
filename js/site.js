@@ -1,4 +1,5 @@
 // A building lot and everything that can stand on it: walls, floors, shelves, goods.
+import {holds} from './glow.js';
 import {THREE, Kit, paint, sign} from './gfx.js';
 import * as P1 from './props.js';
 import * as P2 from './props2.js';
@@ -18,7 +19,7 @@ export class Site {
   w(x, z) { return [this.x + x * this.c + z * this.s, this.z - x * this.s + z * this.c]; }
   w3(x, z) { const p = this.w(x, z); return [p[0], this.y, p[1]]; }
   // things inside go into their own mesh, drawn only when somebody is close enough to look in
-  prop(f, x, z, a = 0, y = 0, ...q) { if (this.many) return this.copy(f, x, z, a, y, q); const k = this.inner || this.fw && Math.abs(x) < this.fw / 2 - .2 && Math.abs(z) < this.fd / 2 - .2 && y < this.fh ? this.q : LARGE.has(f) ? this.k : this.f; k.push(x, this.y - this.y0 + y, z, 0, a, 0); (typeof f === 'string' ? PR[f] : f)(k, ...q); k.pop().as('plain'); }
+  prop(f, x, z, a = 0, y = 0, ...q) { if (this.many) return this.copy(f, x, z, a, y, q); const hold = typeof f === 'string' && holds(f); const k = this.inner || this.fw && Math.abs(x) < this.fw / 2 - .2 && Math.abs(z) < this.fd / 2 - .2 && y < this.fh ? this.q : LARGE.has(f) ? this.k : this.f; k.push(x, this.y - this.y0 + y, z, 0, a, 0); const n0 = k.p.length; (typeof f === 'string' ? PR[f] : f)(k, ...q); if (hold) { const p = this.w(x, z), t = {f, q, x: p[0], y: this.y + y, z: p[1], a: this.yaw + a}; if (q.some(v => typeof v === 'function')) { const s = k.p.slice(n0), A = new Float32Array(s.length), c = Math.cos(-a), n = Math.sin(-a), Y = this.y - this.y0 + y; for (let i = 0; i < s.length; i += 3) { const X = s[i] - x, Z = s[i + 2] - z; A[i] = X * c + Z * n; A[i + 1] = s[i + 1] - Y; A[i + 2] = -X * n + Z * c; } t.soup = A; } (this.W.things = this.W.things || []).push(t); } k.pop().as('plain'); }
   // the same thing placed many times over: one model, many copies. Things that use chance get three versions
   copy(f, x, z, a = 0, y = 0, q = [], far) {
     const p = this.w(x, z), W = this.W, rn = q.some(v => typeof v === 'function'), v = rn ? Math.floor(W.R() * 3) : 0, n = `${f}|${q.map(v => typeof v === 'function' ? '' : typeof v === 'number' ? v.toFixed(2) : v).join()}|${v}|${far || 0}`;

@@ -28,7 +28,7 @@ If you die, you lose what you are wearing and what you are carrying. If the RV d
 |---|---|
 | W A S D | Walk or drive |
 | Mouse | Look. Left click fires, right click aims |
-| E | Search, use, get in or out of the RV |
+| E | Search what the crosshair is on, use, get in or out of the RV. Things you can loot get a line of light around them, orange when they are locked |
 | Tab | Inventory |
 | 1 2 3 4 | First gun, second gun, sidearm, melee |
 | R | Reload |
