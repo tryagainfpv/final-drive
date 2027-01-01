@@ -31,7 +31,7 @@ export class Party {
   // anything about your gear changed after you said ready
   stale() { this.sync(); const m = this.mine; if (m && m.ready && !this.link) this.ready(0); }
   hear(id, m) {
-    if (m.k === 'back') { this.G.giveBack(m); return; }
+    if (m.k === 'back' && (m.to === undefined || m.to === this.me)) { this.G.giveBack(m); return; }
     if (this.host) {
       if (!this.L) return; const p = this.L.p.find(q => q.id === id); if (!p) return; if (m.k === 'gear') { this.gear.set(id, m); this.load(p.team); return; }
       if (m.k === 'team') { if (!p.ready && m.t >= 0 && m.t < 5 && this.L.p.filter(q => q.team === m.t).length < SEATS) { p.team = m.t | 0; this.tell(); } return; }
