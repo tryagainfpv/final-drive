@@ -30,9 +30,9 @@ function fresh() {
 // saves from the first prototype had fewer slots
 function mend(P) { if (!P) return P; const s = P.person.slots; P.person.slots.primary2 ??= null; P.rv.store.h = Math.max(P.rv.store.h, rvStats(P.rv.fit).rows); P.person.food ??= 100; P.person.water ??= 100; for (const k of ['head', 'face', 'top', 'vest', 'pants', 'hands', 'bag']) if (s[k] === undefined) s[k] = null; if (s.vest && ITEMS[s.vest.id].slot === 'top') { s.top = s.vest; s.vest = null; } if (!P.v || P.v < 2) { P.v = 2; if (!s.top) s.top = make('tee'); if (!s.pants) s.pants = make('jeans'); } const fix = i => { if (i && ITEMS[i.id].g && !i.g) i.g = grid(...ITEMS[i.id].g); }; Object.values(s).forEach(fix); for (const g of [P.stash, P.rv.store, P.person.pock]) g.items.forEach(fix); return P; }
 const G = window.__game = {
-  S: {vol: .8, bg: .7, voice: .9, full: true, sens: 1, inv: false, low: false, ...get(SKEY)}, P: yard(upgrade(mend(get(KEY)) || fresh())), raid: null, k: {}, paused: false,
+  S: {vol: .8, bg: .7, voice: .9, head: true, full: true, sens: 1, inv: false, low: false, ...get(SKEY)}, P: yard(upgrade(mend(get(KEY)) || fresh())), raid: null, k: {}, paused: false,
   save() { if (!this.raid) put(KEY, this.P); }, // nothing is saved mid-raid: closing the page puts you back before you left
-  set(n, v) { this.S[n] = v; put(SKEY, this.S); if (n === 'vol') A.setVol(v); if (n === 'bg') A.setBg(v); if (n === 'low') gfx.low(v); if (n === 'full') v ? full() : unfull(); },
+  set(n, v) { this.S[n] = v; put(SKEY, this.S); if (n === 'vol') A.setVol(v); if (n === 'bg') A.setBg(v); if (n === 'head') A.snd.head = v; if (n === 'low') gfx.low(v); if (n === 'full') v ? full() : unfull(); },
   wipe() { this.P = yard(upgrade(fresh())); this.save(); this.refit(); base.built(this.P); this.home(); }, 
   // one free kit a raid, so losing everything never locks anybody out. Put on where there is nothing on, the rest goes to the stash
   kit() {
@@ -87,7 +87,7 @@ const G = window.__game = {
   watch() { ui.show(null); this.raid.watching = (this.raid.watching || 0) + 1; }
 };
 setWear(Object.fromEntries(Object.entries(ITEMS).filter(([, d]) => d.m).map(([k, d]) => [k, {m: d.m, t: Object.fromEntries(Object.entries(d.t).map(([a, b]) => [a, lin(...b)]))}])));
-const gfx = (() => { try { return new Gfx($('view')); } catch (e) { $('loadmsg').textContent = 'This browser has no 3D graphics. Turn on hardware acceleration in its settings, or try another browser.'; throw e; } })(); if (G.S.low) gfx.low(true); A.setVol(G.S.vol); A.setBg(G.S.bg); const ui = new UI(G); G.party = new Party(G, ui); G.voice = G.party.voice = new Voice(G, G.party, ui);
+const gfx = (() => { try { return new Gfx($('view')); } catch (e) { $('loadmsg').textContent = 'This browser has no 3D graphics. Turn on hardware acceleration in its settings, or try another browser.'; throw e; } })(); if (G.S.low) gfx.low(true); A.setVol(G.S.vol); A.setBg(G.S.bg); A.snd.head = G.S.head !== false; const ui = new UI(G); G.party = new Party(G, ui); G.voice = G.party.voice = new Voice(G, G.party, ui);
 
 // ---------- the garage ----------
 const base = {

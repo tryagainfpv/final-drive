@@ -10,6 +10,7 @@ This is a prototype. Progress is saved in your browser.
 - An RV you can lengthen, armor and arm between raids
 - Grid inventory, crafting, trading, and 12 each of backpacks and armor
 - Scavs who guard their ground and shoot back
+- Sound that comes from where it is made: shots, steps, engines and voices. Headphones are best, and there is a setting for speakers
 
 If you die, you lose what you are wearing and what you are carrying. If the RV does not make it out, it is gone too, with its upgrades and everything in it. A base RV is always free, and you can own several and choose which one to take.
 
