@@ -53,10 +53,10 @@ export class Drive {
       if (w.on) {
         this.ground(hx, hz, n.y, S); t.addScaledVector(n, -t.dot(n)).normalize(); l.crossVectors(n, t); const vx = vc.dot(t), vy = vc.dot(l), sig = .32; w.vx = vx; w.vy = vy;
         w.sx = cl((w.sx + h * (w.om * R - vx) / sig) / (1 + h * Math.abs(vx) / sig), -3, 3); w.sy = cl((w.sy - h * vy / sig) / (1 + h * Math.abs(vx) / sig), -2, 2);
-        const kx = w.sx / S[1], ky = w.sy / S[2], sl = Math.hypot(kx, ky) + 1e-6, load = cl(1.1 - .1 * Fz / w.F0, .62, 1.1), Fm = S[0] * load * Fz * curve(sl, S[3]) * (w.st ? 1 : 1.06); Fx = Fm * kx / sl; Fy = Fm * ky / sl; const vs = Math.hypot(w.om * R - vx, vy); w.sl = sl; w.slip = vs;
+        const kx = w.sx / S[1], ky = w.sy / S[2], sl = Math.hypot(kx, ky) + 1e-6, load = cl(1.1 - .1 * Fz / w.F0, .62, 1.1), Fm = S[0] * load * Fz * curve(sl, S[3]) * (w.st ? 1 : 1.06) * (w.flat ? .55 : 1); Fx = Fm * kx / sl; Fy = Fm * ky / sl; const vs = Math.hypot(w.om * R - vx, vy); w.sl = sl; w.slip = vs;
         if (S[5] > 0 && vs > .1 && sl > 1.1) Fy -= S[5] * .25 * Fz * ss(1.1, 3.5, sl) * Math.min(1, Math.abs(vy) / 5) * vy / vs;   // a sliding wheel ploughs into soft ground
         const low = 1 - ss(.3, 2.2, Math.abs(vx) + Math.abs(vy)); Fy -= low * cl(vy * w.F0 * 1.1, -Fz * .45, Fz * .45); if (low > 0 && (park || hand)) Fx -= low * cl(vx * w.F0 * 1.1, -Fz * .4, Fz * .4);
-        const drag = Fz * cl(vx, -1, 1) * (.012 + S[4] * (.045 + .011 * Math.min(18, Math.abs(vx)))); F.addScaledVector(n, Fz).addScaledVector(t, Fx - drag).addScaledVector(l, Fy);
+        const drag = Fz * cl(vx, -1, 1) * (.012 + (w.flat ? .1 : 0) + S[4] * (.045 + .011 * Math.min(18, Math.abs(vx)))); F.addScaledVector(n, Fz).addScaledVector(t, Fx - drag).addScaledVector(l, Fy);
         T.add(cross(r, n, Fz)); b.copy(r).addScaledVector(up, .3); T.add(cross(b, t, Fx - drag)); b.addScaledVector(up, .12); T.add(cross(b, l, Fy));
       } else { w.sx *= .98; w.sy *= .98; w.sl = w.slip = 0; w.vx = vf; }
       w.om += (tq * w.tc * R - Fx * R - w.om * .6) / Iw * h; let Tb = br * m * G * R * (w.st ? .3 : .22) * 1.1; if (Math.abs(w.vx) > 2.5 && w.on) { const over = -w.sx * Math.sign(w.vx) / S[1]; Tb *= cl(1 - (over - .85) * 2.4, .05, 1); } if (!w.st && hand) Tb += m * G * R * .5; if (park) Tb += m * G * R * .3; const dw = Tb / Iw * h; w.om = Math.abs(w.om) < dw ? 0 : w.om - Math.sign(w.om) * dw;

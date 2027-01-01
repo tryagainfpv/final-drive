@@ -43,7 +43,8 @@ export const ITEMS = {
   coffee:   I('Coffee beans', 'food', 1, 1, .5, 65, 2, 1, 'People at the shop trade a lot for this.'),
   // tools
   lockpick: I('Lockpick set', 'tool', 1, 1, .1, 70, 5, 1, 'Opens a lock without noise. Used up.'),
-  repair:   I('RV repair kit', 'tool', 2, 2, 4, 170, 1, 1, 'Use beside the RV to restore 150 hull.'),
+  repair:   I('RV repair kit', 'tool', 2, 2, 4, 170, 1, 1, 'Use beside the RV to restore 150 hull and make the worst damaged part as good as new.'),
+  welder:   I('Portable welder', 'tool', 2, 2, 3.4, 260, 1, 1, 'Hold F beside your RV to weld tires, turrets, armor and the hull back together. Runs on a small gas bottle. A propane tank refills it, and so does going home.', {gas: 100}),
   jerry:    I('Jerry can', 'tool', 2, 2, 9, 80, 1, 0, 'Use beside the RV to add 20 litres.'),
   scanner:  I('Crew scanner', 'tool', 1, 2, .6, 380, 1, 2, 'Use it to see everybody within 200 meters on your compass and map for 30 seconds. Scavs, crews and their RVs. Good for five uses.', {uses: 5}),
   prybar:   I('Quiet pry bar', 'weapon', 1, 3, 1.8, 260, 1, 2, 'Opens locks without a sound, and another crew\'s RV in six seconds without setting off the alarm.', {slot: 'melee', melee: 'prybar'}),
@@ -225,8 +226,8 @@ export const MELEE = {
 // Each row: [item, weight, min, max]. A container rolls this table several times.
 const T = {
   parts:    [['scrap', 20, 2, 5], ['bolts', 16, 4, 10], ['tape', 9, 1, 2], ['oil', 9, 1, 1], ['hose', 9, 1, 2], ['spring', 9, 1, 2], ['pipe', 8, 1, 2], ['engpart', 5, 1, 1], ['battery', 5, 1, 1], ['motor', 4, 1, 1], ['wire', 6, 1, 3]],
-  tools:    [['bolts', 16, 3, 8], ['tape', 14, 1, 2], ['wire', 12, 2, 4], ['spring', 9, 1, 2], ['crowbar', 5, 1, 1], ['lockpick', 7, 1, 2], ['repair', 5, 1, 1], ['hardhat', 4, 1, 1], ['wrench', 4, 1, 1], ['workgloves', 5, 1, 1], ['weldmask', 2, 1, 1], ['respirator', 3, 1, 1], ['motor', 5, 1, 1], ['scrap', 10, 2, 4]],
-  bulk:     [['plate', 16, 1, 1], ['engpart', 9, 1, 1], ['battery', 9, 1, 1], ['pipe', 13, 1, 2], ['repair', 6, 1, 1], ['jerry', 5, 1, 1], ['scrap', 14, 4, 8], ['propane', 4, 1, 1]],
+  tools:    [['bolts', 16, 3, 8], ['tape', 14, 1, 2], ['wire', 12, 2, 4], ['spring', 9, 1, 2], ['crowbar', 5, 1, 1], ['lockpick', 7, 1, 2], ['repair', 5, 1, 1], ['welder', 3, 1, 1], ['hardhat', 4, 1, 1], ['wrench', 4, 1, 1], ['workgloves', 5, 1, 1], ['weldmask', 2, 1, 1], ['respirator', 3, 1, 1], ['motor', 5, 1, 1], ['scrap', 10, 2, 4]],
+  bulk:     [['plate', 16, 1, 1], ['engpart', 9, 1, 1], ['battery', 9, 1, 1], ['pipe', 13, 1, 2], ['repair', 6, 1, 1], ['welder', 4, 1, 1], ['jerry', 5, 1, 1], ['scrap', 14, 4, 8], ['propane', 4, 1, 1]],
   ammo:     [['a9', 24, 15, 40], ['a12', 16, 6, 14], ['a556', 15, 10, 26], ['powder', 13, 1, 4], ['pipebomb', 3, 1, 1]],
   guns:     [['shotgun', 15, 1, 1], ['rifle', 14, 1, 1], ['pistol', 13, 1, 1], ['revolver', 10, 1, 1], ['smg', 9, 1, 1], ['carbine', 3.5, 1, 1], ['dot', 3, 1, 1], ['grip', 3, 1, 1], ['xmag', 2.5, 1, 1], ['sup', 1, 1, 1], ['a12', 8, 6, 12], ['a556', 8, 10, 20]],
   hunting:  [['optic', 9, 1, 1], ['machete', 7, 1, 1], ['police', 3.5, 1, 1], ['chestrig', 5, 1, 1], ['combathelm', 3, 1, 1], ['fatigues', 4, 1, 1], ['boonie', 4, 1, 1], ['combatshirt2', 3, 1, 1], ['tacgloves', 3, 1, 1], ['assaultpack', 3, 1, 1], ['plates', 1.2, 1, 1], ['alice', 1.5, 1, 1], ['nvg', .5, 1, 1], ['powder', 12, 1, 3], ['a9', 10, 10, 25], ['lockpick', 6, 1, 1]],
@@ -313,6 +314,7 @@ export const BOXES = {
 export const RECIPES = [
   {out: 'a9', n: 30, need: {powder: 1, scrap: 1}, s: ['bench', 1]},
   {out: 'bandage', n: 2, need: {cloth: 2}, s: ['bench', 1]},
+  {out: 'welder', n: 1, need: {propane: 1, pipe: 2, hose: 1, wire: 3}, s: ['bench', 2]},
   {out: 'repair', n: 1, need: {scrap: 4, bolts: 6, tape: 1}, s: ['bench', 1]},
   {out: 'crowbar', n: 1, need: {pipe: 1, scrap: 2}, s: ['bench', 1]},
   {out: 'bat', n: 1, need: {pipe: 1, bolts: 6, tape: 1}, s: ['bench', 1]},

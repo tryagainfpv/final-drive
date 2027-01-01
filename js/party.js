@@ -24,7 +24,7 @@ export class Party {
   // what you want changed. The host does it, guests ask
   ask(m) { if (this.host) this.hear(0, m); else if (this.net) this.net.up(m); }
   // everything about you the others need to see you, and your RV in case your team takes it
-  bag() { const P = this.G.P; return {kit: kitOf(P.person), rv: flat({fit: P.rv.fit, hull: P.rv.hull, fuel: P.rv.fuel, store: P.rv.store})}; }
+  bag() { const P = this.G.P; return {kit: kitOf(P.person), rv: flat({fit: P.rv.fit, hull: P.rv.hull, fuel: P.rv.fuel, store: P.rv.store, parts: P.rv.parts || {}})}; }
   ready(on) { this.ask({k: 'ready', on: on ? 1 : 0, bag: on ? this.bag() : null}); }
   // anything about your gear changed after you said ready
   stale() { const m = this.mine; if (m && m.ready && !this.link) this.ready(0); }

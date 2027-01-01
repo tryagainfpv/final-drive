@@ -25,7 +25,8 @@ If you die, you lose what you are wearing, what you are carrying and what is sto
 | R | Reload |
 | Shift | Sprint |
 | C / Z | Crouch / prone |
-| Space | Stand up, or handbrake in the RV |
+| Space | Jump or climb, stand up from a crouch, handbrake in the RV |
+| Hold F | Weld your RV, standing beside it with a portable welder |
 | Left Alt | Tactical roll |
 | X | Switch camera shoulder |
 | H | Quick heal |

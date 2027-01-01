@@ -3,6 +3,7 @@ import {THREE, Kit, paint, glow, circ, rrect} from './gfx.js';
 import {MODS, ITEMS} from './data.js';
 import {rvStats} from './inv.js';
 import {Drive, touch} from './drive.js';
+import {partsOf, statsOf, chip, split} from './parts.js';
 
 const PI = Math.PI, H = PI / 2, BODY = '#f1e6cd', TRIM = '#8d8a86', CH = '#c3cacf', DK = '#33363f', BK = '#22242a', RUB = '#26262c', GL = '#4d8596', S1 = '#a8502f', S2 = '#d57f35', S3 = '#e5b04a', PLATE = '#69706a', RUST = '#8a5a44', AMB = '#e8893a';
 export const SECL = 2.7, REAR = -3.55, ROOF = 3.12;
@@ -35,7 +36,7 @@ function wheel(kind) {
 }
 
 export function buildRV(fit) {
-  const g = new THREE.Group(), k = new Kit(), L = new Kit(), o = {g, wheels: [], turrets: [], saws: [], blades: [], fit: {...fit}}, secs = ['sec1', 'sec2'].map(s => fit[s]).filter(Boolean), rear = REAR - secs.length * SECL, m = s => fit[s], A = m('armor'), big = m('tires') === 'monster', ar = big ? .7 : m('tires') ? .61 : .53, ay = m('tires') ? .56 : .48;
+  const g = new THREE.Group(), k = new Kit(), L = new Kit(), KA = [0, 1, 2, 3].map(() => new Kit()), KR = new Kit(), KS = new Kit(), o = {g, wheels: [], turrets: [], saws: [], blades: [], fit: {...fit}}, secs = ['sec1', 'sec2'].map(s => fit[s]).filter(Boolean), rear = REAR - secs.length * SECL, m = s => fit[s], A = m('armor'), big = m('tires') === 'monster', ar = big ? .7 : m('tires') ? .61 : .53, ay = m('tires') ? .56 : .48;
   // ---------- running gear ----------
   k.as('plain'); both(s => k.bev(s * .38, .5, (3.7 + rear) / 2 + .1, .1, .16, 3.7 - rear - .4, BK, .02)); for (let z = 3.2; z > rear + .4; z -= 1.3) k.bev(0, .5, z, .8, .1, .09, BK, .02); k.bev(0, .58, (1.9 + rear) / 2, .96, .06, 1.9 - rear - .1, '#2b2d33', .01); k.as('metal').tube([[-.35, .42, 2.4], [-.4, .36, .8], [-.55, .34, -2.7], [-.95, .34, -3.2], [-1.05, .34, -3.62]], .04, '#7b7f84', 8); k.rod(-.42, .36, .2, .1, .7, '#8a8e92', H); k.as('plain').rod(0, m('tires') ? .56 : .45, 2.75, .05, 1.9, BK, 0, 0, H); k.orb(0, .5, -2, .17, .17, .17, BK, 12); k.rod(0, .5, -2, .06, 1.9, BK, 0, 0, H); secs.forEach((_, i) => { const zj = REAR - SECL * i + .02; k.orb(0, .5, REAR - SECL * i - AX, .17, .17, .17, BK, 12); k.rod(0, .5, REAR - SECL * i - AX, .06, 1.9, BK, 0, 0, H); k.as('metal'); both(s => { k.bev(s * .455, .5, zj, .05, .24, .7, '#5a5d63', .01); rivets(k, s, .485, zj - .28, zj + .28, .56, 4, .022); rivets(k, s, .485, zj - .28, zj + .28, .44, 4, .022); }); k.bev(0, .46, zj, .22, .14, .5, '#6d7076', .02).rod(0, .46, zj, .06, .3, CH); k.as('plain'); }); both(s => { for (const z of [-2, ...secs.map((_, i) => REAR - SECL * i - AX)]) for (const q of [-.09, 0, .09]) k.as('metal').tube([[s * (.52 + q * .4), .62, z - .62], [s * (.52 + q * .4), .44 + Math.abs(q) * .1, z], [s * (.52 + q * .4), .62, z + .62]], .022, '#4a4d53', 5); }); k.as('plain');
   // ---------- cab: a 1980s cutaway van ----------
@@ -81,13 +82,13 @@ export function buildRV(fit) {
   k.as('metal'); for (const x of [-.56, -.92]) for (const y of [.78, 2.98]) k.bev(x, y, rz - .045, .05, .07, .09, '#5a5d63', .008); for (const x of [-.56, -.92]) k.tube([[x, .72, rz - .09], [x, 3.0, rz - .09], [x, 3.27, rz - .04], [x, 3.27, rz + .22], [x, 3.08, rz + .3]], .019, CH, 7, .15); for (let i = 0; i < 8; i++) k.rod(-.74, .9 + i * .29, rz - .09, .015, .36, CH, 0, 0, H);
   // ---------- rear sections ----------
   secs.forEach((id, i) => section(k, L, id, REAR - SECL * i - SECL / 2 - .03, A, ar, ay));
-  if (A) armor(k, A, secs, rear, ar, ay);
-  ram(g, k, o, m('ram')); sides(k, L, m('sides'), rear, m('tires'), secs); under(k, L, fit, A, secs, rear);
+  if (A) armor(KA, A, secs, rear, ar, ay);
+  { const n0 = g.children.length; ram(g, KR, o, m('ram')); o.ramBits = g.children.slice(n0); } sides(KS, L, m('sides'), rear, m('tires'), secs); under(k, L, fit, A, secs, rear);
   ['roof1', 'roof2'].forEach((s, i) => { const id = m(s); if (id) turret(g, k, L, o, id, s, i ? -2.1 : .9, i ? .08 : 0); });
   // ---------- wheels ----------
   const w = wheel(m('tires')), geo = w.k.geo(), R = w.R; const zs = [[2.75, 1], [-2, 0], ...secs.map((_, i) => [REAR - SECL * i - AX, 0])]; for (const [z, st] of zs) for (const x of [-1, 1]) { const q = new THREE.Mesh(geo, paint), h = new THREE.Group(); if (!st && !big) { const q2 = new THREE.Mesh(geo, paint); q2.castShadow = true; q2.position.x = -x * (w.W + .035); q.add(q2); } q.castShadow = q.receiveShadow = true; h.position.set(x * (st ? .93 : 1.05), R, z); h.add(q); g.add(h); o.wheels.push({h, w: q, st, R}); if (m('sides') === 'scythes') { const b = hubSpike(); b.rotation.y = x > 0 ? 0 : PI; b.position.x = x * w.W * .4; q.add(b); } }
-  for (const K of [k, L]) { const st = K.c.length / (K.p.length / 3); for (let i = 0; i < K.p.length; i += 3) { K.p[i] = -K.p[i]; K.n[i] = -K.n[i]; } for (let t = 0; t < K.p.length / 9; t++) for (const [A2, q] of [[K.p, 3], [K.n, 3], [K.c, st]]) for (let j = 0; j < q; j++) { const a = (t * 3 + 1) * q + j, b = a + q, v = A2[a]; A2[a] = A2[b]; A2[b] = v; } } // drawn left-handed, then mirrored: door and awning belong on the kerb side
-  g.add(k.mesh()); const lm = L.mesh(glow, false); g.add(lm); o.lift = 0; o.rear = rear; o.front = m('ram') ? 4.6 : 4.12; return o;
+  for (const K of [k, L, KR, KS, ...KA]) { if (!K.p.length) continue; const st = K.c.length / (K.p.length / 3); for (let i = 0; i < K.p.length; i += 3) { K.p[i] = -K.p[i]; K.n[i] = -K.n[i]; } for (let t = 0; t < K.p.length / 9; t++) for (const [A2, q] of [[K.p, 3], [K.n, 3], [K.c, st]]) for (let j = 0; j < q; j++) { const a = (t * 3 + 1) * q + j, b = a + q, v = A2[a]; A2[a] = A2[b]; A2[b] = v; } } // drawn left-handed, then mirrored: door and awning belong on the kerb side
+  g.add(k.mesh()); const piece = K => { if (!K.p.length) return null; const m = K.mesh(); g.add(m); return m; }; o.plates = KA.map(piece).filter(Boolean); o.ram = piece(KR); o.sides = piece(KS); const lm = L.mesh(glow, false); g.add(lm); o.lift = 0; o.rear = rear; o.front = m('ram') ? 4.6 : 4.12; return o;
 }
 // copy one kit into another through a matrix
 function mergeKit(a, b, M) { const n = new THREE.Matrix3().getNormalMatrix(M), v = new THREE.Vector3(); for (let i = 0; i < b.p.length; i += 3) { v.set(b.p[i], b.p[i + 1], b.p[i + 2]).applyMatrix4(M); a.p.push(v.x, v.y, v.z); v.set(b.n[i], b.n[i + 1], b.n[i + 2]).applyMatrix3(n).normalize(); a.n.push(v.x, v.y, v.z); } for (const c of b.c) a.c.push(c); }
@@ -115,9 +116,10 @@ function section(k, L, id, z, A, ar, ay) {
 }
 
 // ---------- armor ----------
-function armor(k, id, secs, rear, ar, ay) {
+function armor(K, id, secs, rear, ar, ay) { // four layers of plates, so they can come off bit by bit
+  let k = K[0];
   const X = {sheet: 1.29, steel: 1.31, comp: 1.33}[id], t = {sheet: .035, steel: .07, comp: .12}[id], col = {sheet: ['#a8815f', '#8f9aa0', '#b0694a', '#c9b98a'], steel: ['#79837f', '#6f7975', '#838d88'], comp: ['#5d665a', '#545d52', '#676f62']}[id]; let n = 0; const C = () => col[n++ % col.length];
-  const P = (s, z, y, w, h, tilt = 0) => { const c = C(); if (id === 'sheet') { k.as('worn').bev(s * X, y, z, t, h, w - .01, c, .008, tilt); if (n % 3 === 0) for (let i = 0; i < Math.floor(w / .1); i++) k.bev(s * (X + .02), y, z - w / 2 + .06 + i * .1, .03, h * .94, .04, c, .01, tilt); } else if (id === 'steel') k.as('worn').bev(s * X, y, z, t, h, w - .025, c, .016); else { k.as('worn').bev(s * X, y, z, t, h, w - .03, c, .035); k.bev(s * (X + t * .5), y, z, .03, h * .62, (w - .03) * .72, c, .014); } const e = X + t / 2 + (id === 'sheet' ? .002 : 0), m = Math.max(2, Math.round(w / .28)); both(a => rivets(k, s, e, z - w / 2 + .07, z + w / 2 - .07, y + a * (h / 2 - .06), m, id === 'comp' ? .024 : .017)); };
+  const P = (s, z, y, w, h, tilt = 0) => { const c = C(), k = K[n % 4]; if (id === 'sheet') { k.as('worn').bev(s * X, y, z, t, h, w - .01, c, .008, tilt); if (n % 3 === 0) for (let i = 0; i < Math.floor(w / .1); i++) k.bev(s * (X + .02), y, z - w / 2 + .06 + i * .1, .03, h * .94, .04, c, .01, tilt); } else if (id === 'steel') k.as('worn').bev(s * X, y, z, t, h, w - .025, c, .016); else { k.as('worn').bev(s * X, y, z, t, h, w - .03, c, .035); k.bev(s * (X + t * .5), y, z, .03, h * .62, (w - .03) * .72, c, .014); } const e = X + t / 2 + (id === 'sheet' ? .002 : 0), m = Math.max(2, Math.round(w / .28)); both(a => rivets(k, s, e, z - w / 2 + .07, z + w / 2 - .07, y + a * (h / 2 - .06), m, id === 'comp' ? .024 : .017)); };
   // plates along the walls. The door on the left keeps its own
   const runs = s => [[1.82, s > 0 ? .1 : .3], ...(s > 0 ? [[-.78, -1.36]] : [[.3, -1.36]]), [-2.66, -3.5], ...secs.map((_, i) => [REAR - SECL * i - .26, REAR - SECL * i - 1.0]), ...secs.map((_, i) => [REAR - SECL * i - 2.36, REAR - SECL * i - SECL + .18])];
   both(s => { for (const [a, b] of runs(s)) { const w = a - b, c = Math.max(1, Math.round(w / 1.05)); for (let i = 0; i < c; i++) { const z = a - (i + .5) * w / c; P(s, z, 1.02, w / c, .74, id === 'sheet' ? (i % 2 ? .02 : -.025) : 0); if (id !== 'sheet') P(s, z, 2.7, w / c, .42); else if ((i + (s > 0 ? 1 : 0)) % 2 && !(a < REAR && secs[Math.floor((REAR - a) / SECL)] === 'workshop')) P(s, z, 2.66, w / c * .8, .34, .03); if (id === 'comp') P(s, z, 1.475, w / c, .15); } } if (id === 'comp') for (const z of s > 0 ? [.32, 1.72, -1.2, -2.72, -3.35] : [.18, 1.66, -1.36, -2.78, -3.35]) P(s, z, 2.02, .22, .9); if (s > 0) { P(1, -.35, 1.18, .66, .62); if (id !== 'sheet') louver(k, 1, -.35, 2.12, .32, .5, col[0], X, 4); }
@@ -128,11 +130,11 @@ function armor(k, id, secs, rear, ar, ay) {
     { const r = ar + .17, o = [[2.86, 1.41], [1.95, 1.41], [1.95, .78]]; for (let i = 0; i <= 8; i++) { const a = Math.asin(Math.min(.95, (.78 - ay) / r)) * (1 - i / 8) + (PI / 2 + Math.asin(.1 / r)) * i / 8, z = 2.75 - Math.cos(a) * r; if (z > 1.97) o.push([z, Math.min(1.39, ay + Math.sin(a) * r)]); } k.as('worn').side(o, .04, col[2], s * 1.055, 0, 0, .008); rivets(k, s, 1.078, 2.05, 2.8, 1.365, 5); k.as('worn'); } k.side([[3.84, .74], [3.84, 1.14], [3.5, 1.2], [3.4, 1.02], [3.45, .74]], .04, col[0], s * 1.05, 0, 0, .012);  if (id !== 'sheet') { k.push(0, 0, 0).as('worn'); const d0 = k.n0; for (let i = 0; i < 6; i++) k.bev(s * 1.05, 1.5 + i * .078, 2.36 - i * .02, .014, .09, .72 - i * .085, col[1], .004, 0, 0, s * .6); k.warp(d0, (x, y, z) => [x * (1 - Math.max(0, y - 1.42) * .15), y, z]).pop(); } });
   if (id === 'sheet') { k.as('worn').push(0, 1.3, 3.72, -.247, 0, 0).bev(-.2, .03, -.34, .9, .02, .5, '#a8815f', .006, 0, .1).bev(.4, .042, -.42, .6, .02, .42, '#8f9aa0', .006, 0, -.14).pop(); k.as('gloss').push(-1.33, 1.55, .6, 0, -H, 0).slab(circ(.33, 8, 0, 0, .3927), .015, '#c2362e', 0, 0, 0, .004).slab(circ(.29, 8, 0, 0, .3927), .017, '#c2362e', 0, 0, .001, .001).bev(0, 0, .01, .42, .1, .004, '#f6f3ea', .001).pop(); k.as('gloss').push(1.33, 1.6, -3.05, 0, H, .1).slab([[0, .3], [.3, 0], [0, -.3], [-.3, 0]], .015, '#f0b92a', 0, 0, 0, .004).slab([[0, .24], [.24, 0], [0, -.24], [-.24, 0]], .017, '#26262c', 0, 0, .001, .001, 0, 0, 0, [[[0, .215], [.215, 0], [0, -.215], [-.215, 0]]]).pop(); return; }
   // screen slats, hood plates, brow
-  const wa = -Math.atan2(.64, .68); k.push(0, 1.82, 2.7, wa, 0, 0).as('worn'); both(s => { k.slab([[-.41, -.36], [.41, -.36], [.37, .37], [-.41, .37]].map(p => [p[0] * s, p[1]]), .05, col[0], s * .43, 0, .05, .012, 0, 0, 0, [[[-.36, -.31], [.35, -.31], [.32, .32], [-.36, .32]].map(p => [p[0] * s, p[1]])]); for (let i = 0; i < 6; i++) if (i !== 3) k.bev(s * .43, -.26 + i * .105, .055, .72 - i * .01, .105, .013, col[1], .004, .6); }); k.pop(); k.as('worn'); for (let i = 0; i < 7; i++) k.bev(-.48 + i * .16, .97, 4.02, .05, .4, .03, col[1], .008); for (const y of [.79, 1.15]) k.bev(0, y, 4.015, 1.16, .05, .03, col[0], .008);
+  k = K[1];  const wa = -Math.atan2(.64, .68); k.push(0, 1.82, 2.7, wa, 0, 0).as('worn'); both(s => { k.slab([[-.41, -.36], [.41, -.36], [.37, .37], [-.41, .37]].map(p => [p[0] * s, p[1]]), .05, col[0], s * .43, 0, .05, .012, 0, 0, 0, [[[-.36, -.31], [.35, -.31], [.32, .32], [-.36, .32]].map(p => [p[0] * s, p[1]])]); for (let i = 0; i < 6; i++) if (i !== 3) k.bev(s * .43, -.26 + i * .105, .055, .72 - i * .01, .105, .013, col[1], .004, .6); }); k.pop(); k.as('worn'); for (let i = 0; i < 7; i++) k.bev(-.48 + i * .16, .97, 4.02, .05, .4, .03, col[1], .008); for (const y of [.79, 1.15]) k.bev(0, y, 4.015, 1.16, .05, .03, col[0], .008);
   k.push(0, 1.3, 3.72, -.247, 0, 0).as('worn'); both(s => { k.bev(s * .47, .035, -.36, .88, .035, .7, col[s > 0 ? 0 : 2], .014); both(a => both(b => k.as('metal').lathe([[.022, 0], [.018, .012], [0, .018]], '#b5bbb4', s * .47 + a * .38, .052, -.36 + b * .29, 0, 0, 0, 8).as('worn'))); }); k.pop();
   const ba = Math.atan2(.6, .16) - H; k.push(0, 2.56, 3.31, ba, 0, 0).as('worn'); both(s => { k.slab(rrect(1.12, .56, .03, 1), .05, col[s > 0 ? 1 : 0], s * .57, 0, .03, .012, 0, 0, 0, [rrect(.86, .3, .02, 1)]); for (let i = 0; i < 4; i++) k.bev(s * .57, -.115 + i * .078, .036, .86, .078, .013, col[2], .003, .6); both(a => both(b => k.as('metal').lathe([[.02, 0], [.016, .01], [0, .015]], '#b5bbb4', s * .57 + a * .5, b * .22, .056, H, 0, 0, 8).as('worn'))); }); k.pop(); k.push(0, 2.2, 3.2, -.75, 0, 0); for (let i = 0; i < 4; i++) k.as('worn').bev(-.9 + i * .6, 0, .03, .57, .04, .38, col[i % 3], .012); k.pop();
   // back of the van
-  k.push(0, 0, rear, 0, H, 0); louver(k, 1, .12, 2.24, 1.04, .56, col[1], .05, 6); k.pop(); if (secs.length) { k.as('worn').bev(.12, 1.42, rear - .04, .96, .72, .05, col[0], .014); both(a => both(b => k.as('metal').lathe([[.022, 0], [.018, .012], [0, .018]], '#b5bbb4', .12 + a * .42, 1.42 + b * .3, rear - .066, -H, 0, 0, 8))); k.as('worn'); }
+  k = K[2];  k.push(0, 0, rear, 0, H, 0); louver(k, 1, .12, 2.24, 1.04, .56, col[1], .05, 6); k.pop(); if (secs.length) { k.as('worn').bev(.12, 1.42, rear - .04, .96, .72, .05, col[0], .014); both(a => both(b => k.as('metal').lathe([[.022, 0], [.018, .012], [0, .018]], '#b5bbb4', .12 + a * .42, 1.42 + b * .3, rear - .066, -H, 0, 0, 8))); k.as('worn'); }
   if (id === 'comp') { k.as('worn'); both(s => { for (const [a, b] of [[1.8, REAR + .08], ...secs.map((_, i) => [REAR - SECL * i - .26, REAR - SECL * i - SECL + .16])]) k.bev(s * 1.24, 3.1, (a + b) / 2, .22, .12, a - b, col[1], .04); secs.forEach((_, i) => k.as('metal').bev(s * 1.24, 3.175, REAR - SECL * i - .08, .15, .025, .62, '#5a5d63', .006).as('worn')); k.as('gloss'); for (let i = 0; i < 9; i++) k.slab([[-.07, -.045], [0, -.045], [.07, .045], [0, .045]], .01, i % 2 ? '#e5b04a' : '#e5b04a', s * (X + .09), .7, 1.6 - i * .16, .001, 0, H * s, 0); k.as('worn'); }); }
 }
 
@@ -177,14 +179,19 @@ function turret(g, k, L, o, id, slot, z0, up) {
   t.add(b.mesh()); if (q.p.length) p.add(q.mesh()); t.add(p); g.add(t); o.turrets.push({t, p, id, slot, cd: 0, yaw: 0, z: z0});
 }
 
+// what is left of a part, on the model
+let burnt; const char = o => o.traverse(m => { if (m.isMesh && m.material === paint) { if (!burnt) { burnt = paint.clone(); burnt.onBeforeCompile = paint.onBeforeCompile; burnt.customProgramCacheKey = paint.customProgramCacheKey; burnt.color.set('#4b423f'); } m.material = burnt; } }), clean = o => o.traverse(m => { if (m.isMesh && m.material === burnt) m.material = paint; });
+export function showPart(v, p) {
+  const f = p.hp / p.max; if (p.id === 'armor') v.plates.forEach((m, i) => m.visible = !p.off && f > [0, .75, .5, .25][i]); else if (p.id === 'ram') { if (v.ram) v.ram.visible = !p.off; for (const m of v.ramBits) m.visible = !p.off; for (const m of v.saws) m.visible = !p.off; } else if (p.id === 'sides') { if (v.sides) v.sides.visible = !p.off; } else if (p.id.startsWith('roof')) { const t = v.turrets.find(t => t.slot === p.id); if (t) { t.out = p.off; if (p.off) { char(t.t); t.p.rotation.x = .55; t.t.rotation.z = .1; } else { clean(t.t); t.t.rotation.z = 0; } } } else if (p.id[0] === 'w') { const w = v.wheels[+p.id.slice(1)]; if (w) w.h.rotation.z = p.off ? (w.h.position.x > 0 ? -.07 : .07) : 0; }
+}
 const nq = new THREE.Vector3(), pq = new THREE.Vector3(), oq = new THREE.Vector3(), hitQ = {};
 // where people get in and out, from the middle of the RV: the driver's door on the left, the passenger's opposite, and the side door behind it
 export const DOORS = [{n: 'driver', x: 1.72, z: 2.3}, {n: 'passenger', x: -1.72, z: 2.3}, {n: 'side', x: -1.86, z: -.35}];
 export class RV {
-  constructor(scene, W, fit, hull, fuel) {
-    this.W = W; const s = this.st = rvStats(fit); this.v = buildRV(fit); scene.add(this.v.g); this.hull = Math.min(hull, s.hull); this.fuel = Math.min(fuel, s.tank); const n = this.v.wheels.length / 2 - 2; this.len = this.v.front - this.v.rear; this.mid = (this.v.front + this.v.rear) / 2;
+  constructor(scene, W, fit, hull, fuel, was) {
+    this.W = W; this.fit = fit; this.parts = partsOf(fit, was); const s = this.st = statsOf(fit, this.parts); this.v = buildRV(fit); scene.add(this.v.g); this.hull = Math.min(hull, s.hull); this.fuel = Math.min(fuel, s.tank); const n = this.v.wheels.length / 2 - 2; this.len = this.v.front - this.v.rear; this.mid = (this.v.front + this.v.rear) / 2;
     this.x = this.z = this.y = this.yaw = this.steer = this.w = this.f = this.thr = 0; this.rpm = 700; this.boost = 1; this.dead = this.hull <= 0;
-    this.d = new Drive({W, m: 5400 + n * 1500 + Math.max(0, s.hull - 300) * 2.2, front: this.v.front, rear: this.v.rear, w: 1.3, acc: s.acc, top: s.top, off: Math.max(0, Math.min(1, (s.offroad - .55) / .45)), wheels: this.v.wheels.map(w => ({x: w.h.position.x, z: w.h.position.z, R: w.R, st: w.st}))});
+    this.d = new Drive({W, m: 5400 + n * 1500 + Math.max(0, s.hull - 300) * 2.2, front: this.v.front, rear: this.v.rear, w: 1.3, acc: s.acc, top: s.top, off: Math.max(0, Math.min(1, (s.offroad - .55) / .45)), wheels: this.v.wheels.map(w => ({x: w.h.position.x, z: w.h.position.z, R: w.R, st: w.st}))}); this.redo();
   }
   get vx() { return this.d.v.x; } set vx(v) { this.d.v.x = v; this.d.still = 0; } get vz() { return this.d.v.z; } set vz(v) { this.d.v.z = v; this.d.still = 0; }
   place(x, z, yaw) { this.d.place(x, z, yaw); this.read(); this.pose(); }
@@ -192,8 +199,22 @@ export class RV {
   local(x, z) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw), dx = x - this.x, dz = z - this.z; return [dx * c - dz * s, dx * s + dz * c]; }
   // how far outside the body a point is
   gap(x, z) { const [a, b] = this.local(x, z), dx = Math.max(Math.abs(a) - 1.3, 0), dz = Math.max(b - this.v.front, this.v.rear - b, 0); return Math.hypot(dx, dz); }
-  // how far along a ray the body is, or max
-  ray(o, d, max) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw), [a, b] = this.local(o.x, o.z), P = [a, o.y - this.y, b], D = [d.x * c - d.z * s, d.y, d.x * s + d.z * c], lo = [-1.27, .45, this.v.rear], hi = [1.27, 3.1, this.v.front]; let t0 = 0, t1 = max; for (let i = 0; i < 3; i++) { if (Math.abs(D[i]) < 1e-6) { if (P[i] < lo[i] || P[i] > hi[i]) return max; continue; } let u = (lo[i] - P[i]) / D[i], v = (hi[i] - P[i]) / D[i]; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) return max; } return t0; }
+  // how far along a ray the RV is, or max. What it hit is in rv.at_: a part, or null for the bare body
+  ray(o, d, max) {
+    const c = Math.cos(this.yaw), s = Math.sin(this.yaw), [a, b] = this.local(o.x, o.z), P = [a, o.y - this.y, b], D = [d.x * c - d.z * s, d.y, d.x * s + d.z * c]; this.at_ = null; if (Math.hypot(a, b) > max + 16) return max; let best = max;
+    for (const q of this.boxes_ || (this.boxes_ = this.shape())) { let t0 = 0, t1 = best, no = 0; for (let i = 0; i < 3 && !no; i++) { if (Math.abs(D[i]) < 1e-6) { if (P[i] < q.lo[i] || P[i] > q.hi[i]) no = 1; continue; } let u = (q.lo[i] - P[i]) / D[i], v = (q.hi[i] - P[i]) / D[i]; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) no = 1; } if (no || t0 >= best) continue; best = t0; this.at_ = q.id; } return best;
+  }
+  shape() {
+    const v = this.v, P = this.parts, L = [{id: 'armor', lo: [-1.27, .45, v.rear], hi: [1.27, 3.1, 4.12]}, {id: 'engine', lo: [-1.29, .7, 3.05], hi: [1.29, 1.5, 4.16]}]; v.wheels.forEach((w, i) => { const g = Math.sign(w.h.position.x), R = w.R; L.push({id: 'w' + i, lo: [Math.min(g * .7, g * 1.31), .02, w.h.position.z - R], hi: [Math.max(g * .7, g * 1.31), R * 1.9, w.h.position.z + R]}); });
+    if (P.ram) L.push({id: 'ram', lo: [-1.15, .2, 4.1], hi: [1.15, 1.4, 4.75]}); for (const t of v.turrets) L.push({id: t.slot, lo: [-.55, 3.12, t.z - .6], hi: [.55, t.id === 'arc' ? 4.7 : 4.0, t.z + .7]}); return L;
+  }
+  // take a hit where it landed. Returns what reaches the hull
+  strike(id, n) { const q = split(this.st, this.parts, id, n); if (q.id) this.chip(q.id, -q.part); return q.hull; }
+  chip(id, n) { const p = this.parts[id]; if (!p) return; const r = chip(p, n); this.pd = 1; if (r) this.redo(); else this.show(id); if (r && this.onpart) this.onpart(p, r); }
+  // numbers from somebody else's game: how whole each part is, in order
+  setParts(l) { let i = 0, any = 0; for (const id in this.parts) { const p = this.parts[id], v = l[i++]; if (!isFinite(v) || v === p.hp) continue; const r = chip(p, v - p.hp); if (r) any = 1; this.show(id); if (r && this.onpart) this.onpart(p, r); } if (any) this.redo(); }
+  redo() { this.st = statsOf(this.fit, this.parts); this.d.ws.forEach((w, i) => { const f = this.parts['w' + i] && this.parts['w' + i].off; if (!!w.flat !== !!f) { w.flat = f; w.R = this.v.wheels[i].R * (f ? .78 : 1); this.d.still = 0; } }); for (const id in this.parts) this.show(id); }
+  show(id) { showPart(this.v, this.parts[id]); }
   // the nearest door somebody could reach from here
   door(x, z, r = 1.5) { let b = r, n = -1; DOORS.forEach((q, i) => { const [a, c] = this.at(q.x, q.z), d = Math.hypot(a - x, c - z); if (d < b) { b = d; n = i; } }); return n; }
   // the body as a row of round posts, for other RVs to bump into
@@ -218,7 +239,7 @@ export class RV {
   read() { const d = this.d; oq.set(0, -d.hcg, -d.zc).applyQuaternion(d.q).add(d.p); this.x = oq.x; this.y = oq.y; this.z = oq.z; this.yaw = d.yaw; nq.set(0, 0, 1).applyQuaternion(d.q); this.f = nq.dot(d.v); this.w = d.w.y; this.steer = d.steer; let off = 0; for (const w of d.ws) off += w.off; this.off = off > d.ws.length / 2; }
   pose() {
     const g = this.v.g, d = this.d; g.position.set(this.x, this.y, this.z); g.quaternion.copy(d.q);
-    this.v.wheels.forEach((w, i) => { const q = d.ws[i]; w.w.rotation.x = q.rot % 6.28318; w.h.rotation.y = q.st1; w.h.position.y = w.R + Math.max(-.16, Math.min(.15, q.u)); }); for (const s of this.v.saws) s.rotation.x += .37;
+    this.v.wheels.forEach((w, i) => { const q = d.ws[i]; w.w.rotation.x = q.rot % 6.28318; w.h.rotation.y = q.st1; w.h.position.y = q.R + Math.max(-.16, Math.min(.15, q.u)); }); for (const s of this.v.saws) s.rotation.x += .37;
   }
   // turn a roof gun toward a point. Done in the RV's own frame, so it still aims true on a slope
   aim(t, x, y, z, dt) { pq.set(x - this.x, y - this.y, z - this.z).applyQuaternion(oq4.copy(this.d.q).invert()); const lx = pq.x, lz = pq.z - t.z, yaw = Math.atan2(lx, lz), want = Math.atan2(pq.y - 3.6, Math.hypot(lx, lz)); let q = yaw - t.t.rotation.y; q = Math.atan2(Math.sin(q), Math.cos(q)); t.t.rotation.y += q * Math.min(1, dt * 12); t.p.rotation.x += (-Math.max(-.7, Math.min(.8, want)) - t.p.rotation.x) * Math.min(1, dt * 12); return Math.abs(q) < .25; }
