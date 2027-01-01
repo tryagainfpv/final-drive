@@ -18,6 +18,7 @@ import {dress, SKIN} from './dress.js';
 import {Life} from './life.js';
 import {strew, bodies, grab} from './loose.js';
 import {HOT} from './rig.js';
+import {Pins} from './pins.js';
 import {gunOf, each, iAm} from './inv.js';
 import {SPECIAL} from './data.js';
 import {track, goal, open, PARTS, LOCAL, TK, TRADERS} from './econ.js';
@@ -52,7 +53,7 @@ export class Raid {
     this.yaw = this.rv.yaw; this.pit = -.12; this.t = rnd(0, .1); this.time = 0; this.kills = 0; this.shake = 0; this.hurt = 0; this.exit = 0; this.flow = 0; this.drops = []; this.thrown = []; this.over = null; this.lure = null; this.siren = 0; this.camD = 9; this.start = this.haul(); this.cp = V(); this.cd = V(); this.light = false; this.hist = {looted: 0, dist: 0}; this.shots = 0; this.scan = 0; this.down = null; this.downs = 0; W.parts = hideParts(W, seed); hideLocals(W, seed); this.lying = strew(W, seed);
     if (mp) { for (const t of mp.teams) this.rvs.find(q => q.i === t.i).auth = t.ai ? 0 : t.ids[0]; this.mineRV = mp.teams[this.rvs.indexOf(this.rv)].owner === mp.me; this.N = new Link(this, mp); this.pass = this.N.seatOf(mp.me, this.rv) > 0; if (mp.host) this.crews = new Crews(this, mp); mp.party.attach(this.N); this.start = this.haul(); } else this.mineRV = true;
     const sp = this.spot = new THREE.SpotLight('#fff0c8', 0, 60, .5, .35, .9); this.scene.add(sp, sp.target); this.populate(); this.life = new Life(this.scene, W); this.tint = new THREE.Color();
-    this.barks = new Barks(this); A.primeSiren(); this.guide = new Guide(this); this.marks = [...W.pois.map(q => ({n: q.n, x: q.x, z: q.z, c: '#ffc93c', k: 'poi'})), ...this.outs.map(e => ({n: e.n, x: e.x, z: e.z, c: '#7fe0a8', k: 'exit'}))]; this.hear();
+    this.barks = new Barks(this); A.primeSiren(); this.guide = new Guide(this); this.pins = new Pins(this); this.marks = [...W.pois.map(q => ({n: q.n, x: q.x, z: q.z, c: '#ffc93c', k: 'poi'})), ...this.outs.map(e => ({n: e.n, x: e.x, z: e.z, c: '#7fe0a8', k: 'exit'}))]; this.hear();
   }
   haul() { return [...Object.values(this.P.person.slots).filter(Boolean), ...this.P.person.pock.items, ...(this.N ? [] : this.P.rv.store.items)].reduce((a, i) => a + value(i), 0); }
   populate() { this.W.flow(this.rv.x, this.rv.z); this.camps(); }
@@ -454,6 +455,6 @@ export class Raid {
   }
   // the laser's dot, where the shot would go
   beam(dr) { const g = this.gun, on = g && g.laser && !dr && !this.down && !this.over && !this.run && !(this.scA > .5) && !this.p.roll && !(this.p.reload > 0) && this.man.vis; if (!on) { if (this.dotM) this.dotM.visible = false; return; } if (!this.dotM) { this.dotM = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial({color: new THREE.Color(6, .5, .35), fog: false})); this.dotM.frustumCulled = false; this.scene.add(this.dotM); } const T = this.aimAt(140, this.camD + .3), c = this.gfx.cam.position, d = Math.hypot(T.x - c.x, T.y - c.y, T.z - c.z); this.dotM.visible = true; this.dotM.position.set(T.x + (c.x - T.x) / d * .03, T.y + (c.y - T.y) / d * .03, T.z + (c.z - T.z) / d * .03); this.dotM.scale.setScalar(.011 + d * .0011); }
-  free() { this.barks.free(); A.sirens([], 1); if (this.guide) this.guide.hush(); HOT.value = 0; this.gfx.u.heat.value = 0; A.engine({rpm: 700, red: 3800, throttle: 0, level: 0}, .1); A.engines([], .1); A.ambience(); dispose(this.scene); this.W.tex.dispose(); this.gfx.u.hurt.value = 0; this.gfx.u.sat.value = 1; }
+  free() { this.pins.clear(); this.barks.free(); A.sirens([], 1); if (this.guide) this.guide.hush(); HOT.value = 0; this.gfx.u.heat.value = 0; A.engine({rpm: 700, red: 3800, throttle: 0, level: 0}, .1); A.engines([], .1); A.ambience(); dispose(this.scene); this.W.tex.dispose(); this.gfx.u.hurt.value = 0; this.gfx.u.sat.value = 1; }
 }
 const P2E = e => e === 'turbo' ? 'diesel4' : e === 'tuned' ? 'crossv8' : 'truckv8';

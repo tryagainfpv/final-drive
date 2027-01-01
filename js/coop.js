@@ -101,6 +101,8 @@ export class Link {
   sit(rv, door) { this.up({k: 'sit', i: rv.i, d: door}); } rise(rv) { this.up({k: 'rise', i: rv.i}); }
   on_sit(m, id) { const s = this.seats[m.i], rv = this.R.rvs.find(r => r.i === m.i); if (!s || !rv || rv.out || s.includes(id)) return; const T = this.teamOf(id) + 1; if (rv.own !== T) { const b = this.boxes.get('r' + rv.i); if (!b || b.lock || this.aboard(rv).length || rv.crew || !T) return; } const k = (m.d === 0 ? [0] : m.d === 1 ? [1] : [2, 3]).find(q => s[q] == null); if (k === undefined) { this.to(id, {k: 'say', t: m.d === 0 ? 'Somebody is already at the wheel' : 'That seat is taken', b: 1}); return; } s[k] = id; if (k === 0) rv.auth = id; if (rv.own !== T) { if (rv.bot) { rv.bot = 0; rv.crew = 0; if (this.R.crews) this.R.crews.robbed(rv.i); if (k) rv.auth = id; } const q = {k: 'took', i: rv.i, t: T, id}; this.net.all(q); this.on_took(q); this.stock(this.boxes.get('r' + rv.i)); } this.tellSeats(m.i); }
   // an RV has changed hands
+  // a mark of somebody in your crew
+  on_pin(m, id) { const q = this.mates.get(id); if (q && q.team === this.R.team) this.R.pins.add(id, m); }
   on_took(m) { const R = this.R, rv = this.rig(m.i); if (!rv) return; const was = rv.own; rv.own = m.t; if (R.over) return; if (m.t === R.team) R.ui.say(m.id === this.me ? 'It is yours. Drive it out on your side, and it stays yours' : `${(this.mates.get(m.id) || {}).name || 'Your mate'} took the ${TEAMS[m.i].n} crew's RV`); else if (was === R.team) R.ui.say('Your RV is being stolen', 'bad'); }
   on_rise(m, id) { const s = this.seats[m.i]; if (!s || !s.includes(id)) return; s[s.indexOf(id)] = null; this.tellSeats(m.i); }
   teamOf(id) { return id === this.me ? this.R.team - 1 : this.mates.has(id) ? this.mates.get(id).team - 1 : -1; }

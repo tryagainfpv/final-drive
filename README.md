@@ -10,7 +10,7 @@ This is a prototype. Progress is saved in your browser.
 - The map stays the same. Where you start, your four ways out, the crash sites, the loot and the people change every raid
 - Four other crews, played by the computer, when you go alone. What they wear, carry and drive is measured on what you bring, in a lobby too
 - Better things the closer you get to the base. Very rarely something purple turns up anywhere
-- Track a trader's job or one upgrade, and whatever it still needs carries a yellow "!" or a green wrench out there
+- Track a trader's job or one upgrade, and whatever it still needs carries a yellow "!" or a green wrench out there. On the map the area where it can be found is shaded
 - An RV you can lengthen, armor and arm between raids
 - Grid inventory, crafting, trading, and 12 each of backpacks and armor
 - Scavs who guard their ground: 6 to 12 at a big place, 3 to 5 at a small one. Shoot, and somebody runs for the siren on its post at the gate, which brings them all out. Stop him, or switch it off at the box. A couple stay inside and wait for you
@@ -45,7 +45,8 @@ If you die, you lose what you are wearing and what you are carrying. If the RV d
 | Right click with a scoped rifle | Look through the scope. Wheel zooms, Shift holds your breath |
 | G | Throw a pipe bomb or molotov |
 | L | Flashlight |
-| M | Map |
+| Middle click | Ping what you are looking at: a place, a container, a body, an enemy. Your team sees it |
+| M | Map. Click sets a marker your team sees on the compass, right click removes it, drag moves the map, the wheel zooms |
 
 You need a keyboard and mouse. The game goes full screen when you press Start. You can turn that off in the settings.
 
