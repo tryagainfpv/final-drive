@@ -23,6 +23,7 @@ export class Barks {
     const l = this.pick(o, c); if (!l) { if (MUM[c] && this.t > this.mut && d < 17) { this.mut = this.t + 9; this.send(o, 0, 0, c); return 1.5; } if (YELL[c] && this.t > this.yell) { this.yell = this.t + 1.8; this.send(o, 0, 1, c); return 1; } return 0; }
     this.used.set(l[0] + l[1], this.t); const s = length(l[0], l[1]); o.talk = this.t + s + .25; o.tkh = hi; this.send(o, l[0], l[1], c); return s;
   }
+  shout(o) { if (!this.say(o, 'fight', 1)) this.send(o, 0, 1, 'fight'); }
   send(o, f, n, c) { this.R.tell({k: 'bark', i: o.i, f, n, c}); this.play(o, f, n, c); }
   // on everybody's computer
   play(o, f, n, c) {

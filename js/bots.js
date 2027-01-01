@@ -146,6 +146,7 @@ class Crew {
     if (!hurt.length || this.st === 'drive') { if (this.goal && this.goal.aid) { this.goal = null; if (this.st === 'loot') this.turn(); else { const [x, z] = this.rv.at(-2.6, -.4); this.aim(x, z, this.R.W.floor(x, z, this.rv.y + .6)); } } return; }
     // somebody who cannot see his man any more lets him go to help a friend
     for (const o of alive) if (o.st === 'fight' && !o.los && o.lost > 2.5) { o.st = 'idle'; o.sus = 0; o.gox = null; }
+    if (!alive.some(o => o.st !== 'fight' && Math.hypot(o.x - hurt[0].x, o.z - hurt[0].z) < 40)) { const o = alive.filter(o => o.st === 'fight' && !o.los && o.bn && o.bn.st === 'hide' && !(o.bn.sup > 0)).sort((a, b) => Math.hypot(a.x - hurt[0].x, a.z - hurt[0].z) - Math.hypot(b.x - hurt[0].x, b.z - hurt[0].z))[0]; if (o && alive.length > 1) { o.st = 'idle'; o.sus = 0; for (const q of alive) if (q !== o && q.bn) q.bn.cover = H.brain.t + 4; } } // one goes, the others cover him
     const d = hurt.sort((a, b) => a.down - b.down)[0], g = this.goal; if (g && g.aid === d) { if (Math.hypot(g.x - d.x, g.z - d.z) > 2.5) { const t = this.tm; this.aim(d.x, d.z, d.y); this.goal.aid = d; this.tm = t; } } else { if (g && !g.aid && this.st === 'loot') this.goals.unshift(g); const t = this.tm; this.aim(d.x, d.z, d.y); this.goal.aid = d; if (this.st !== 'loot') this.tm = t; }
   }
   // whoever stands by the RV with nothing else to do takes the torch to it

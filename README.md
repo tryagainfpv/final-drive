@@ -17,6 +17,7 @@ This is a prototype. Progress is saved in your browser.
 - Scavs who guard their ground: 6 to 12 at a big place, 3 to 5 at a small one. Shoot, and somebody runs for the siren on its post at the gate, which brings them all out. Stop him, or switch it off at the box. A couple stay inside and wait for you
 - Army gear at the army base and the helicopter crashes, and hardly ever anywhere else
 - 29 guns, from a sawed-off double to a .50, and 25 attachments in five places on the gun. What you screw on shows in your hands, on the gun wall and in its picture
+- Enemies who fight as a squad: they get behind something, lean out to shoot, keep your head down while one of them moves closer or round your side, and throw a bomb if you sit still. Scavs do a little of this, soldiers more, and the other crews all of it, quickly
 - Scavs who talk: six recorded voices that mutter at the fire, call each other out and shout in a fight
 - Reasons to leave the middle alone: parts that are only found at the sawmill, the quarry, the chapel, the train wreck and other small places, and trader jobs that send you there
 - Sound that comes from where it is made: shots, steps, engines and voices. Headphones are best, and there is a setting for speakers
