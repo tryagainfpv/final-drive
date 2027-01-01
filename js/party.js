@@ -8,22 +8,22 @@ export const TEAMS = [{n: 'Red', c: '#ef5b4c'}, {n: 'Blue', c: '#58a6f0'}, {n: '
 const clean = s => String(s || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 16) || 'Driver', flat = o => JSON.parse(JSON.stringify(o));
 export class Party {
   // G: the game. ui: told whenever something changed
-  constructor(G, ui) { this.G = G; this.ui = ui; this.net = null; this.L = null; this.busy = ''; this.err = ''; this.link = null; this.wait = []; this.pack = new Map(); this.gear = new Map(); this.trunks = {}; this.T = null; this.seq = 0; this.log = []; setInterval(() => this.sync(), 700); }
+  constructor(G, ui) { this.G = G; this.ui = ui; this.net = null; this.L = null; this.busy = ''; this.err = ''; this.link = null; this.wait = []; this.pack = new Map(); this.gear = new Map(); this.trunks = {}; this.T = null; this.seq = 0; this.log = []; this.snap = null; this.bad = new Map(); this.lines = new Map(); setInterval(() => { this.sync(); this.elect(); this.tie(); }, 700); addEventListener('pagehide', () => { if (this.net && this.on) this.net.all({k: 'bye'}); }); }
   get on() { return !!this.L && !this.L.solo; } get host() { return !!(this.net && this.net.host); } get me() { return this.net ? this.net.me : 0; } get mine() { return this.L && this.L.p.find(p => p.id === this.me); }
   get name() { return clean(this.G.P.name || ''); }
-  wire() { return new Net({msg: (id, m) => this.hear(id, m), bin: (id, b) => this.link && this.link.bin(id, b), join: (id, i) => { this.seat({id, name: clean(i.name), team: 0, ready: 0, raid: 0, peer: i.peer}); this.tell(); this.ui.say(`${clean(i.name)} joined`); }, left: id => this.left(id), lost: why => this.lost(why)}); }
+  wire() { const N = new Net({msg: (id, m) => this.hear(id, m), bin: (id, b) => this.link && this.link.bin(id, b), side: (id, m) => this.aside(id, m), old: (id, m) => { if (!N.host && m.k !== 'via' && m.k !== 'line') N.up({k: 'via', id, m}); }, knows: (id, peer) => !!this.L && this.L.p.some(p => p.id === id && p.peer === peer), slow: () => !!(this.starting || this.link && this.link.waiting), where: () => { const h = this.L && this.L.p.find(p => p.id === this.L.h); return h && h.peer; }, join: (id, i) => { this.seat({id, name: clean(i.name), team: 0, ready: 0, raid: 0, peer: i.peer}); this.tell(); this.ui.say(`${clean(i.name)} joined`); }, left: id => this.left(id), lost: why => this.orphan(why)}); return N; }
   async create() {
-    if (this.busy) return; this.busy = 'Opening a lobby…'; this.err = ''; this.ui.lobby(); for (let i = 0; i < 4; i++) { const code = newCode(); this.net = this.wire(); try { await this.net.create(code); this.L = {code, ai: 1, p: [], rv: {}, on: 0}; this.seat({id: 0, name: this.name, team: 0, ready: 0, raid: 0, peer: this.net.peer.id}); break; } catch (e) { this.net.close(); this.net = null; if (e.message !== 'taken') { this.err = e.message; break; } } } this.busy = ''; this.ui.lobby();
+    if (this.busy) return; this.busy = 'Opening a lobby…'; this.err = ''; this.ui.lobby(); for (let i = 0; i < 4; i++) { const code = newCode(); this.net = this.wire(); try { await this.net.create(code); this.L = {code, ai: 1, p: [], rv: {}, on: 0, h: 0, heir: null}; this.seat({id: 0, name: this.name, team: 0, ready: 0, raid: 0, peer: this.net.peer.id}); break; } catch (e) { this.net.close(); this.net = null; if (e.message !== 'taken') { this.err = e.message; break; } } } this.busy = ''; this.ui.lobby();
   }
   // one player on his own, and four crews of the computer's. Nothing leaves this machine
   alone() {
-    if (this.L || this.busy || this.net) return false; const nil = () => {}; this.net = {links: new Map(), me: 0, host: true, peer: {id: ''}, to: nil, all: nil, up: nil, bin: nil, binAll: nil, close: nil}; this.L = {code: '', ai: 1, solo: 1, p: [], rv: {}, on: 0}; this.seat({id: 0, name: this.name, team: 0, ready: 1, raid: 0, peer: ''}); this.poll(); this.start(); return true;
+    if (this.L || this.busy || this.net) return false; const nil = () => {}; this.net = {links: new Map(), me: 0, hub: 0, host: true, peer: {id: ''}, to: nil, all: nil, up: nil, bin: nil, binAll: nil, close: nil}; this.L = {code: '', ai: 1, solo: 1, p: [], rv: {}, on: 0, h: 0, heir: null}; this.seat({id: 0, name: this.name, team: 0, ready: 1, raid: 0, peer: ''}); this.poll(); this.start(); return true;
   }
   async enter(code) {
     if (this.busy) return; code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(-5); if (code.length < 5) { this.err = 'A code has five letters or numbers'; this.ui.lobby(); return; } this.busy = `Joining ${code}…`; this.err = ''; this.ui.lobby(); this.net = this.wire(); try { await this.net.join(code, {name: this.name}); } catch (e) { this.net.close(); this.net = null; this.L = null; this.err = e.message; } this.busy = ''; this.ui.lobby();
   }
-  leave() { this.log = []; const l = this.link; this.link = null; if (this.net) this.net.close(); this.net = null; this.L = null; this.pack.clear(); this.unpack(); this.wait = []; if (l) l.cut('You left the lobby'); this.ui.lobby(); }
-  lost(why) { const l = this.link; if (this.net) this.net.close(); this.net = null; this.L = null; this.link = null; this.unpack(); this.err = why; if (l) l.cut(why); else this.ui.say(why, 'bad'); this.ui.lobby(); }
+  leave() { this.log = []; const l = this.link; this.link = null; clearTimeout(this.limbo); this.limbo = 0; if (this.net) { const passed = this.host && this.pass(); if (!passed && this.on) this.net.all({k: 'bye'}); this.net.close(this.on ? 900 : 0); } this.net = null; this.L = null; this.pack.clear(); this.unpack(); this.wait = []; if (l) l.cut('You left the lobby'); this.ui.lobby(); }
+  lost(why) { const l = this.link; clearTimeout(this.limbo); this.limbo = 0; this.snap = null; if (this.net) this.net.close(); this.net = null; this.L = null; this.link = null; this.unpack(); this.err = why; if (l) l.cut(why); else this.ui.say(why, 'bad'); this.ui.lobby(); }
   left(id) { const p = this.L.p.find(q => q.id === id); this.L.p = this.L.p.filter(q => q.id !== id); this.pack.delete(id); this.gear.delete(id); if (this.link) this.link.left(id); if (p) this.ui.say(`${p.name} left`); this.tell(); }
   // the first team with room, fullest first so friends end up together
   seat(p) { const n = t => this.L.p.filter(q => q.team === t).length; p.team = [0, 1, 2, 3, 4].find(t => n(t) < SEATS) ?? 0; this.L.p.push(p); }
@@ -31,7 +31,7 @@ export class Party {
   poll() { for (const t of [0, 1, 2, 3, 4]) { const l = this.L.p.filter(p => p.team === t), n = id => l.filter(p => p.vote === id).length; if (!l.length) { this.L.rv[t] = null; continue; } for (const p of l) if (p.vote !== undefined && !l.some(q => q.id === p.vote)) delete p.vote; const now = l.find(p => p.id === this.L.rv[t]) || l[0]; let b = now; for (const p of l) if (n(p.id) > n(b.id)) b = p; this.L.rv[t] = b.id; } }
   tell() { if (!this.host) return; this.poll(); this.net.all({k: 'lobby', L: this.L}); this.load(); this.sync(); this.ui.lobby(); }
   // what you want changed. The host does it, guests ask
-  ask(m) { if (this.host) this.hear(0, m); else if (this.net) this.net.up(m); }
+  ask(m) { if (this.host) this.hear(this.me, m); else if (this.net) this.net.up(m); }
   // the whole lobby reads this
   say(t) { this.ask({k: 'chat', t}); } heard(m) { this.log.push({n: clean(m.n), c: +m.c || 0, t: String(m.t).slice(0, 140)}); if (this.log.length > 60) this.log.shift(); this.unread = (this.unread || 0) + 1; this.ui.chatted(); }
   // everything about you the others need to see you, and your RV in case your team takes it
@@ -45,19 +45,20 @@ export class Party {
       if (!this.L) return; const p = this.L.p.find(q => q.id === id); if (!p) return; if (m.k === 'gear') { this.gear.set(id, m); this.load(p.team); return; }
       if (m.k === 'team') { if (!p.ready && m.t >= 0 && m.t < 5 && this.L.p.filter(q => q.team === m.t).length < SEATS) { p.team = m.t | 0; this.tell(); } return; }
       if (m.k === 'ready') { p.ready = m.on ? 1 : 0; if (m.on && m.bag) this.pack.set(id, m.bag); this.tell(); return; }
-      if (m.k === 'vote' || m.k === 'rv') { const v = m.k === 'rv' ? id : m.id; if (this.L.p.some(q => q.id === v && q.team === p.team)) { p.vote = v; this.tell(); } return; } if (m.k === 'talk') { const q = {k: 'talk', id, on: m.on ? 1 : 0, c: m.c ? 1 : 0}; this.net.all(q, id); if (this.voice) this.voice.heard(q); return; } if (m.k === 'chat') { const t = String(m.t || '').replace(/\s+/g, ' ').trim().slice(0, 140), now = Date.now(); if (!t || now - (p.ct || 0) < 350) return; p.ct = now; const q = {k: 'chat', n: p.name, c: p.team, t}; this.net.all(q); this.heard(q); return; } if (m.k === 'name') { p.name = clean(m.n); this.tell(); return; } if (m.k === 'home') { p.raid = 0; p.ready = 0; this.tell(); return; }
+      if (m.k === 'vote' || m.k === 'rv') { const v = m.k === 'rv' ? id : m.id; if (this.L.p.some(q => q.id === v && q.team === p.team)) { p.vote = v; this.tell(); } return; } if (m.k === 'talk') { const q = {k: 'talk', id, on: m.on ? 1 : 0, c: m.c ? 1 : 0}; this.net.all(q, id); if (this.voice) this.voice.heard(q); return; } if (m.k === 'chat') { const t = String(m.t || '').replace(/\s+/g, ' ').trim().slice(0, 140), now = Date.now(); if (!t || now - (p.ct || 0) < 350) return; p.ct = now; const q = {k: 'chat', n: p.name, c: p.team, t}; this.net.all(q); this.heard(q); return; } if (m.k === 'name') { p.name = clean(m.n); this.tell(); return; } if (m.k === 'home') { p.raid = 0; p.ready = 0; this.tell(); return; } if (m.k === 'moved') { if (id !== this.L.heir || m.id !== id) return; this.L.h = id; this.L.heir = null; this.net.yield_(id); this.fresh_(); if (this.link) this.link.yield_(); this.ui.say(`Your connection dropped for a moment. ${p.name} is the host now`, 'bad'); this.ui.lobby(); return; } if (m.k === 'line') { if (m.h === this.L.heir) { this.lines.set(id, m.ok); if (!m.ok) { this.bad.set(m.h, (this.bad.get(m.h) || 0) + 1); this.worse = 1; } } return; } if (m.k === 'via') { if (id === this.was && m.m && this.L.p.some(q => q.id === m.id)) this.hear(m.id, m.m); return; }
     } else {
+      if (m.k === 'crown') { this.take(m); return; } if (m.k === 'snap') { this.keepSnap(m.R); return; } if (m.k === 'moved') { this.moved(m.id); return; }
       if (m.k === 'lobby') { this.L = m.L; if (this.T && (!this.mine || this.T.t !== this.mine.team)) this.T = null; this.sync(); this.ui.lobby(); return; } if (m.k === 'trunk') { this.trunk(m.T); return; } if (m.k === 'chat') { this.heard(m); return; } if (m.k === 'talk') { if (this.voice) this.voice.heard(m); return; } if (m.k === 'start') { this.begin(m.d); return; }
     }
     if (this.link) this.link.hear(id, m); else if (this.starting) this.wait.push([id, m]);
   }
-  get can() { return this.host && !this.L.on && this.L.p.every(p => p.ready || p.id === 0); }
+  get can() { return this.host && !this.L.on && this.L.p.every(p => p.ready || p.id === this.L.h); }
   start() {
-    if (!this.can) return; this.sync(1); this.pack.set(0, this.bag()); const seed = this.G.seed || Math.floor(Math.random() * 1e9), teams = [], men = this.L.p.map(p => ({id: p.id, name: p.name, team: p.team, kit: this.pack.get(p.id).kit}));
+    if (!this.can) return; this.sync(1); this.pack.set(this.me, this.bag()); const seed = this.G.seed || Math.floor(Math.random() * 1e9), teams = [], men = this.L.p.map(p => ({id: p.id, name: p.name, team: p.team, kit: this.pack.get(p.id).kit}));
     for (let t = 0; t < 5; t++) { const l = this.L.p.filter(p => p.team === t), own = this.L.rv[t]; if (l.length) { const o = l.find(p => p.id === own) || l[0]; teams.push({i: t, ai: 0, owner: o.id, ids: [o.id, ...l.filter(p => p !== o).map(p => p.id)], rv: this.loaded(t, o.id) || this.pack.get(o.id).rv}); } }
     // every crew of the computer's takes one of the players' crews as its measure, and is about as many
     if (this.L.ai) { const us = [...teams], any = l => l[Math.floor(Math.random() * l.length)]; for (let t = 0; t < 5; t++) if (!us.some(q => q.i === t)) { const q = any(us), n = q.ids.length < 2 ? any([1, 2, 2, 2, 3]) : Math.max(2, Math.min(SEATS, q.ids.length + any([-1, 0, 0, 1]))), kits = men.filter(m => q.ids.includes(m.id)).map(m => measure(m.kit)); teams.push({i: t, ai: 1, owner: 0, ids: [], ...rollRig(q.rv.fit, n), like: Array.from({length: n}, () => any(kits))}); } teams.sort((a, b) => a.i - b.i); }
-    this.L.on = 1; for (const p of this.L.p) p.raid = 1; const d = {seed, t: Math.random() * .1, teams, men, solo: this.L.solo ? 1 : 0}; this.net.all({k: 'start', d}); this.tell(); this.begin(d);
+    this.L.on = 1; for (const p of this.L.p) p.raid = 1; const d = {seed, t: Math.random() * .1, teams, men, solo: this.L.solo ? 1 : 0, hub: this.me}; this.net.all({k: 'start', d}); this.tell(); this.begin(d);
   }
   begin(d) { this.starting = 1; for (const t of d.teams) t.rv.store.sh = 1; this.G.goTogether({...d, me: this.me, host: this.host, party: this}); }
   // ---------- what goes into the RV your crew takes ----------
@@ -72,7 +73,7 @@ export class Party {
     const rigs = {}; for (const p of this.L.p) if (p.team === t && this.gear.has(p.id)) { const r = this.gear.get(p.id).rv; rigs[p.id] = {n: r.n, fit: r.fit, hull: r.hull, parts: r.parts}; } return {t, own, q, rigs, n: g.rv.n, fit: g.rv.fit, hull: g.rv.hull, fuel: g.rv.fuel, parts: g.rv.parts, g: s};
   }
   loaded(t, own) { const h = this.hold(t); return h && h.own === own ? {fit: h.fit, hull: h.hull, fuel: h.fuel, parts: h.parts, store: h.g} : null; }
-  load(t) { if (!this.L || this.L.on) return; for (const k of t === undefined ? [0, 1, 2, 3, 4] : [t]) { const h = this.hold(k), s = JSON.stringify(h) + this.L.p.filter(p => p.team === k).map(p => p.id); if (!h || s === this.trunks[k]) continue; this.trunks[k] = s; for (const p of this.L.p) if (p.team === k) p.id === 0 ? this.trunk(h) : this.net.to(p.id, {k: 'trunk', T: h}); } }
+  load(t) { if (!this.L || this.L.on) return; for (const k of t === undefined ? [0, 1, 2, 3, 4] : [t]) { const h = this.hold(k), s = JSON.stringify(h) + this.L.p.filter(p => p.team === k).map(p => p.id); if (!h || s === this.trunks[k]) continue; this.trunks[k] = s; for (const p of this.L.p) if (p.team === k) p.id === this.me ? this.trunk(h) : this.net.to(p.id, {k: 'trunk', T: h}); } }
   // it is yours that goes: the others' things lie between your own. Or it is not: then yours lie between theirs
   trunk(T) {
     const m = this.mine, P = this.G.P; if (!m || T.t !== m.team || this.link || this.starting) return; const was = this.T && this.T.own; this.T = T; for (const r of P.fleet) ghosts(r.store, []); const me = this.me + 1, other = T.g.items.filter(i => i.by !== me);
@@ -85,6 +86,47 @@ export class Party {
   who(by) { const l = this.L ? this.L.p : [], p = l.find(q => q.id === by - 1); return p && {n: p.name, k: l.filter(q => q.team === p.team).indexOf(p), team: p.team}; }
   // the raid is built and listening
   attach(link) { this.link = link; this.starting = 0; const w = this.wait; this.wait = []; for (const [id, m] of w) link.hear(id, m); }
+  // ---------- when the host dies, gets out or vanishes ----------
+  // The host names an heir: somebody who is still in the raid, with the fastest computer. Everybody else keeps a silent line to him, and he gets the state of things every two seconds
+  elect() {
+    if (!this.host || !this.L || this.L.solo || this.starting) return; const L = this.L, N = this.net, K = this.link, live = p => p.raid && K && K.alive(p.id), any = L.on && L.p.some(p => p.id !== this.me && live(p)), ok = p => p.id !== this.me && N.links.has(p.id) && (!any || live(p)), c = L.p.filter(ok), bad = p => this.bad.get(p.id) || 0, now = c.find(p => p.id === L.heir); if (L.on && (!K || K.waiting)) { if (L.heir !== null && !now) this.name_(null); return; }
+    if (now && !(this.worse && c.some(p => bad(p) < bad(now)))) { this.worse = 0; return; } this.worse = 0; const ms = p => Math.max(16, (N.links.get(p.id) || {}).ms || 16), b = c.sort((a, b) => bad(a) - bad(b) || ms(a) - ms(b) || a.id - b.id)[0]; if (b || L.heir !== null) this.name_(b ? b.id : null);
+  }
+  name_(id) { if (this.L.heir === id) return; this.L.heir = id; this.lines.clear(); this.named = performance.now(); if (this.link) this.link.sent9 = null; this.tell(); }
+  // the heir hears nothing from the host for seconds, and neither does anybody else: his computer froze or the line broke. We go on, and should he wake up he is a guest like the rest
+  hush_() {
+    const L = this.L, N = this.net, K = this.link, H = N && N.links.get(N.hub), quiet = () => performance.now() - H.seen; if (!L || L.solo || this.host || L.heir !== this.me || !L.on || !K || K.waiting || !H || this.limbo || this.polled || quiet() < (N.spares.size ? 4500 : 7000)) return; const P = this.polled = []; for (const l of N.spares.values()) N.raw(l, {k: 'gone?'});
+    setTimeout(() => { if (this.polled !== P) return; this.polled = null; if (this.net !== N || this.host || this.limbo || this.link !== K || N.links.get(N.hub) !== H || quiet() < 4500 || P.some(s => s < 3500)) return; this.take({L, R: null, n: 1, id: N.hub}, 2); }, 900);
+  }
+  // a guest keeps his line to the heir standing
+  tie() {
+    this.hush_(); const L = this.L, N = this.net; if (!L || L.solo || !N || this.host || L.heir === null || L.heir === undefined || L.heir === this.me || this.limbo) { if (N && N.side && !this.host && !this.limbo && L && (L.heir === null || L.heir === this.me)) N.keep(null); return; } if (N.dialing || N.side && N.side.id === L.heir && N.side.c.open || this.tied > performance.now()) return; const h = L.p.find(p => p.id === L.heir); if (!h) return; this.tied = performance.now() + 4000; N.keep(h.id, h.peer, ok => { this.ask({k: 'line', h: h.id, ok}); if (!ok) this.tied = performance.now() + 9000; });
+  }
+  // can somebody take over, and has everybody got a line to him?
+  get safe() { const L = this.L; return !!(this.host && L && !L.solo && L.heir !== null && L.heir !== undefined && this.net.links.has(L.heir) && (performance.now() - this.named > 9000 || L.p.every(p => p.id === this.me || p.id === L.heir || !this.net.links.has(p.id) || this.lines.get(p.id)))); }
+  // the host hands everything over. He stays in the lobby as one of the guests, or leaves
+  pass() {
+    const L = this.L, h = L && L.heir; if (!this.host || L.solo || h === null || h === undefined || !this.net.links.has(h)) return false; const K = this.link, R = K && !K.waiting ? K.save(1) : null; L.h = h; L.heir = null; if (!L.on) for (const p of L.p) p.ready = 0;
+    this.net.to(h, {k: 'crown', L, R, n: this.net.next, id: this.me}); this.net.all({k: 'moved', id: h}, h); this.net.yield_(h); this.fresh_(); if (K) K.yield_(); this.ui.lobby(); return true;
+  }
+  fresh_() { this.pack.clear(); this.gear.clear(); this.trunks = {}; this.said = ''; this.bad.clear(); this.lines.clear(); this.snap = null; clearTimeout(this.limbo); this.limbo = 0; }
+  // what the heir needs to carry on. What is in the boxes only comes when it changed
+  keepSnap(R) { const S = this.snap, b = S && !R.all ? S.b : new Map(); for (const [c, d] of R.b) b.set(c, d); this.snap = {...R, b}; }
+  // this game runs it now. was: who ran it before, sudden: 1 he is gone for good, 2 nobody hears him
+  take(m, sudden) {
+    if (m.R) this.keepSnap(m.R); const R = this.snap, K = this.link, L = this.L = m.L; this.was = m.id; L.h = this.me; L.heir = null; if (sudden === 1) L.p = L.p.filter(p => p.id !== m.id); if (!L.on) for (const p of L.p) p.ready = 0; const mine = this.net.lead(Math.max(m.n || 1, ...L.p.map(p => p.id + 1), ...(K ? [...K.mates.keys()].map(i => i + 1) : []))); this.fresh_(); if (sudden) this.net.all({k: 'moved', id: this.me});
+    if (K) K.crown(R, m.id, sudden); for (const q of mine) this.hear(this.me, q); if (L.on && !K && !L.p.some(p => p.raid)) L.on = 0; else if (L.on && !K) { for (const p of L.p) p.raid = 0; L.on = 0; } this.ui.say('You are the host now'); this.tell();
+  }
+  // somebody else runs it now
+  moved(id) { if (!this.L || this.host || this.net.hub === id) return; const h = this.L.p.find(p => p.id === id); if (!h) return; clearTimeout(this.limbo); this.limbo = 0; if (this.L.h !== id) this.ui.say(`${h.name} is the host now`); this.L.h = id; this.L.heir = null; this.said = ''; this.snap = null; this.net.follow(id, h.peer); if (this.link) this.link.moved(); this.ui.lobby(); }
+  // on the silent line: the heir asks whether the host is gone for us too, or already speaks as the host
+  aside(id, m) { const N = this.net; if (m.k === 'gone?') { const L = N.links.get(N.hub); N.raw(N.side, {k: 'gone!', s: L ? Math.round(performance.now() - L.seen) : 1e9}); return; } if (m.k === 'gone!') { if (this.polled) this.polled.push(m.s); return; } if (this.host || !this.L || id !== this.L.heir && id !== this.L.h) return; this.moved(id); if (m.k !== 'moved') this.hear(id, m); }
+  // the host is gone. The heir makes sure the others do not hear him either, then carries on. The rest wait for him
+  orphan(why) {
+    const L = this.L, N = this.net, old = N && N.hub; if (!L || L.solo || this.starting || L.heir === null || L.heir === undefined || this.limbo || this.link && this.link.waiting) return this.lost(why); const h = L.p.find(p => p.id === L.heir); if (!h) return this.lost(why);
+    if (L.heir === this.me) { this.polled = []; for (const l of N.spares.values()) N.raw(l, {k: 'gone?'}); this.limbo = setTimeout(() => { this.limbo = 0; const P = this.polled; this.polled = null; if (this.net !== N || this.host) return; if (P.some(s => s < 1500) && !P.some(s => s > 5000)) return this.lost(why); this.take({L: this.L, R: null, n: 1, id: old}, 1); }, N.spares.size ? 900 : 50); return; }
+    this.ui.say(`The host is gone. ${h.name} takes over`, 'bad'); this.limbo = setTimeout(() => this.lost(why), 15000);
+  }
   // everybody is out or dead
   done() { this.link = null; if (this.host && this.L) { this.L.on = 0; for (const p of this.L.p) { p.raid = 0; p.ready = 0; } this.trunks = {}; this.said = ''; this.tell(); } }
 }

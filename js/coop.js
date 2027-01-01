@@ -7,6 +7,7 @@ import {ITEMS} from './data.js';
 import {make, add, addAny, take, grid, bodyOf, GRIDS, cell, each, bags, remove, spot, size, isBag, packed, unpack, mark} from './inv.js';
 import {kitOf, kitWear, TEAMS} from './party.js';
 import {wear} from './parts.js';
+import {Crews} from './bots.js';
 import * as A from './audio.js';
 import {hang, pane, ease} from './lean.js';
 import * as Door from './door.js';
@@ -17,10 +18,16 @@ const SC = 20;
 const clean = i => { if (!i || !ITEMS[i.id]) return null; if (ITEMS[i.id].g && !i.g) i.g = grid(...ITEMS[i.id].g); return i; }, tidy = g => { g.items = (g.items || []).filter(clean); return g; };
 export class Link {
   constructor(R, mp) {
-    this.R = R; this.mp = mp; this.net = mp.party.net; this.me = mp.me; this.host = mp.host; this.mates = new Map(); this.boxes = new Map(); this.locks = new Map(); this.seats = {}; this.held = null; this.t1 = this.t2 = this.t3 = this.tk = 0; this.born = []; this.lost = []; this.pile = 0; this.fates = []; this.kitS = ''; this.waiting = true; this.ready = new Set([this.me]); this.age = 0; this.asks = new Map(); this.miss = new Set(); this.mt = 0; this.fins = new Map(); this.home = null;
-    for (const m of mp.men) if (m.id !== this.me) { const man = new Survivor(R.scene), q = {id: m.id, name: m.name, team: m.team + 1, c: TEAMS[m.team].c, kit: m.kit, man, x: 0, y: 0, z: 0, vx: 0, vz: 0, n: null, age: 9, hp: 100, dead: 0, out: 0, rv: null, sees: 0, yaw: 0, pit: 0, f: 0, sel: 0, v: new Float32Array(PS)}; q.T = {mate: q, team: q.team, x: 0, y: 0, z: 0, see: 1}; man.wear(kitWear(m.kit)); man.hide(); this.mates.set(m.id, q); if (this.host) { q.nav = q.T.nav = new Nav(R.W); R.W.navs.push(q.nav); } }
+    this.R = R; this.mp = mp; this.net = mp.party.net; this.me = mp.me; this.hot9 = new Set(); this.mates = new Map(); this.boxes = new Map(); this.locks = new Map(); this.seats = {}; this.held = null; this.t1 = this.t2 = this.t3 = this.tk = 0; this.born = []; this.lost = []; this.pile = 0; this.fates = []; this.kitS = ''; this.waiting = true; this.ready = new Set([this.me]); this.age = 0; this.asks = new Map(); this.miss = new Set(); this.mt = 0; this.fins = new Map(); this.home = null;
+    for (const m of mp.men) if (m.id !== this.me) { const man = new Survivor(R.scene), q = {id: m.id, name: m.name, team: m.team + 1, c: TEAMS[m.team].c, kit: m.kit, man, x: 0, y: 0, z: 0, vx: 0, vz: 0, n: null, age: 9, hp: 100, dead: 0, out: 0, rv: null, sees: 0, yaw: 0, pit: 0, f: 0, sel: 0, v: new Float32Array(PS)}; q.T = {mate: q, team: q.team, x: 0, y: 0, z: 0, see: 1}; man.wear(kitWear(m.kit)); man.hide(); this.mates.set(m.id, q); if (this.host) this.scout(q); }
     for (const t of mp.teams) this.seats[t.i] = [0, 1, 2, 3].map(i => t.ids[i] ?? null); R.W.boxes.forEach((b, i) => this.reg(b, 'b' + i)); for (const t of mp.teams) this.reg({n: `${TEAMS[t.i].n} crew's RV`, kind: 'rv', g: t.rv.store, ri: t.i, x: 0, z: 0, lock: 1}, 'r' + t.i);
-    if (!this.host) { R.H.ask = (o, n, vx, vz, by, head) => { this.net.up({k: 'h', i: o.i, n: R1(n), v: [R1(vx), R1(vz)], by, h: head ? 1 : 0, q: R.H.soft !== 1 ? R.H.soft : undefined}); return true; }; R.H.cut9 = o => { if (!o.dead && this.byId) this.byId.delete(o.i); }; } else { R.H.onlay = (o, m) => this.net.all({k: 'lay', i: o.i, p: [Math.round(m.x * 50) / 50, Math.round(m.y * 50) / 50, Math.round(m.z * 50) / 50]}); R.H.born = o => this.born.push(o); R.H.bye = o => this.lost.push(o.i); }
+    this.roles();
+  }
+  // this game runs the raid, or only shows it. That can change in the middle
+  get host() { return !!this.net.host; }
+  scout(q) { q.nav = q.T.nav = new Nav(this.R.W); this.R.W.navs.push(q.nav); }
+  roles() {
+    const R = this.R; R.H.ask = R.H.cut9 = R.H.onlay = R.H.born = R.H.bye = null; if (!this.host) { R.H.ask = (o, n, vx, vz, by, head) => { this.net.up({k: 'h', i: o.i, n: R1(n), v: [R1(vx), R1(vz)], by, h: head ? 1 : 0, q: R.H.soft !== 1 ? R.H.soft : undefined}); return true; }; R.H.cut9 = o => { if (!o.dead && this.byId) this.byId.delete(o.i); }; } else { R.H.onlay = (o, m) => this.net.all({k: 'lay', i: o.i, p: [Math.round(m.x * 50) / 50, Math.round(m.y * 50) / 50, Math.round(m.z * 50) / 50]}); R.H.born = o => this.born.push(o); R.H.bye = o => this.lost.push(o.i); }
     R.H.quiet = !this.host;
   }
   reg(b, c) { b.c = c; this.boxes.set(c, b); return b; }
@@ -30,21 +37,21 @@ export class Link {
   // ---------- sending ----------
   up(m) { if (this.host) this.hear(this.me, m); else this.net.up(m); }
   all(m) { if (this.host) this.net.all(m); else { m.all = 1; this.net.up(m); } }                       // everybody else sees it too
-  to(id, m) { if (id === this.me) this.hear(0, m); else if (this.host) this.net.to(id, m); else this.net.up({...m, to: id}); }
+  to(id, m) { if (id === this.me) this.hear(this.net.hub, m); else if (this.host) this.net.to(id, m); else this.net.up({...m, to: id}); }
   loaded() { this.up({k: 'loaded', id: this.me}); }
   // ---------- every frame ----------
   step(dt) {
     const R = this.R, p = R.p; this.age += dt; if (!this.host && (this.mt -= dt) < 0) { this.mt = .6; this.missing(); } for (const m of this.mates.values()) this.move(m, dt);
     if ((this.t1 -= dt) < 0) { this.t1 = .066; if (!R.over) this.sendMe(); }
     for (const r of R.rvs) if (r.auth === this.me && !r.out && ((r.nt = (r.nt || 0) - dt) < 0)) { r.nt = Math.abs(r.f) > .2 || r.shook ? .066 : .5; r.shook = 0; this.sendRV(r); } for (const r of R.rvs) if (r.pd && r.auth === this.me && !r.out && (r.pt = (r.pt || 0) - dt) < 0) { r.pt = .2; r.pd = 0; this.tellParts(r); }
-    if (this.host) { if (this.born.length) { this.net.all({k: 'sp', l: this.born.filter(o => !o.dead).map(o => this.who(o))}); this.born.length = 0; } if (this.lost.length) { this.net.all({k: 'ds', l: this.lost}); this.lost = []; } if ((this.t3 -= dt) < 0) { this.t3 = .085; this.sendAll(); } this.guides(dt); if ((this.tk -= dt) < 0) { this.tk = 5; this.net.all({k: 'time', t: R.t}); } if (this.waiting && (this.age > 45 || [...this.mates.values()].every(m => m.out || this.ready.has(m.id)))) { this.waiting = false; this.net.all({k: 'begin'}); } }
+    if (this.host) { if (this.born.length) { this.net.all({k: 'sp', l: this.born.filter(o => !o.dead).map(o => this.who(o))}); this.born.length = 0; } if (this.lost.length) { this.net.all({k: 'ds', l: this.lost}); this.lost = []; } if ((this.t3 -= dt) < 0) { this.t3 = .085; this.sendAll(); } this.guides(dt); if ((this.tk -= dt) < 0) { this.tk = 5; this.net.all({k: 'time', t: R.t}); } if (R.over && R.over.t > 1.2 && !this.waiting && this.left_.length && this.mp.party.safe) { this.mp.party.pass(); return; } this.backup(dt); if (this.waiting && (this.age > 45 || [...this.mates.values()].every(m => m.out || this.ready.has(m.id)))) { this.waiting = false; this.net.all({k: 'begin'}); } }
   }
   sendMe() {
     const R = this.R, p = R.p, a = this.buf1 = this.buf1 || new Float32Array(PS), u = R.use, hot = R.aim || p.swing || R.time - (R.shotT || -9) < 2.2 || p.reload > 0; a[0] = 1; a[1] = this.me; a[2] = p.x; a[3] = p.y; a[4] = p.z; a[5] = p.vx; a[6] = p.vz; a[7] = R.yaw; a[8] = R.pit;
     a[9] = (p.crouch ? 1 : 0) | (p.prone ? 2 : 0) | (hot && !R.run ? 4 : 0) | (R.run ? 8 : 0) | (R.act || u && !u.eat ? 16 : 0) | (R.light ? 32 : 0) | (R.driving ? 64 : 0) | (R.power > 1 ? 128 : 0) | (R.welding ? 256 : 0) | (p.mant ? 1024 : 0) | (p.fly > .04 ? 2048 : 0) | (R.down ? 512 : 0) | (R.driving && R.lean > .4 ? 4096 | (R.win.s > 0 ? 8192 : 0) : 0) | (p.lad ? 16384 : 0) | (p.on && !R.driving ? 32768 : 0) | (p.mant && R.mv && R.mv.over ? 65536 : 0); a[10] = SEL.indexOf(p.sel); a[11] = p.roll || 0; a[12] = p.mant ? p.mant.y - p.y : p.ra || 0; a[13] = p.swing || 0; a[14] = p.reload > 0 ? p.reload / (p.reloadT || 1) : 0; a[15] = u && u.eat ? FOOD.indexOf(u.id) + 1 : 0; a[16] = p.mant ? Math.min(.99, p.mant.t) : u ? Math.min(1, u.t / u.T) : 0; a[17] = R.down ? -Math.max(.01, R.down.t) : p.hp; a[18] = R.driving ? R.rv.i : -1; { const w = R.driving || R.down ? null : R.doing(); a[32] = w ? ACTS.indexOf(w.k) + 1 : 0; if (w) { a[33] = w.u || 0; a[34] = w.h ?? 1; a[35] = (w.d ?? .5) + (w.q ? 10 : 0); } } if (p.mant && R.mv) { a[12] = R.mv.ledge || 0; a[27] = R.mv.yaw; a[28] = R.mv.edge ?? .4; a[29] = R.mv.step ? 0 : R.mv.u; a[30] = R.mv.hang || 0; } else if (p.lad) { a[12] = p.y - p.lad.L.y0; a[27] = p.lad.L.rv ? p.lad.L.rv.yaw : p.lad.L.yaw; } else if (p.on && !R.driving) { a[19] = p.on.rv.i; a[20] = p.on.a; a[21] = p.on.rv.onto(p.x, p.y, p.z)[1]; a[22] = p.on.b; a[23] = p.on.rv.yaw; }
-    if (R.driving && this.gunner(R.rv)) R.rv.v.turrets.slice(0, 4).forEach((t, i) => { a[19 + i * 2] = t.t.rotation.y; a[20 + i * 2] = t.p.rotation.x; }); this.net[this.host ? 'binAll' : 'bin'](...(this.host ? [a.buffer] : [0, a.buffer]));
+    if (R.driving && this.gunner(R.rv)) R.rv.v.turrets.slice(0, 4).forEach((t, i) => { a[19 + i * 2] = t.t.rotation.y; a[20 + i * 2] = t.p.rotation.x; }); this.host ? this.net.binAll(a.buffer) : this.net.bin(this.net.hub, a.buffer);
   }
-  sendRV(r) { const a = this.buf2 = this.buf2 || new Float32Array(RS), d = r.d; a.set([2, r.i, d.p.x, d.p.y, d.p.z, d.q.x, d.q.y, d.q.z, d.q.w, d.v.x, d.v.y, d.v.z, r.steer, r.thr, r.rpm, r.hull, r.fuel, (r.dead ? 1 : 0) | (r.nit ? 2 : 0), this.me]); if (this.host) this.net.binAll(a.buffer); else this.net.bin(0, a.buffer); }
+  sendRV(r) { const a = this.buf2 = this.buf2 || new Float32Array(RS), d = r.d; a.set([2, r.i, d.p.x, d.p.y, d.p.z, d.q.x, d.q.y, d.q.z, d.q.w, d.v.x, d.v.y, d.v.z, r.steer, r.thr, r.rpm, r.hull, r.fuel, (r.dead ? 1 : 0) | (r.nit ? 2 : 0), this.me]); if (this.host) this.net.binAll(a.buffer); else this.net.bin(this.net.hub, a.buffer); }
   // the host tells each player about the scavs he could see
   sendAll() {
     const L = this.R.H.l; for (const m of this.mates.values()) { if (m.gone) continue; const far = m.f & 128 ? 300 : 175, l = L.filter(o => !o.dead && Math.abs(o.x - m.x) < far && Math.abs(o.z - m.z) < far), b = new ArrayBuffer(8 + l.length * 14), v = new DataView(b); v.setFloat32(0, 3, true); v.setUint16(4, l.length, true); v.setUint8(6, Math.min(255, m.T.hot || 0)); let q = 8;
@@ -63,7 +70,7 @@ export class Link {
   state(m, a) { if (!m.n) { m.x = a[2]; m.y = a[3]; m.z = a[4]; m.yaw = a[7]; } m.n = a.slice(); m.age = 0; m.f = a[9]; m.hp = a[17]; m.rv = a[18] >= 0 ? this.R.rvs.find(r => r.i === a[18]) : null; if (m.rv) { m.rv.v.turrets.slice(0, 4).forEach((t, i) => { if (this.seatOf(m.id, m.rv) === this.gunSeat(m.rv)) { t.wy = a[19 + i * 2]; t.wp = a[20 + i * 2]; } }); } }
   puppets(v) { const H = this.R.H, n = v.getUint16(4, true); H.chasing = v.getUint8(6); let q = 8; for (let k = 0; k < n; k++, q += 14) { const id = v.getUint16(q, true), o = this.byId && this.byId.get(id); if (!o) this.miss.add(id); if (!o || o.dead) continue; o.nx = v.getInt16(q + 2, true) / SC; o.ny = v.getInt16(q + 4, true) / 100; o.nz = v.getInt16(q + 6, true) / SC; o.nyaw = v.getUint8(q + 8) / 40.5 - Math.PI; o.spd = v.getUint8(q + 9) / 25; const f = v.getUint8(q + 10); o.crouch = f & 1; o.aiming = !!(f & 2); const st = f & 4 ? 'fight' : 'idle'; o.st = st; o.burn = f & 8 ? .3 : 0; o.pit = v.getInt8(q + 11) / 100; const ph = v.getUint8(q + 12) / 255; if (f & 16) { o.rel = ph * (o.gun ? o.gun.reload * 1.35 : 1); o.swing = 0; } else { o.rel = 0; o.swing = ph; } const dn = v.getUint8(q + 13); o.down = dn & 63; o.busy = dn & 128 ? .35 : 0; if (Math.hypot(o.nx - o.x, o.nz - o.z) > 5) { o.x = o.nx; o.z = o.nz; o.y = o.ny; } o.ago = 0; } }
   hear(id, m) {
-    const R = this.R; if (this.host && id !== this.me && !this.mates.has(id)) return; if (this.host && m.to !== undefined) { const t = m.to; delete m.to; m.from = id; if (t !== this.me) return this.net.to(t, m); } if (this.host && m.all && id !== this.me) { delete m.all; this.net.all({...m, from: id}, id); m.from = id; } const f = this['on_' + m.k]; if (f) f.call(this, m, this.host ? id : m.from ?? 0);
+    const R = this.R; if (this.host && id !== this.me && !this.mates.has(id)) return; if (this.host && m.to !== undefined) { const t = m.to; delete m.to; m.from = id; if (t !== this.me) return this.net.to(t, m); } if (this.host && m.all && id !== this.me) { delete m.all; this.net.all({...m, from: id}, id); m.from = id; } const f = this['on_' + m.k]; if (f) f.call(this, m, this.host ? id : m.from ?? this.net.hub);
   }
   on_loaded(m, id) { this.ready.add(id); }
   on_begin() { this.waiting = false; }
@@ -79,7 +86,7 @@ export class Link {
     if (!this.host || !Array.isArray(m.l)) return; const H = this.R.H, sp = [], ds = []; for (const i of m.l.slice(0, 60)) { const o = H.l.find(q => q.i === i); if (!o) ds.push(i); else if (o.dead) { if (o.last9) this.net.to(id, o.last9); else ds.push(i); } else sp.push(this.who(o)); } if (sp.length) this.net.to(id, {k: 'sp', l: sp}); if (ds.length) this.net.to(id, {k: 'ds', l: ds});
   }
   on_ds(m) { const H = this.R.H; for (const i of m.l) { const o = this.byId && this.byId.get(i); if (!o) continue; this.byId.delete(i); H.l = H.l.filter(q => q !== o); H.drop(o); if (o.box) o.box.gone = 1; } }
-  on_h(m, id) { const o = this.R.H.l.find(q => q.i === m.i), q = this.mates.get(id); if (!o || o.dead) return this.on_who({l: [m.i]}, id); if (isFinite(m.n)) { if (m.s) o.stun = Math.max(o.stun, m.s); if (m.b) o.burn = m.b; if (m.n) { const H = this.R.H; H.soft = m.q > 0 && m.q < 3 ? m.q : 1; H.hurt(o, Math.min(m.n, 4000), m.v[0], m.v[1], m.by, m.h, q && q.T); H.soft = 1; } } }
+  on_h(m, id) { const o = this.R.H.l.find(q => q.i === m.i), q = this.mates.get(id); if (!o || o.dead) return this.on_who({l: [m.i]}, id); if (isFinite(m.n)) { if (m.s) o.stun = Math.max(o.stun, m.s); if (m.b) o.burn = m.b; if (m.n) { const H = this.R.H; H.soft = m.q > 0 && m.q < 3 ? m.q : 1; H.hurt(o, Math.min(m.n, 4000), m.v[0], m.v[1], m.by, m.h, q ? q.T : id === this.me ? this.R.T : undefined); H.soft = 1; } } }
   touch(o, b, s) { if (this.host) { if (b) o.burn = b; if (s) o.stun = s; } else { if (b && o.burn > b - 1) return; if (b) o.burn = b; this.net.up({k: 'h', i: o.i, n: 0, b, s}); } }
   died(o, by, head, who) { this.reg(o.box, 'o' + o.i); this.net.all(o.last9 = {k: 'die', i: o.i, f: (o.fall || []).map(v => typeof v === 'number' ? R1(v) : v), by, h: head ? 1 : 0, w: who && who.mate ? who.mate.id : who && who.me ? this.me : -1, p: P3(o)}); }
   on_die(m) { const o = this.byId && this.byId.get(m.i); if (!o || o.dead) return; o.x = m.p[0]; o.y = m.p[1]; o.z = m.p[2]; o.dead = .001; o.fall = m.f; this.R.killed(o, m.by, m.h, m.w === this.me ? {me: 1} : null); this.reg(o.box, 'o' + o.i); if (m.w === this.me) this.R.ui.hit(1, m.h); }
@@ -159,7 +166,7 @@ export class Link {
   on_rvout(m) { const R = this.R, rv = R.rvs.find(r => r.i === m.i); if (!rv || rv.out) return; rv.out = 1; rv.v.g.visible = false; if (m.to === this.me) { const f = {...m.rv, i: m.i, mine: m.i === R.team - 1 && R.mineRV}; this.fates.push(f); if (this.settled) { R.ui.G.rvHome(this.fates.splice(0)); } } const us = m.t === R.team - 1; if (us && !R.over && m.l.includes(this.me)) { this.sharing = m.n > 0; R.finish('out'); } else if (us && !R.over) R.ui.say(R.rvs.some(r => !r.out && r.own === R.team) ? 'Your crew drove one RV out. You still have the other' : 'Your crew drove off without you. You can still walk out', 'bad'); else if (!us) R.ui.say(`The ${TEAMS[m.t].n} crew got away${m.t !== m.i ? ` with the ${TEAMS[m.i].n} crew's RV` : ''}`); }
   // everybody who made it sees the haul, and says what he can do without
   divide(i, l, all) {
-    if (!all.length) return; const D = this.cut_ = this.cut_ || {}, S = D[i] = {l, all, no: new Map(l.map(q => [q, new Set()])), ok: new Set(), end: null}; if (l.length === 1) return this.deal(i); for (const id of l) this.to(id, {k: 'split', i, all: all.map(q => q.u), s: 120}); S.end = setTimeout(() => this.deal(i), 121500);
+    if (!all.length) return; const D = this.cut_ = this.cut_ || {}, S = D[i] = {l, all, no: new Map(l.map(q => [q, new Set()])), ok: new Set(), end: null}; if (l.length === 1) return this.deal(i); for (const id of l) this.to(id, {k: 'split', i, all: all.map(q => q.u), s: 120}); S.till = performance.now() + 121500; S.end = setTimeout(() => this.deal(i), 121500);
   }
   on_split(m) { this.pie = {i: m.i, all: new Set(m.all), no: new Set(), ok: 0, t: performance.now() + m.s * 1000, votes: {}, who: []}; this.R.ui.G.splitting && this.R.ui.G.splitting(this.pie); }
   // the whole hold of your RV as it came home, and later who got what out of it
@@ -184,7 +191,7 @@ export class Link {
   on_share(m) { this.sharing = false; this.pie = null; this.R.ui.G.share((m.l || []).filter(clean)); }
   // ---------- loot: one pair of hands in a container at a time ----------
   open(b, go) { if (this.held && this.held !== b.c) this.close(); this.asks.set(b.c, go); this.up({k: 'open', c: b.c}); }
-  on_open(m, id) { const b = this.boxes.get(m.c), h = this.locks.get(m.c); if (!b) return; if (h !== undefined && h !== id && this.alive(h)) { const n = h === this.me ? this.mp.men.find(q => q.id === h).name : this.mates.get(h).name; this.to(id, {k: 'busy', c: m.c, n}); return; } this.locks.set(m.c, id); this.R.roll(b); this.to(id, {k: 'has', c: m.c, d: b.per ? {per: b.per} : {g: b.g}}); }
+  on_open(m, id) { const b = this.boxes.get(m.c), h = this.locks.get(m.c); if (!b) return; if (h !== undefined && h !== id && this.alive(h)) { const n = h === this.me ? this.mp.men.find(q => q.id === h).name : this.mates.get(h).name; this.to(id, {k: 'busy', c: m.c, n}); return; } this.locks.set(m.c, id); this.R.roll(b); this.mark(b); this.to(id, {k: 'has', c: m.c, d: b.per ? {per: b.per} : {g: b.g}}); }
   alive(id) { return id === this.me ? !this.R.over : this.mates.has(id) && !this.mates.get(id).out && !this.mates.get(id).dead; }
   on_busy(m) { this.asks.delete(m.c); this.R.ui.say(`${m.n} is already going through that`, 'bad'); }
   on_has(m) { const b = this.boxes.get(m.c), go = this.asks.get(m.c); if (!b || !go) return; this.asks.delete(m.c); if (!this.host) this.fill(b, m.d); this.held = m.c; this.last = JSON.stringify(b.per || b.g); go(b); }
@@ -193,7 +200,7 @@ export class Link {
   push() { const b = this.held && this.boxes.get(this.held); if (b) { const s = JSON.stringify(b.per || b.g); if (s !== this.last) { this.last = s; this.up({k: 'put', c: this.held, d: JSON.parse(b.per ? `{"per":${s}}` : `{"g":${s}}`)}); } } const k = JSON.stringify(kitOf(this.R.P.person)); if (k !== this.kitS) { this.kitS = k; this.all({k: 'kit', id: this.me, kit: JSON.parse(k)}); } }
   close() { if (!this.held) return; this.push(); const c = this.held; this.held = null; this.up({k: 'shut', c}); }
   on_shut(m, id) { if (this.locks.get(m.c) === id) this.locks.delete(m.c); }
-  on_put(m, id) { const b = this.boxes.get(m.c); if (!b || this.locks.get(m.c) !== id) return; if (id !== this.me) this.fill(b, m.d); this.spread(b, id); }
+  on_put(m, id) { const b = this.boxes.get(m.c); if (!b || this.locks.get(m.c) !== id) return; if (id !== this.me) this.fill(b, m.d); this.mark(b); this.spread(b, id); }
   // others need to know what a stripped body looks like, what lies in a pile, and what your crew has in the RV
   spread(b, id) { if (b.per) { const w = {}; for (const s in b.per.slots) if (b.per.slots[s]) w[s] = b.per.slots[s].id; const m = {k: 'bare', c: b.c, w}; this.net.all(m, id); if (id !== this.me) this.on_bare(m); } else if (b.kind === 'drop' || b.loose) { const m = {k: 'pile', c: b.c, p: [b.x, b.y, b.z], g: b.g}; this.net.all(m, id); if (id !== this.me) this.R.heap(b); } else if (b.kind === 'rv') this.stock(b, id); }
   stock(b, not) { const rv = this.rig(b.ri); for (const m of this.mates.values()) if (rv && m.team === rv.own && m.id !== not) this.net.to(m.id, {k: 'stock', c: b.c, g: b.g}); }
@@ -203,7 +210,7 @@ export class Link {
   use(rv, id, n) { take([this.store(rv)], id, n); if (!this.host) this.net.up({k: 'use', i: rv.i, id, n}); }
   on_use(m) { const t = this.team(m.i); if (t && ITEMS[m.id]) take([t.rv.store], m.id, Math.min(50, m.n)); }
   drop(it, p) { this.up({k: 'drop', p: P3(p), it}); }
-  on_drop(m, id) { const R = this.R, it = clean(m.it); if (!it) return; let b = R.drops.find(d => Math.hypot(d.x - m.p[0], d.z - m.p[2]) < 2 && !this.locks.has(d.c)); if (!b) b = this.pileAt('d' + ++this.pile, m.p); if (packed(it) && !isBag(it)) { const r = it.g.items; it.g.items = []; for (const o of r) while (!add(b.g, o)) b.g.h++; } while (!add(b.g, it)) b.g.h++; R.heap(b); this.net.all({k: 'pile', c: b.c, p: [b.x, b.y, b.z], g: b.g}); }
+  on_drop(m, id) { const R = this.R, it = clean(m.it); if (!it) return; let b = R.drops.find(d => Math.hypot(d.x - m.p[0], d.z - m.p[2]) < 2 && !this.locks.has(d.c)); if (!b) b = this.pileAt('d' + ++this.pile, m.p); if (packed(it) && !isBag(it)) { const r = it.g.items; it.g.items = []; for (const o of r) while (!add(b.g, o)) b.g.h++; } while (!add(b.g, it)) b.g.h++; R.heap(b); this.mark(b); this.net.all({k: 'pile', c: b.c, p: [b.x, b.y, b.z], g: b.g}); }
   pileAt(c, p) { const R = this.R, b = this.reg(R.pileBox(p[0], p[1], p[2]), c); return b; }
   on_pile(m) { let b = this.boxes.get(m.c); if (!b) b = this.pileAt(m.c, m.p); if (this.held !== m.c) this.fill(b, {g: m.g}); this.R.heap(b); }
   // ---------- other players ----------
@@ -223,7 +230,7 @@ export class Link {
   hurtMate(m, n, zone, dx, dz, soft) { this.to(m.id, {k: 'wound', n: R1(n), z: zone, q: soft, b: [R1(dx * 3.4), .3, R1(dz * 3.4)], who: this.me}); }
   // ---------- the end of it ----------
   dead(per, p, fall) { this.all({k: 'dead', id: this.me, per, p: P3(p), y: R1(this.R.yaw), f: fall.map(R1), by: this.by ?? -1}); this.bodyBox({id: this.me, name: this.mp.men.find(q => q.id === this.me).name, kit: kitOf(per)}, per, p); if (this.host) this.freeSeat(this.me); else this.up({k: 'over'}); }
-  bodyBox(m, per, p) { for (const g of GRIDS) { const c = cell(per, g); if (c) for (const i of c.items) delete i.hid; } const b = this.reg({kind: 'corpse', n: m.name, x: p.x, y: p.y + .3, z: p.z, body: 1, per: this.host ? per : null, o: {seed: 50 + m.id, role: '', grime: .15, look: null, man: m.man, mate: 1}}, 'p' + m.id); this.R.undress(b, Object.fromEntries(Object.entries(m.kit).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]))); this.R.W.boxes.push(b); return b; }
+  bodyBox(m, per, p) { for (const g of GRIDS) { const c = cell(per, g); if (c) for (const i of c.items) delete i.hid; } const b = this.reg({kind: 'corpse', n: m.name, x: p.x, y: p.y + .3, z: p.z, body: 1, per: this.host ? per : null, per0: per, o: {seed: 50 + m.id, role: '', grime: .15, look: null, man: m.man, mate: 1}}, 'p' + m.id); this.R.undress(b, Object.fromEntries(Object.entries(m.kit).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]))); this.R.W.boxes.push(b); return b; }
   on_dead(m, id) { const q = this.mates.get(m.id); if (!q || q.dead) return; q.dead = .001; q.x = m.p[0]; q.y = m.p[1]; q.z = m.p[2]; q.yaw = m.y; q.fall = m.f; q.kit = {...q.kit}; q.box = this.bodyBox(q, m.per, {x: q.x, y: q.y, z: q.z}); q.T.dead = 1; if (this.host) { this.freeSeat(q.id); this.freeLocks(q.id); } if (q.team === this.R.team) this.R.ui.say(`${q.name} is dead`, 'bad'); else if (m.by === this.me) { this.R.ui.say(`You killed ${q.name}`); this.R.kills++; } }
   on_over() {}
   on_halt() { if (!this.R.over) { this.R.ui.say('The host ended the raid', 'bad'); this.R.finish('cut'); } }
@@ -236,6 +243,49 @@ export class Link {
   // a player's connection dropped
   left(id) { const q = this.mates.get(id); if (!q) return; q.gone = 1; if (this.host) for (const i in this.cut_ || {}) this.enough(+i); if (!q.out) { this.on_gone({id, why: 'left'}); this.net.all({k: 'gone', id, why: 'left'}); } this.ready.add(id); }
   cut(why) { const R = this.R; this.cutOff = 1; for (const m of this.mates.values()) if (!m.dead) { m.out = 1; m.man.hide(); } this.net = {to() {}, all() {}, up() {}, bin() {}, binAll() {}}; if (!R.over) { R.ui.say(why, 'bad'); R.finish('cut'); } else R.ui.cut && R.ui.cut(); }
+  // ---------- another host ----------
+  // something in there is not as it was any more
+  mark(b) { if (b && b.c) this.hot9.add(b.c); }
+  // every two seconds the heir gets what he would need
+  backup(dt) { const h = this.mp.party.L && this.mp.party.L.heir; if (this.waiting || h === null || h === undefined || (this.bt = (this.bt ?? 1) - dt) > 0) return; this.bt = 2; this.net.to(h, {k: 'snap', R: this.save()}); }
+  // everything only the host knows: what is in the boxes, who lives where and what he is up to, the other crews and their plans
+  save() {
+    const R = this.R, H = R.H, W = R.W, S = this.sent9 || (this.sent9 = new Map()), all = !S.size, b = []; for (const r of R.rvs) this.hot9.add('r' + r.i); for (const c of this.hot9) { const q = this.boxes.get(c); if (!q || !(q.per || q.g)) continue; const d = q.per ? {per: q.per} : {g: q.g}, s = JSON.stringify(d); if (S.get(c) === s) continue; S.set(c, s); b.push([c, d]); } if (all && !b.length) b.push(['-', {}]);
+    const who = T => !T || T.dead ? 0 : T.me ? [1, this.me] : T.mate ? [1, T.mate.id] : T.i ? [2, T.i] : 0, C = R.crews ? R.crews.l : [], K = W.keep, n1 = v => Math.round((v || 0) * 10) / 10, men = [], bag = [];
+    for (const o of H.l) { if (o.dead) { if (o.sq && o.bag && o.bag.length && o.box && !o.box.per) bag.push([o.i, o.bag]); continue; } const k = o.place ? K.indexOf(o.place) : -1; men.push({i: o.i, h: n1(o.hp), m: o.max, p: P3(o), y: R1(o.yaw), s: o.st, q: o.squad, e: [n1(o.hx), n1(o.hz), n1(o.tx), n1(o.tz)], t: n1(o.think), g: o.mag, a: [R1(o.arm_b), R1(o.arm_h)], v: R1(o.sp), r: o.army || undefined, l: o.lv || undefined, d: o.down > 0 ? n1(o.down) : undefined, n: o.dn || undefined, f: who(o.tg) || undefined, k: k < 0 ? undefined : k, c: k < 0 || !o.camp || !o.place.crew ? undefined : o.place.crew.indexOf(o.camp), z: o.hide ? 1 : undefined, w: o.sq ? o.sq.rv.i : undefined, x: o.sq ? [o.slot || 0, o.keep ? 1 : 0] : undefined, b: o.sq ? o.bag : undefined, u: o.kits, j: o.nd}); }
+    const keep = []; K.forEach((q, i) => { if (q.crew || q.up > 0 || q.due || q.blown || q.thin) keep.push([i, {on: q.on ? 1 : 0, up: n1(q.up), due: q.due ? 1 : 0, fuse: n1(q.fuse), blown: q.blown ? 1 : 0, cut: q.cut ? 1 : 0, tries: q.tries || 0, at: q.at ? q.at.map(n1) : 0, thin: q.thin || 0, wail: q.wail ? 1 : 0, c: q.crew ? q.crew.map(c => [c.role, R1(c.x), R1(c.z), R1(c.y), c.squad, c.post ? q.posts.indexOf(c.post) : -1, c.hide ? 1 : 0, R1(c.face), c.dead ? 1 : 0]) : 0}]); });
+    const L = {}; for (const [c, id] of this.locks) L[c] = id; const cut = {}; for (const i in this.cut_ || {}) { const q = this.cut_[i]; if (!q.done) cut[i] = {l: q.l, all: q.all, no: [...q.no].map(([a, s]) => [a, [...s]]), ok: [...q.ok], s: Math.max(3, Math.round((q.till - performance.now()) / 1000))}; }
+    return {all: all ? 1 : 0, b, men, bag, keep, L, cut, t: R.t, ids: H.ids, sq: H.squad, pile: this.pile, crews: C.map(c => c.save())};
+  }
+  // whoever holds something open says so again, and goes on
+  moved() { if (this.held) this.up({k: 'held', c: this.held}); this.miss.clear(); this.mt = 2; for (const [i, o] of this.byId || []) o.ago = Math.min(o.ago || 0, 1); }
+  on_held(m, id) { if (!this.locks.has(m.c)) this.locks.set(m.c, id); }
+  // this game no longer runs it. Everybody on foot becomes a picture of what the new host says
+  yield_() {
+    const R = this.R, H = R.H, W = R.W; this.byId = new Map(); for (const o of H.l) { this.byId.set(o.i, o); o.nx = o.x; o.ny = o.y; o.nz = o.z; o.nyaw = o.yaw; o.ago = 0; o.sq = o.tg = o.task = o.camp = o.place = o.bn = null; o.hide = 0; } for (const r of R.rvs) { r.bot = 0; r.crew = 0; r.loose = 0; } R.crews = null; H.sink = null; for (const q of this.mates.values()) q.nav = q.T.nav = undefined; W.navs = [W.nav]; for (const q of W.keep) { q.nav = q.hnav = q.man = null; q.nf = null; }
+    for (const i in this.cut_ || {}) clearTimeout(this.cut_[i].end); this.cut_ = null; this.locks.clear(); this.born = []; this.lost = []; this.sent9 = null; this.roles(); this.mt = 3;
+  }
+  // this game runs it from here on. S: what the last host left behind, was: who that was, sudden: he is gone
+  crown(S, was, sudden) {
+    const R = this.R, H = R.H, W = R.W, K = W.keep, old = this.mates.get(was), byId = this.byId || new Map(), fix = l => (l || []).filter(clean); this.waiting = false; this.sent9 = null; this.bt = 1; this.roles(); for (const q of this.mates.values()) this.scout(q); this.miss.clear();
+    for (const b of this.boxes.values()) if (b.per0 && !b.per) b.per = b.per0; for (const o of H.l) { o.stale = false; o.ago = 0; o.think = Math.random() * 3; o.hx = o.x; o.hz = o.z; o.tx = o.x; o.tz = o.z; o.tg = null; o.bn = null; o.mx = o.mz = o.vx = o.vz = 0; }
+    if (S) {
+      this.pile = Math.max(this.pile, S.pile || 0); H.ids = Math.max(S.ids || 0, ...H.l.map(o => o.i)) + (sudden ? 40 : 0); H.squad = (S.sq || 0) + 20;
+      for (const [c, d] of S.b) { const b = this.boxes.get(c); if (!b || !(d.g || d.per)) continue; if (this.held === c) continue; if (d.g) tidy(d.g); this.fill(b, d); this.hot9.add(c); if (b.kind === 'rv') this.stock(b); } for (const c in S.L) if (S.L[c] !== was || sudden !== 1) this.locks.set(c, S.L[c]); if (this.held) this.locks.set(this.held, this.me);
+      for (const [i, s] of S.keep) { const q = K[i]; if (!q) continue; const c = s.c; delete s.c; Object.assign(q, s, {due: s.due ? R.time + 1.5 : 0, at: s.at || null, wt: R.time, nf: null, nav: null, hnav: null, man: null}); q.crew = c ? c.map(a => ({role: a[0], x: a[1], z: a[2], y: a[3], squad: a[4], post: a[5] >= 0 ? q.posts[a[5]] : undefined, hide: a[6], face: a[7], dead: a[8]})) : null; }
+      R.crews = new Crews(R, this.mp, S.crews); const seen = new Set();
+      for (const s of S.men) {
+        const o = byId.get(s.i); seen.add(s.i); if (!o || o.dead) continue; const far = Math.hypot(o.nx - s.p[0], o.nz - s.p[2]); if (!sudden || !(o.nx !== undefined && far < 30)) { if (Math.hypot(o.x - s.p[0], o.z - s.p[2]) > 1.5) { o.x = s.p[0]; o.y = s.p[1]; o.z = s.p[2]; } o.yaw = s.y; }
+        Object.assign(o, {hp: s.h, max: s.m, st: s.s, squad: s.q, hx: s.e[0], hz: s.e[1], tx: s.e[2], tz: s.e[3], think: s.t, mag: s.g, arm_b: s.a[0], arm_h: s.a[1], sp: s.v, army: s.r || 0, lv: s.l || 0, down: s.d || 0, dn: s.n || 0, help: 0, hide: s.z || 0, kits: s.u, nd: s.j, lost: 0, los: 0, react: .3, cd: .3 + Math.random() * .5, rel: 0, swing: 0, burn: 0, stun: 0});
+        if (s.k !== undefined) { o.place = K[s.k]; if (s.c >= 0 && o.place.crew) { o.camp = o.place.crew[s.c]; if (o.camp && o.camp.post) { o.post = o.camp.post; } } } if (s.w !== undefined) { const c = R.crews.l.find(c => c.rv.i === s.w); if (c) { o.sq = c; o.slot = s.x[0]; o.keep = s.x[1]; o.bag = fix(s.b); c.men.push(o); c.squad = o.squad; } }
+        if (s.f) { o.tg = s.f[0] === 1 ? s.f[1] === this.me ? R.T : (this.mates.get(s.f[1]) || {}).T : byId.get(s.f[1]); if (!o.tg || o.tg.dead) o.tg = null; } if (!o.tg && o.st === 'fight') o.st = 'seek';
+      }
+      if (!sudden) for (const o of [...H.l]) if (!o.dead && !seen.has(o.i)) { H.l = H.l.filter(q => q !== o); H.drop(o); } for (const [i, l] of S.bag || []) { const o = byId.get(i); if (o) { o.bag = fix(l); o.sq = o.sq || {}; } }
+      for (const i in S.cut || {}) { const q = S.cut[i], D = this.cut_ = this.cut_ || {}, s = q.s * 1000; D[i] = {l: q.l, all: q.all, no: new Map(q.no.map(([a, l]) => [a, new Set(l)])), ok: new Set(q.ok), till: performance.now() + s, end: setTimeout(() => this.deal(+i), s)}; }
+      R.crews.ready();
+    } else R.crews = new Crews(R, this.mp, []);
+    if (sudden === 1) this.left(was); else if (!sudden) this.freeSeat(was); for (const r of R.rvs) if (r.auth === was && !r.out && (this.seats[r.i] || [])[0] !== was) r.auth = r.bot ? this.me : this.anyOf(r.own - 1, was); for (const r of R.rvs) if (!r.out) this.tellSeats(r.i);
+  }
   // who is still in there
   get left_() { return [...this.mates.values()].filter(m => !m.out && !m.dead); }
 }

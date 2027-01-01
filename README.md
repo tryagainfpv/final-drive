@@ -70,7 +70,7 @@ Press **Go**, start a lobby and send the invite link or the five-letter code. Up
 - RVs shove each other around. Hit one behind its back wheels while it is moving and it spins. A computer crew tries to get away when you bump it. Spun out, stopped or hit while parked, it gets out and fights.
 - What somebody packed goes back to him, whoever brings it out. What you found is split evenly once everybody has said OK. Click what you do not want.
 
-The host's computer runs the raid, so the host should stay until everybody is done. Players connect straight to each other, and the free public PeerJS server only introduces them. Some strict networks, such as schools and offices, block that.
+The host's computer runs the raid. When the host dies, gets out or disconnects, somebody who is still in there takes over, and the lobby code keeps working. Players connect straight to each other, and the free public PeerJS server only introduces them. Some strict networks, such as schools and offices, block that.
 
 ## Run it yourself
 

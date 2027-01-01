@@ -27,8 +27,9 @@ class Roads {
   way(a, b) { const n = this.P.length, D = new Float64Array(n).fill(1e9), F = new Int32Array(n).fill(-1), Q = [[0, a]]; D[a] = 0; while (Q.length) { let m = 0; for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[m][0]) m = i; const [d, u] = Q[m]; Q[m] = Q[Q.length - 1]; Q.pop(); if (d > D[u]) continue; if (u === b) break; for (const [v, w] of this.E[u]) if (d + w < D[v]) { D[v] = d + w; F[v] = u; Q.push([d + w, v]); } } const o = []; for (let u = b; u >= 0; u = F[u]) o.push(this.P[u]); return o.reverse(); }
 }
 export class Crews {
-  constructor(raid, mp) {
-    this.R = raid; this.l = []; this.roads = new Roads(raid.W); for (const t of mp.teams) if (t.ai) this.l.push(new Crew(this, raid.rvs.find(r => r.i === t.i), t));
+  // old: what the host before this one left behind
+  constructor(raid, mp, old) {
+    this.R = raid; this.l = []; this.roads = new Roads(raid.W); for (const t of mp.teams) if (t.ai) { const c = new Crew(this, raid.rvs.find(r => r.i === t.i), t); this.l.push(c); if (old) c.load(old.find(s => s.i === t.i)); }
     // one of a crew goes down instead of dying while there is somebody left to help him, like you
     raid.H.sink = (o, by) => { const c = o.sq; if (!c || o.down > 0 || by === 'bleed' || (o.dn || 0) > 2 || !c.up.some(q => q !== o) && !c.kit.length) return false; o.dn = (o.dn || 0) + 1; o.down = [60, 36, 18, 8][Math.min(3, o.dn - 1)]; o.hp = 45; o.help = 0; o.aiming = false; o.st = 'idle'; o.gox = null; o.tg = null; o.busy = 0; o.burn = 0; return true; };
   }
@@ -40,6 +41,8 @@ export class Crews {
   alarm(i) { const c = this.l.find(c => c.rv.i === i); if (!c || c.st === 'over' || c.st === 'stray') return; if (c.st === 'wait' || c.st === 'drive' && c.v < .6) { c.out(); c.st = 'stand'; c.tm = 0; c.aim(c.rv.x, c.rv.z, c.rv.y); } c.eject(); c.rush(); }
   // another RV ran into theirs
   rammed(rv, by, v) { const c = this.l.find(c => c.rv === rv); if (c && c.st !== 'over' && c.st !== 'stray') c.rammed(by, v); }
+  // everybody on foot is back with his crew: off they go
+  ready() { for (const c of this.l) c.resume(); }
   step(dt) { if (this.R.N.waiting) return; for (const c of this.l) if (c.st !== 'over') c.step(dt); }
 }
 class Crew {
@@ -48,11 +51,23 @@ class Crew {
     // one big place, and perhaps something small on the way
     const W = this.R.W, near = W.spots.filter(s => !s.on && s.road), big = R() < .3 ? W.heart : one(W.pois); this.trips = [big]; if (R() < .6 && near.length) this.trips.splice(R() < .5 ? 0 : 1, 0, one(near)); if (R() < .6) this.trips.push(one(W.pois.filter(p => p !== big)));
   }
+  // ---------- for the next host: what they were up to ----------
+  ref(p) { const W = this.R.W; if (!p) return 0; const i = W.pois.indexOf(p); if (i >= 0) return ['p', i]; if (p === W.heart) return ['h']; const j = W.spots.indexOf(p); return j >= 0 ? ['s', j] : 0; }
+  spot_(r) { const W = this.R.W; return !r ? null : r[0] === 'h' ? W.heart : W[r[0] === 'p' ? 'pois' : 'spots'][r[1]] || null; }
+  save() { const g = q => q && {x: q.x, z: q.z, y: q.y, pass: q.pass, c: q.b && q.b.c}; return {i: this.rv.i, st: this.st, tm: Math.round(this.tm), pa: this.pause, t: this.trips.map(p => this.ref(p)), pl: this.ref(this.place), g: this.gate && this.place && this.place.gates ? this.place.gates.indexOf(this.gate) : -1, go: this.goals.filter(q => !q.aid).map(g), gl: this.goal && !this.goal.aid ? g(this.goal) : 0, kit: this.kit, took: this.took, v: Math.round(this.v * 10) / 10, le: this.leaving ? 1 : 0, ex: this.exitAt, sn: Math.round(this.R.time - (this.since || this.R.time)), df: this.defend ? 1 : 0, road: this.path ? 1 : 0}; }
+  load(s) {
+    const rv = this.rv; if (!s || s.st === 'over') { this.st = 'over'; this.kit = []; rv.bot = 0; rv.crew = 0; return; } const W = this.R.W; this.old = s; this.kit = s.kit || []; for (const k of this.kit) k.bag = k.bag || []; rv.crew = this.kit.length; this.tm = s.tm; this.pause = s.pa; this.trips = s.t.map(r => this.spot_(r)).filter(Boolean); this.place = this.spot_(s.pl); this.gate = s.g >= 0 && this.place && this.place.gates ? this.place.gates[s.g] : null; this.took = s.took; this.v = s.v || 0; this.leaving = s.le; if (s.ex !== undefined) this.exitAt = s.ex; this.defend = s.df; this.since = this.R.time - s.sn;
+  }
+  // the men are there as well now
+  resume() {
+    const s = this.old; if (!s || this.st === 'over') return; this.old = null; const B = this.R.N.boxes, g = q => ({x: q.x, z: q.z, y: q.y, pass: q.pass, b: q.c ? B.get(q.c) : undefined}); this.goals = s.go.map(g); this.st = s.st; if (s.st === 'stray') { this.st = 'loot'; this.rv.bot = 0; this.rv.crew = 0; this.C.robbed(this.rv.i); return; } if (s.gl) { const q = g(s.gl); this.aim(q.x, q.z, q.y); Object.assign(this.goal, q); this.tm = s.tm; }
+    if (s.st === 'drive') { if (!this.leaving && this.place) { this.trips.unshift(this.place); this.gate9 = this.gate; } else if (this.leaving) this.trips = []; const v = this.v; this.next(); this.v = v; } else if (s.st === 'stand' && s.road && this.place && !this.leaving) this.trips.unshift(this.place); else if (s.st === 'loot' && !this.goal) this.turn();
+  }
   // on his feet
   get up() { return this.men.filter(o => !o.dead && !(o.down > 0)); }
   get lead() { const l = this.up; return l.find(o => !o.keep) || l[0]; }
   next() {
-    const W = this.R.W, G = this.C.roads, from = G.near(this.rv.x, this.rv.z), p = this.place = this.trips.shift(); let to, cut = 0; if (!p) { const e = W.exits[this.exitAt ?? (this.exitAt = one(this.rv.outs))]; to = G.at(e.road, e.i); this.leaving = 1; } else if (p.road) to = G.at(p.road, p.i); else { const g = one(p.gates.filter(g => g.road)); this.gate = g; const r = g.road, e = Math.hypot(r.p[0][0] - g.x, r.p[0][1] - g.z) < 20 ? 0 : r.p.length - 1; to = G.at(r, e); cut = 10; }
+    const W = this.R.W, G = this.C.roads, from = G.near(this.rv.x, this.rv.z), p = this.place = this.trips.shift(); let to, cut = 0; if (!p) { const e = W.exits[this.exitAt ?? (this.exitAt = one(this.rv.outs))]; to = G.at(e.road, e.i); this.leaving = 1; } else if (p.road) to = G.at(p.road, p.i); else { const g = p.gates.includes(this.gate9) ? this.gate9 : one(p.gates.filter(g => g.road)); this.gate9 = null; this.gate = g; const r = g.road, e = Math.hypot(r.p[0][0] - g.x, r.p[0][1] - g.z) < 20 ? 0 : r.p.length - 1; to = G.at(r, e); cut = 10; }
     const w = G.way(from, to); if (cut) w.splice(Math.max(2, w.length - cut)); this.rail(w); this.st = 'drive';
   }
   // the RV follows the road like a train follows its rails, only slower in the bends. Corners are rounded off first
@@ -159,8 +174,8 @@ class Crew {
   spoils(L) { const b = this.R.W.boxes.filter(b => b.body && !b.gone && !b.picked && !(b.o && b.o.sq === this) && Math.hypot(b.x - L.x, b.z - L.z) < 16).sort((a, b) => Math.hypot(a.x - L.x, a.z - L.z) - Math.hypot(b.x - L.x, b.z - L.z))[0]; if (!b || R() < .25) return; b.picked = 1; if (this.goal && !this.goal.aid) this.goals.unshift(this.goal); this.aim(b.x, b.z, this.R.W.floor(b.x, b.z, b.y)); this.goal.b = b; }
   turn(no) { const g = no ? null : this.goals.shift(); if (!g) { if (no) this.goals = []; this.st = 'home'; const [x, z] = this.rv.at(-2.6, -.4); this.aim(x, z, this.R.W.floor(x, z, this.rv.y + .6)); return; } this.aim(g.x, g.z, g.y); Object.assign(this.goal, g); }
   take(o, b) {
-    const N = this.R.N; if (!b || N.locks.has(b.c)) return; if (b.body) { this.R.roll(b); const per = b.per, gs = [per.pock, ...['bag', 'vest', 'top', 'pants'].map(k => per.slots[k] && per.slots[k].g)].filter(Boolean); for (const g of gs) for (const i of [...g.items]) if (o.bag.length < 12 && R() < .6) { g.items.splice(g.items.indexOf(i), 1); delete i.hid; o.bag.push(i); this.took++; } for (const k of ['primary', 'primary2', 'vest']) { const i = per.slots[k]; if (i && o.bag.length < 12 && R() < .45) { if (i.g) { if (i.g.items.length) continue; } per.slots[k] = null; o.bag.push(i); this.took++; } } this.R.redress(b); if (b.c) N.spread(b, this.R.me); return; }
-    this.R.W.open(b); for (const i of [...b.g.items]) if (o.bag.length < 12 && R() < .7) { b.g.items.splice(b.g.items.indexOf(i), 1); delete i.hid; o.bag.push(i); this.took++; }
+    const N = this.R.N; if (!b || N.locks.has(b.c)) return; if (b.body) { this.R.roll(b); const per = b.per, gs = [per.pock, ...['bag', 'vest', 'top', 'pants'].map(k => per.slots[k] && per.slots[k].g)].filter(Boolean); for (const g of gs) for (const i of [...g.items]) if (o.bag.length < 12 && R() < .6) { g.items.splice(g.items.indexOf(i), 1); delete i.hid; o.bag.push(i); this.took++; } for (const k of ['primary', 'primary2', 'vest']) { const i = per.slots[k]; if (i && o.bag.length < 12 && R() < .45) { if (i.g) { if (i.g.items.length) continue; } per.slots[k] = null; o.bag.push(i); this.took++; } } this.R.redress(b); if (b.c) { N.mark(b); N.spread(b, this.R.me); } return; }
+    N.mark(b); this.R.W.open(b); for (const i of [...b.g.items]) if (o.bag.length < 12 && R() < .7) { b.g.items.splice(b.g.items.indexOf(i), 1); delete i.hid; o.bag.push(i); this.took++; }
   }
   // where somebody who is down crawls to
   haven(o) { let b = 1e9, g = null; for (const q of this.up) { const d = Math.hypot(q.x - o.x, q.z - o.z); if (d < b) { b = d; g = q; } } const d = this.rv.gap(o.x, o.z); return d < b ? this.rv : g; }
