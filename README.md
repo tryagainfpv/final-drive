@@ -56,6 +56,7 @@ You need a keyboard and mouse. The game goes full screen when you press Start. Y
 Press **Go**, start a lobby and send the invite link or the five-letter code. Up to four people share one RV, and up to five crews are in the county at once. Every crew nobody picks is played by the computer.
 
 - The driver gets in and out at the driver's door. Everybody else uses the passenger door or the side door. The driver works the roof guns. With nobody at the wheel, the first passenger does.
+- Passengers lean out of their window to shoot: hold the right mouse button to lean out and aim, the left one to shoot. Look left or right to pick the side. Whoever leans out can be hit.
 - Every team has four ways out, and at least one of them is a dirt track. They are marked green on your map.
 - Every team votes for a captain in the lobby, and the captain's RV goes. Everybody on the team can put things in it.
 - Hold V to talk. In the lobby only your team hears you. Out there everybody within about 60 meters does, quieter the further away they are, unless you switch to your team with T. The lobby also has a text chat for everybody.
@@ -75,3 +76,5 @@ There is nothing to build. Serve the folder with any web server, for example `py
 Built with [three.js](https://threejs.org) (MIT license).
 
 The siren is a recording of a real one: [siren_low.wav](https://freesound.org/people/UncleSigmund/sounds/117118/) by UncleSigmund on Freesound (public domain, CC0).
+
+People walk, run and sneak with recorded movement from the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), which is free to use. The database was created with funding from NSF EIA-0196217.
