@@ -222,8 +222,8 @@ export class RV {
   get speed() { return this.f; }
   // in: t throttle -1..1, s steer -1..1, brake, boost. on: callbacks for hits
   step(dt, i, on) {
-    const s = this.st, W = this.W, d = this.d, dry = this.fuel <= 0, nit = i.boost && s.nitro && this.boost > 0 && i.t > 0 && !this.dead; if (this.dead) i = {t: 0, s: i.s, brake: 0}; this.boost = Math.max(0, Math.min(1, this.boost + (nit ? -dt / 2.5 : dt / 14)));
-    d.step(dt, i, Math.min(7.6, s.acc * 1.12) * (dry ? .4 : 1) * (nit ? 1.75 : 1), s.top * (dry ? .3 : 1) * (nit ? 1.5 : 1)); if (this.dead && Math.abs(this.f) > .1) { const k = Math.exp(-dt * .5); d.v.x *= k; d.v.z *= k; }
+    const s = this.st, W = this.W, d = this.d, dry = this.fuel <= 0, nit = i.boost && s.nitro && this.boost > 0 && i.t > 0 && !this.dead && !this.lame; if (this.dead || this.lame) i = {t: 0, s: i.s, brake: 0}; this.boost = Math.max(0, Math.min(1, this.boost + (nit ? -dt / 2.5 : dt / 14)));
+    d.step(dt, i, Math.min(7.6, s.acc * 1.12) * (dry ? .4 : 1) * (nit ? 1.75 : 1), s.top * (dry ? .3 : 1) * (nit ? 1.5 : 1)); if ((this.dead || this.lame) && Math.abs(this.f) > .1) { const k = Math.exp(-dt * .5); d.v.x *= k; d.v.z *= k; }
     this.read(); const sp = Math.hypot(d.v.x, d.v.z); if (!this.dead) this.fuel = Math.max(0, this.fuel - sp * dt * s.use * (nit ? 2 : 1)); this.thr = d.th; this.nit = nit; this.rpm = d.rpm; this.gear = d.gear;
     if (d.still < .6) { // walls, trees, wrecks
       const A = {x: 0, z: 0, yaw: this.yaw, hx: 1.27, hz: this.len / 2}; for (let pass = 0; pass < 2; pass++) { [A.x, A.z] = this.at(0, this.mid); let any = 0;

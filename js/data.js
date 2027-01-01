@@ -73,6 +73,7 @@ export const ITEMS = {
   coffee:   I('Coffee beans', 'food', 1, 1, .5, 65, 2, 1, 'People at the shop trade a lot for this.'),
   // tools
   lockpick: I('Lockpick set', 'tool', 1, 1, .1, 70, 5, 1, 'Opens a lock without noise. Used up.'),
+  hotwire:  I('Hot-wiring kit', 'tool', 2, 2, 1.6, 650, 1, 2, 'Starts another crew\'s empty RV at the driver\'s door. Takes 12 seconds, sets off the alarm, and burns out after one use. Your crew can only keep one RV running, so the old one stays behind.'),
   repair:   I('RV repair kit', 'tool', 2, 2, 4, 170, 1, 1, 'Use beside the RV to restore 150 hull and make the worst damaged part as good as new.'),
   welder:   I('Portable welder', 'tool', 2, 2, 3.4, 260, 1, 1, 'Hold F beside your RV to weld tires, turrets, armor and the hull back together. Runs on a small gas bottle. A propane tank refills it, and so does going home.', {gas: 100}),
   jerry:    I('Jerry can', 'tool', 2, 2, 9, 80, 1, 0, 'Use beside the RV to add 20 litres.'),
@@ -350,7 +351,7 @@ export const MELEE = {
 // Each row: [item, weight, min, max]. A container rolls this table several times.
 const T = {
   parts:    [['scrap', 20, 2, 5], ['bolts', 16, 4, 10], ['tape', 9, 1, 2], ['oil', 9, 1, 1], ['hose', 9, 1, 2], ['spring', 9, 1, 2], ['pipe', 8, 1, 2], ['engpart', 5, 1, 1], ['battery', 5, 1, 1], ['motor', 4, 1, 1], ['wire', 6, 1, 3]],
-  tools:    [['bolts', 16, 3, 8], ['tape', 14, 1, 2], ['wire', 12, 2, 4], ['spring', 9, 1, 2], ['crowbar', 5, 1, 1], ['lockpick', 7, 1, 2], ['repair', 5, 1, 1], ['welder', 3, 1, 1], ['hardhat', 4, 1, 1], ['wrench', 4, 1, 1], ['workgloves', 5, 1, 1], ['weldmask', 2, 1, 1], ['respirator', 3, 1, 1], ['motor', 5, 1, 1], ['scrap', 10, 2, 4]],
+  tools:    [['bolts', 16, 3, 8], ['tape', 14, 1, 2], ['wire', 12, 2, 4], ['spring', 9, 1, 2], ['crowbar', 5, 1, 1], ['lockpick', 7, 1, 2], ['repair', 5, 1, 1], ['welder', 3, 1, 1], ['hardhat', 4, 1, 1], ['wrench', 4, 1, 1], ['workgloves', 5, 1, 1], ['weldmask', 2, 1, 1], ['respirator', 3, 1, 1], ['motor', 5, 1, 1], ['scrap', 10, 2, 4], ['hotwire', .9, 1, 1]],
   bulk:     [['plate', 16, 1, 1], ['engpart', 9, 1, 1], ['battery', 9, 1, 1], ['pipe', 13, 1, 2], ['repair', 6, 1, 1], ['welder', 4, 1, 1], ['jerry', 5, 1, 1], ['scrap', 14, 4, 8], ['propane', 4, 1, 1]],
   ammo:     [['a9', 24, 15, 40], ['a45', 11, 10, 28], ['a12', 16, 6, 14], ['a556', 15, 10, 26], ['powder', 13, 1, 4], ['pipebomb', 3, 1, 1]],
   guns:     [['sawn', 11, 1, 1], ['shotgun', 13, 1, 1], ['trench', 2.6, 1, 1], ['lever', 12, 1, 1], ['rifle', 12, 1, 1], ['pistol', 12, 1, 1], ['p45', 8, 1, 1], ['revolver', 5.5, 1, 1], ['mac', 5, 1, 1], ['tommy', 1.6, 1, 1], ['dot', 1.4, 1, 1], ['grip', 1.1, 1, 1], ['gripkit', 1.8, 1, 1], ['choke', 1.6, 1, 1], ['saddle', 1.2, 1, 1], ['light', 1.5, 1, 1], ['xmag', 1, 1, 1], ['swire', 1, 1, 1], ['holo', .5, 1, 1], ['a12', 10, 6, 12], ['a556', 8, 8, 16], ['a9', 8, 10, 25], ['a45', 6, 8, 20]],
@@ -361,7 +362,7 @@ const T = {
   snacks:   [['chips', 16, 1, 1], ['energy', 14, 1, 2], ['water', 14, 1, 2], ['oil', 8, 1, 1], ['tape', 6, 1, 1], ['phone', 3, 1, 1], ['bandage', 6, 1, 1]],
   fuel:     [['jerry', 30, 1, 1], ['hose', 10, 1, 1], ['oil', 14, 1, 1], ['propane', 12, 1, 1], ['chem', 6, 1, 1]],
   register: [['cash', 60, 25, 140], ['jewel', 3, 1, 1], ['phone', 6, 1, 1], ['lockpick', 4, 1, 1], ['a9', 5, 6, 15]],
-  gadgets:  [['wire', 16, 2, 5], ['circuit', 14, 1, 2], ['phone', 11, 1, 1], ['camera', 8, 1, 1], ['motor', 7, 1, 1], ['battery', 5, 1, 1], ['optic', 6, 1, 1], ['console', 6, 1, 1], ['laptop', 5, 1, 1], ['gpu', 1.6, 1, 1]],
+  gadgets:  [['wire', 16, 2, 5], ['circuit', 14, 1, 2], ['phone', 11, 1, 1], ['camera', 8, 1, 1], ['motor', 7, 1, 1], ['battery', 5, 1, 1], ['optic', 6, 1, 1], ['console', 6, 1, 1], ['laptop', 5, 1, 1], ['gpu', 1.6, 1, 1], ['hotwire', 1.6, 1, 1]],
   premium:  [['laptop', 12, 1, 1], ['gpu', 6, 1, 1], ['camera', 11, 1, 1], ['console', 10, 1, 1], ['circuit', 14, 2, 3], ['s_sentry', 4, 1, 1], ['s_arc', 4, 1, 1], ['optic', 9, 1, 2]],
   safe:     [['cash', 26, 150, 480], ['watch', 13, 1, 1], ['jewel', 15, 1, 2], ['goldbar', 2.2, 1, 1], ['revolver', 5, 1, 1], ['s_saw', 3, 1, 1], ['s_comp', 3, 1, 1], ['s_sentry', 2, 1, 1], ['a556', 5, 8, 18]],
   kitchen:  [['beans', 18, 1, 2], ['chips', 10, 1, 1], ['chem', 12, 1, 2], ['silver', 6, 1, 1], ['coffee', 6, 1, 1], ['whiskey', 4, 1, 1], ['water', 12, 1, 2], ['cloth', 8, 1, 2]],
@@ -463,6 +464,7 @@ export const RECIPES = [
   {out: 'tacgloves', n: 1, need: {l_hide: 1, cloth: 1}, s: ['sew', 1]},
   {out: 'welder', n: 1, need: {propane: 1, pipe: 2, hose: 1, wire: 3}, s: ['bench', 2]},
   {out: 'repair', n: 1, need: {scrap: 4, bolts: 6, tape: 1}, s: ['bench', 1]},
+  {out: 'hotwire', n: 1, need: {circuit: 3, wire: 6, phone: 1, battery: 1}, s: ['bench', 2]},
   {out: 'crowbar', n: 1, need: {pipe: 1, scrap: 2}, s: ['bench', 1]},
   {out: 'bat', n: 1, need: {pipe: 1, bolts: 6, tape: 1}, s: ['bench', 1]},
   {out: 'plate', n: 1, need: {scrap: 6}, s: ['bench', 1]},
