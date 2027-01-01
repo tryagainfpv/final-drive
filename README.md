@@ -10,6 +10,7 @@ This is a prototype. Progress is saved in your browser.
 - The map stays the same. Where you start, your four ways out, the crash sites, the loot and the people change every raid
 - Four other crews, played by the computer, when you go alone. What they wear, carry and drive is measured on what you bring, in a lobby too
 - Better things the closer you get to the base. Very rarely something purple turns up anywhere
+- Every upgrade has a button that buys the parts traders sell and puts them in. An upgrade keeps what is in it, so you can bring the parts you have to find later
 - Track a trader's job or one upgrade, and whatever it still needs carries a yellow "!" or a green wrench out there. On the map the area where it can be found is shaded
 - An RV you can lengthen, armor and arm between raids
 - Grid inventory, crafting, trading, and 12 each of backpacks and armor

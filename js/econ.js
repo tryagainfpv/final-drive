@@ -155,6 +155,18 @@ const RUM = {
   heavy: {v: 250, t: () => 'I can hear which heavies are awake.', d: 'Marks the heavy in every walled place'},
   crews: {v: 300, t: () => 'The other crews are on the radio.', d: 'Shows where they start and where they leave'}
 };
+// ---------- filling an upgrade ----------
+// what an upgrade already holds, and what it still takes. Parts put into one stay there until it is built
+export const inside = (P, key) => (P.put || (P.put = {}))[key] || {}, lacks = (P, key, need) => { const p = inside(P, key), o = {}; for (const k in need) if (need[k] > (p[k] || 0)) o[k] = need[k] - (p[k] || 0); return o; };
+export function putIn(P, key, id, n) { const p = P.put[key] = inside(P, key); p[id] = (p[id] || 0) + n; }
+const ORDER = 1.25, sellers = id => TK.flatMap(t => STOCK[t].filter(q => q[0] === id).map(q => ({t, l: q[3]})));
+// who sells this, but not to you yet
+export const notYet = (P, id) => { const s = sellers(id).sort((a, b) => a.l - b.l)[0]; return s && s.l > trust(P, s.t).l ? s : null; };
+// what of it money can buy right now: from the shelves first, and what is not on them gets ordered in for a quarter more. Station parts are never ordered
+export function shopFor(P, need, cash = 1e12) {
+  const L = [], out = []; for (const id in need) { let n = need[id]; for (const q of TK.flatMap(t => (P.shop[t] || []).filter(s => s.id === id && s.n > 0 && s.l <= trust(P, t).l).map(s => ({t, s, u: cost(P, t, id, 100) / 100}))).sort((a, b) => a.u - b.u)) { const k = Math.min(n, q.s.n); if (k > 0) { L.push({...q, id, n: k}); n -= k; } } const o = n > 0 && !PARTS[id] && !LOCAL[id] && sellers(id).filter(q => q.l <= trust(P, q.t).l)[0]; if (o) L.push({t: o.t, id, n, u: cost(P, o.t, id, 100) / 100 * ORDER, order: 1}); }
+  L.sort((a, b) => a.u - b.u); let v = 0; for (const q of L) { const n = Math.min(q.n, Math.floor((cash - v) / q.u + 1e-6)); if (n < 1) continue; const c = Math.ceil(q.u * n); if (v + c > cash) continue; v += c; out.push({...q, n, v: c}); } return {l: out, v, all: L.every(q => out.some(o => o.id === q.id && o.t === q.t && !!o.order === !!q.order && o.n === q.n)), any: L.length};
+}
 export const rumor = o => ({v: RUM[o.k].v, t: RUM[o.k].t(o), d: RUM[o.k].d});
 
 // ---------- after every raid ----------
@@ -202,7 +214,7 @@ export function dressUp(P, k) {
 // ---------- saves ----------
 export function upgrade(P) {
   for (const t of TK) { const J = (P.jobs || {})[t]; if (J && !J.d) J.d = BEFORE[t].slice(0, J.c || 0); }
-  P.up = P.up || {stash: 1, st: {bench: 1}}; P.hold = P.hold || {}; P.tr = P.tr || {}; P.jobs = P.jobs || {}; P.back = P.back || []; P.sold = P.sold || {}; P.rumor = P.rumor || []; P.fits = P.fits || [null, null, null]; P.stash.h = Math.max(P.stash.h, STASH[P.up.stash - 1].rows); P.track = P.track || {j: [], u: null}; P.lent = P.lent || grid(8, 8); for (const i of P.lent.items.splice(0)) keep(P, i); if (!P.shop) restock(P); delete P.stock; if (!P.v || P.v < 3) { P.v = 3; const W = Object.values(P.person.slots); remake([P.stash, ...Object.values(P.hold), P.rv.store, P.person.pock, ...W.filter(i => i && i.g).map(i => i.g)], W, i => keep(P, i)); } return P;
+  P.up = P.up || {stash: 1, st: {bench: 1}}; P.hold = P.hold || {}; P.tr = P.tr || {}; P.jobs = P.jobs || {}; P.back = P.back || []; P.sold = P.sold || {}; P.rumor = P.rumor || []; P.fits = P.fits || [null, null, null]; P.put = P.put || {}; P.stash.h = Math.max(P.stash.h, STASH[P.up.stash - 1].rows); P.track = P.track || {j: [], u: null}; P.lent = P.lent || grid(8, 8); for (const i of P.lent.items.splice(0)) keep(P, i); if (!P.shop) restock(P); delete P.stock; if (!P.v || P.v < 3) { P.v = 3; const W = Object.values(P.person.slots); remake([P.stash, ...Object.values(P.hold), P.rv.store, P.person.pock, ...W.filter(i => i && i.g).map(i => i.g)], W, i => keep(P, i)); } return P;
 }
 // put away at home. What finds no room waits in the lost and found, for nothing
 export function keep(P, i) { delete i.by; if (addAny([...holds(P), P.stash], i)) return true; P.back.push({it: i, v: 0, left: 6}); return false; }
