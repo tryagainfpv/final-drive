@@ -1,6 +1,7 @@
 // The lobby: who is here, which team they are on, who is ready. The host keeps the list and everybody else gets copies.
 import {Net, newCode} from './net.js';
 import {rollRig} from './bots.js';
+import {measure} from './match.js';
 import {grid, add, fits, spot, ghosts, mark} from './inv.js';
 import {ITEMS} from './data.js';
 export const TEAMS = [{n: 'Red', c: '#ef5b4c'}, {n: 'Blue', c: '#58a6f0'}, {n: 'Green', c: '#63c77a'}, {n: 'Yellow', c: '#ffc93c'}, {n: 'Purple', c: '#b98cf0'}], SEATS = 4;
@@ -14,7 +15,7 @@ export class Party {
   async create() {
     if (this.busy) return; this.busy = 'Opening a lobby…'; this.err = ''; this.ui.lobby(); for (let i = 0; i < 4; i++) { const code = newCode(); this.net = this.wire(); try { await this.net.create(code); this.L = {code, ai: 1, p: [], rv: {}, on: 0}; this.seat({id: 0, name: this.name, team: 0, ready: 0, raid: 0, peer: this.net.peer.id}); break; } catch (e) { this.net.close(); this.net = null; if (e.message !== 'taken') { this.err = e.message; break; } } } this.busy = ''; this.ui.lobby();
   }
-  // one player on his own, and two crews of the computer's. Nothing leaves this machine
+  // one player on his own, and four crews of the computer's. Nothing leaves this machine
   alone() {
     if (this.L || this.busy || this.net) return false; const nil = () => {}; this.net = {links: new Map(), me: 0, host: true, peer: {id: ''}, to: nil, all: nil, up: nil, bin: nil, binAll: nil, close: nil}; this.L = {code: '', ai: 1, solo: 1, p: [], rv: {}, on: 0}; this.seat({id: 0, name: this.name, team: 0, ready: 1, raid: 0, peer: ''}); this.poll(); this.start(); return true;
   }
@@ -52,8 +53,10 @@ export class Party {
   }
   get can() { return this.host && !this.L.on && this.L.p.every(p => p.ready || p.id === 0); }
   start() {
-    if (!this.can) return; this.sync(1); this.pack.set(0, this.bag()); const seed = this.G.seed || Math.floor(Math.random() * 1e9), teams = [], bots = this.L.solo ? [1, 2, 3, 4].sort(() => Math.random() - .5).slice(0, 2) : [0, 1, 2, 3, 4], men = this.L.p.map(p => ({id: p.id, name: p.name, team: p.team, kit: this.pack.get(p.id).kit}));
-    for (let t = 0; t < 5; t++) { const l = this.L.p.filter(p => p.team === t), own = this.L.rv[t]; if (l.length) { const o = l.find(p => p.id === own) || l[0]; teams.push({i: t, ai: 0, owner: o.id, ids: [o.id, ...l.filter(p => p !== o).map(p => p.id)], rv: this.loaded(t, o.id) || this.pack.get(o.id).rv}); } else if (this.L.ai && bots.includes(t)) teams.push({i: t, ai: 1, owner: 0, ids: [], ...rollRig()}); }
+    if (!this.can) return; this.sync(1); this.pack.set(0, this.bag()); const seed = this.G.seed || Math.floor(Math.random() * 1e9), teams = [], men = this.L.p.map(p => ({id: p.id, name: p.name, team: p.team, kit: this.pack.get(p.id).kit}));
+    for (let t = 0; t < 5; t++) { const l = this.L.p.filter(p => p.team === t), own = this.L.rv[t]; if (l.length) { const o = l.find(p => p.id === own) || l[0]; teams.push({i: t, ai: 0, owner: o.id, ids: [o.id, ...l.filter(p => p !== o).map(p => p.id)], rv: this.loaded(t, o.id) || this.pack.get(o.id).rv}); } }
+    // every crew of the computer's takes one of the players' crews as its measure, and is about as many
+    if (this.L.ai) { const us = [...teams], any = l => l[Math.floor(Math.random() * l.length)]; for (let t = 0; t < 5; t++) if (!us.some(q => q.i === t)) { const q = any(us), n = q.ids.length < 2 ? any([1, 2, 2, 2, 3]) : Math.max(2, Math.min(SEATS, q.ids.length + any([-1, 0, 0, 1]))), kits = men.filter(m => q.ids.includes(m.id)).map(m => measure(m.kit)); teams.push({i: t, ai: 1, owner: 0, ids: [], ...rollRig(q.rv.fit, n), like: Array.from({length: n}, () => any(kits))}); } teams.sort((a, b) => a.i - b.i); }
     this.L.on = 1; for (const p of this.L.p) p.raid = 1; const d = {seed, t: Math.random() * .1, teams, men, solo: this.L.solo ? 1 : 0}; this.net.all({k: 'start', d}); this.tell(); this.begin(d);
   }
   begin(d) { this.starting = 1; for (const t of d.teams) t.rv.store.sh = 1; this.G.goTogether({...d, me: this.me, host: this.host, party: this}); }

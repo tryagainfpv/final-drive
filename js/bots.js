@@ -5,14 +5,16 @@ import {THREE} from './gfx.js';
 import {ITEMS, GUNS, BOXES} from './data.js';
 import {make, add, grid, rollBox, rvStats} from './inv.js';
 import {Nav} from './world.js';
+import {revs} from './drive.js';
 import {dress} from './dress.js';
+import {rigLike, worth} from './match.js';
 const R = Math.random, rnd = (a, b) => a + R() * (b - a), one = l => l[Math.floor(R() * l.length)], cl = (v, a, b) => Math.max(a, Math.min(b, v)), q0 = new THREE.Quaternion(), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-// an RV somebody has already put work into, with what they took before you met them
-export function rollRig() {
-  const fit = {}, put = (s, l, p) => { if (R() < p) fit[s] = one(l); }; put('ram', ['bullbar', 'bullbar', 'plow', 'spikes'], .55); put('armor', ['sheet', 'sheet', 'steel', 'comp'], .6); put('sides', ['barbs', 'scythes'], .25); put('roof1', ['mg', 'mg', 'scatter'], .5); if (fit.roof1) put('roof2', ['mg', 'scatter'], .25); put('sec1', ['cargo', 'cargo', 'medbay', 'workshop'], .5); if (fit.sec1) put('sec2', ['cargo', 'cargo', 'medbay'], .3); put('engine', ['tuned', 'tuned', 'turbo'], .4); put('tires', ['mud', 'monster'], .45); put('tank', ['tank2'], .3); put('util', ['floods', 'sentry'], .3);
+// an RV somebody has already put work into, with what they took before you met them. fit: the RV of a player it is measured on
+export function rollRig(like, n = 2) {
+  const fit = rigLike(like), rich = Math.min(1, worth(like) / 6000);
   const s = rvStats(fit), store = grid(8, s.rows), all = ['toolbox', 'toolbox', 'partshelf', 'bulkrack', 'guncase', 'ammobox', 'foodshelf', 'foodshelf', 'medshelf', 'medcase', 'milcrate', 'footlocker', 'techcage', 'luggage', 'luggage', 'cabinet', 'safe', 'stockbox'].filter(k => BOXES[k]); for (const g of s.guns) if (g.ammo) for (let i = 0; i < 2; i++) add(store, make(g.ammo, g.ammo === 'a556' ? 60 : 12));
-  for (let i = 0, n = 3 + Math.floor(R() * 5 + s.rows / 5); i < n; i++) for (const it of rollBox(one(all)).items) if (it.id !== 'cash') add(store, it); for (const [id, a, b] of [['a9', 20, 60], ['bandage', 1, 3], ['water', 1, 3], ['beans', 1, 3], ['scrap', 3, 9]]) if (R() < .6) add(store, make(id, Math.round(rnd(a, b))));
-  return {rv: {fit, hull: Math.round(s.hull * rnd(.7, 1)), fuel: Math.round(s.tank * rnd(.6, 1)), store}, crew: 2 + Math.floor(R() * 2.6)};
+  for (let i = 0, n = 2 + Math.floor(R() * 3 + rich * 4); i < n; i++) for (const it of rollBox(one(all)).items) if (it.id !== 'cash') add(store, it); for (const [id, a, b] of [['a9', 20, 60], ['bandage', 1, 3], ['water', 1, 3], ['beans', 1, 3], ['scrap', 3, 9]]) if (R() < .6) add(store, make(id, Math.round(rnd(a, b))));
+  return {rv: {fit, hull: Math.round(s.hull * rnd(.7, 1)), fuel: Math.round(s.tank * rnd(.6, 1)), store}, crew: n};
 }
 // every road point is a place to be, joined to its neighbours. Good enough to find a way from anywhere to anywhere
 class Roads {
@@ -40,9 +42,9 @@ export class Crews {
 }
 class Crew {
   constructor(C, rv, t) {
-    this.C = C; this.R = C.R; this.rv = rv; this.t = t; this.men = []; this.kit = Array.from({length: t.crew || 3}, () => ({hp: 100, bag: []})); rv.bot = 1; rv.crew = this.kit.length; this.v = 0; this.st = 'wait'; this.tm = 0; this.pause = rnd(3, 25); this.nav = new Nav(this.R.W); this.R.W.navs.push(this.nav); this.goal = null; this.goals = []; this.took = 0; this.squad = ++this.R.H.squad;
+    this.C = C; this.R = C.R; this.rv = rv; this.t = t; this.men = []; this.kit = Array.from({length: t.crew || 3}, (_, i) => ({hp: 100, bag: [], like: t.like && t.like[i % t.like.length]})); rv.bot = 1; rv.crew = this.kit.length; this.v = 0; this.st = 'wait'; this.tm = 0; this.pause = rnd(3, 25); this.nav = new Nav(this.R.W); this.R.W.navs.push(this.nav); this.goal = null; this.goals = []; this.took = 0; this.squad = ++this.R.H.squad;
     // one big place, and perhaps something small on the way
-    const W = this.R.W, near = W.spots.filter(s => !s.on && s.road), big = R() < .45 ? W.heart : one(W.pois); this.trips = [big]; if (R() < .6 && near.length) this.trips.splice(R() < .5 ? 0 : 1, 0, one(near)); if (R() < .6) this.trips.push(one(W.pois.filter(p => p !== big)));
+    const W = this.R.W, near = W.spots.filter(s => !s.on && s.road), big = R() < .3 ? W.heart : one(W.pois); this.trips = [big]; if (R() < .6 && near.length) this.trips.splice(R() < .5 ? 0 : 1, 0, one(near)); if (R() < .6) this.trips.push(one(W.pois.filter(p => p !== big)));
   }
   // on his feet
   get up() { return this.men.filter(o => !o.dead && !(o.down > 0)); }
@@ -62,22 +64,22 @@ class Crew {
     for (const o of this.R.rvs) if (o !== rv && !o.out) { const [x, z] = rv.local(o.x, o.z); if (z > 0 && z < 17 && Math.abs(x) < 2.9) { top = 0; if (this.v < 1) this.jam = (this.jam || 0) + dt; } } if (this.jam > 1.5 && left < 80 && !this.leaving) { this.jam = 0; return true; } if (this.jam > 2.5) { top = 6; this.side = 5.2; if (this.jam < 3) this.jam = 3; this.jam += dt; if (this.jam > 11) { this.jam = 0; this.side = 0; } } this.v += cl(top - this.v, -7 * dt, 3.6 * dt); if (this.v < .05 && top <= .3) this.v = 0;
     this.s += this.v * dt; const f = Math.exp(-this.v * dt / 7), p = this.on(this.s); this.off = this.off.map(v => v * f); this.turnIn *= f; this.sd = (this.sd || 0) + cl((this.side || 0) - (this.sd || 0), -2.2 * dt, 2.2 * dt); const yaw = this.dir(this.s) + this.turnIn, y = rv.d.p.y; q0.copy(rv.d.q); rv.d.steer = cl(wrap(this.dir(this.s + 6) - yaw), -.5, .5); this.set(p[0] + this.off[0] - Math.cos(yaw) * this.sd, p[1] + this.off[1] + Math.sin(yaw) * this.sd, yaw, q0, y, dt); rv.fuel = Math.max(1, rv.fuel - this.v * dt * rv.st.use * .5); return left < 1;
   }
-  set(x, z, yaw, q, y, dt) { const rv = this.rv, d = rv.d; d.place(x, z, yaw); if (q) { d.q.copy(q.slerp(d.q, Math.min(1, dt * 7))); d.p.y = y + (d.p.y - y) * Math.min(1, dt * 9); } d.v.set(Math.sin(yaw) * this.v, 0, Math.cos(yaw) * this.v); d.still = 0; for (const w of d.ws) { w.rot += this.v * dt / w.R; if (w.st) w.st1 = d.steer; } rv.read(); rv.thr = this.v > .5 ? .5 : 0; rv.rpm = 800 + this.v * 120; rv.pose(); if (this.v > 4) this.R.H.noise(rv.x, rv.z, 34); }
+  set(x, z, yaw, q, y, dt) { const rv = this.rv, d = rv.d; d.place(x, z, yaw); if (q) { d.q.copy(q.slerp(d.q, Math.min(1, dt * 7))); d.p.y = y + (d.p.y - y) * Math.min(1, dt * 9); } d.v.set(Math.sin(yaw) * this.v, 0, Math.cos(yaw) * this.v); d.still = 0; for (const w of d.ws) { w.rot += this.v * dt / w.R; if (w.st) w.st1 = d.steer; } rv.read(); rv.thr = this.v > .5 ? .45 : 0; [this.gr, rv.rpm] = revs(this.gr || 1, this.v / 21); rv.pose(); if (this.v > 4) this.R.H.noise(rv.x, rv.z, 34); }
   out() {
     const H = this.R.H, rv = this.rv, n = this.kit.length; this.v = 0; this.set(rv.x, rv.z, rv.yaw, null, 0, 0);
     // who stays: one inside if there is a gun on the roof that still works, and one or two outside to watch the RV
     const gun = rv.v.turrets.some(t => !t.out) && (n > 2 || n === 2 && R() < .5) ? 1 : 0, kit = this.kit; this.kit = gun ? kit.splice(R() * n | 0, 1) : []; rv.crew = this.kit.length; const k = kit.length, keep = k > 3 && R() < .45 ? 2 : k > 2 || gun && k > 1 && R() < .35 ? 1 : 0; kit.forEach((q, i) => this.step_out(q, i, i >= k - keep));
   }
   step_out(k, i, keep) {
-    const H = this.R.H, W = this.R.W, rv = this.rv, [x, z] = rv.at(i % 2 ? -2.1 : 2.1, i < 2 ? 2.2 : -.6 - i * .4), y = W.floor(x, z, rv.y + .6); if (k.as) k.as.i = ++H.ids; const o = H.spawn('raider', x, z, 'idle', this.squad, y, i % 2, k.as); if (!o) { this.kit.push(k); rv.crew = this.kit.length; return null; }
-    if (!k.as) { if (!o.wear.vest && R() < .7) o.wear.vest = one(['chestrig', 'chestrig', 'police', 'scraparmor', 'padvest', 'police']); if (!o.wear.bag) o.wear.bag = one(['bag1', 'duffel', 'assaultpack', 'bag2', 'sling']); if (!o.wear.head && R() < .5) o.wear.head = one(['combathelm', 'cap', 'beanie', 'pot']); o.look = dress(o.wear, o.opt); o.a.pz = o.look.z; o.arm_b = 1 - (1 - (ITEMS[o.wear.vest]?.arm || 0)) * (1 - (ITEMS[o.wear.top]?.arm || 0)); o.arm_h = 1 - (1 - (ITEMS[o.wear.head]?.arm || 0)) * (1 - (ITEMS[o.wear.face]?.arm || 0)); }
+    const H = this.R.H, W = this.R.W, rv = this.rv, [x, z] = rv.at(i % 2 ? -2.1 : 2.1, i < 2 ? 2.2 : -.6 - i * .4), y = W.floor(x, z, rv.y + .6); if (k.as) k.as.i = ++H.ids; const o = H.spawn('raider', x, z, 'idle', this.squad, y, i % 2, k.as, k.like); if (!o) { this.kit.push(k); rv.crew = this.kit.length; return null; }
+    if (!k.as && !k.like) { if (!o.wear.vest && R() < .7) o.wear.vest = one(['chestrig', 'chestrig', 'police', 'scraparmor', 'padvest', 'police']); if (!o.wear.bag) o.wear.bag = one(['bag1', 'duffel', 'assaultpack', 'bag2', 'sling']); if (!o.wear.head && R() < .5) o.wear.head = one(['combathelm', 'cap', 'beanie', 'pot']); o.look = dress(o.wear, o.opt); o.a.pz = o.look.z; o.arm_b = 1 - (1 - (ITEMS[o.wear.vest]?.arm || 0)) * (1 - (ITEMS[o.wear.top]?.arm || 0)); o.arm_h = 1 - (1 - (ITEMS[o.wear.head]?.arm || 0)) * (1 - (ITEMS[o.wear.face]?.arm || 0)); }
     o.team = rv.i + 1; o.sq = this; o.bag = k.bag; o.hp = k.hp; o.dn = k.dn || 0; o.yaw = rv.yaw; o.slot = i; o.keep = keep ? 1 : 0; this.men.push(o); return o;
   }
   // the one inside comes out, by the door on the far side from whoever is at it
   eject() { const k = this.kit.shift(); if (!k) return; this.rv.crew = this.kit.length; const o = this.step_out(k, 5, 1); if (o) o.stun = .4; }
   // everybody back to the RV, something is wrong there
   rush() { if (this.st !== 'loot' || this.C.R.time < (this.calm || 0)) return; this.calm = this.C.R.time + 25; if (this.goal && !this.goal.aid) this.goals.unshift(this.goal); this.st = 'home'; this.defend = 1; const [x, z] = this.rv.at(-2.6, -.4); this.aim(x, z, this.R.W.floor(x, z, this.rv.y + .6)); for (const o of this.up) if (o.st === 'seek') o.st = 'idle'; }
-  back() { const H = this.R.H, rv = this.rv; for (const o of this.men) if (!o.dead && !(o.down > 0)) { this.kit.push({hp: Math.min(100, o.hp + 40), dn: o.dn, bag: [], as: {i: 0, w: o.wear, a: o.arm, q: o.att, o: o.opt, s: o.seed, g: o.grime, c: o.sc}}); for (const it of o.bag) add(this.t.rv.store, it); H.l = H.l.filter(q => q !== o); H.drop(o); } this.men = this.men.filter(o => H.l.includes(o)); rv.crew = this.kit.length; }
+  back() { const H = this.R.H, rv = this.rv; for (const o of this.men) if (!o.dead && !(o.down > 0)) { this.kit.push({hp: Math.min(100, o.hp + 40), dn: o.dn, bag: [], like: 0, as: {i: 0, w: o.wear, a: o.arm, q: o.att, o: o.opt, s: o.seed, g: o.grime, c: o.sc}}); for (const it of o.bag) add(this.t.rv.store, it); H.l = H.l.filter(q => q !== o); H.drop(o); } this.men = this.men.filter(o => H.l.includes(o)); rv.crew = this.kit.length; }
   aim(x, z, y) { this.goal = {x, z, y}; this.tm = 0; this.dig = 0; this.nav.flow(x, z, y); }
   // what is worth opening here, near things first
   plan() {

@@ -20,8 +20,8 @@ export const setBg = v => { snd.bg = v; };
 // The sirens of places, up to three at once. A recording of a real one with its pitch held still, played faster and slower the way the motor winds up and runs down.
 // l: [{key, x, y, z, d}], nearest first. Loud under the post, far down the road no more than a hint of it
 const horns = new Map(), TURN = 110045 / 44100; let wailB = null, yard9 = null; export const primeSiren = () => { if (wailB || !c) return; wailB = {}; fetch('assets/siren.mp3' + new URL(import.meta.url).search).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b)).then(b => { wailB.b = b; }).catch(() => { wailB = null; }); };
-export function sirens(l) {
-  if (!c) return; l = l.filter(q => q.d < 560).slice(0, 3); const t = c.currentTime; for (const [k, h] of horns) if (!l.some(q => q.key === k)) { h.s.playbackRate.cancelScheduledValues(t); h.s.playbackRate.setTargetAtTime(.16, t, 1.7); h.g.gain.setTargetAtTime(0, t, 1.5); const x = h; setTimeout(() => { x.s.stop(); x.g.disconnect(); x.at.end(); }, 7000); horns.delete(k); }
+export function sirens(l, cut) {
+  if (!c) return; l = l.filter(q => q.d < 560).slice(0, 3); const t = c.currentTime; for (const [k, h] of horns) if (!l.some(q => q.key === k)) { h.s.playbackRate.cancelScheduledValues(t); h.g.gain.cancelScheduledValues(t); if (!cut) h.s.playbackRate.setTargetAtTime(.16, t, 1.7); h.g.gain.setTargetAtTime(0, t, cut ? .12 : 1.5); const x = h; setTimeout(() => { x.s.stop(); x.g.disconnect(); x.at.end(); }, cut ? 900 : 7000); horns.delete(k); }
   if (l.length && !(wailB && wailB.b)) { primeSiren(); return; }
   for (const q of l) {
     let h = horns.get(q.key); if (!h) { if (!yard9) { const d = c.createDelay(1), f = c.createBiquadFilter(), k = c.createGain(), w = c.createGain(); d.delayTime.value = .33; f.type = 'lowpass'; f.frequency.value = 1100; k.gain.value = .42; w.gain.value = .34; d.connect(f).connect(k).connect(d); f.connect(w).connect(out); yard9 = d; } const s = c.createBufferSource(), g = c.createGain(), at = place(); s.buffer = wailB.b; s.loop = true; s.loopStart = .2; s.loopEnd = .2 + TURN; s.playbackRate.value = .2; g.gain.value = 0; s.connect(g).connect(at.in); g.connect(yard9); s.start(0, .2 + Math.random() * 2); h = {s, g, at, t0: t}; horns.set(q.key, h); }
@@ -119,15 +119,16 @@ export function at(n, x, z, v = 1, y = ear.y) {
 // ---------- people talking ----------
 export const decode = b => c ? c.decodeAudioData(b) : Promise.resolve(null);
 // how much of it reaches you from there, and how dull it gets on the way
-function reach(x, y, z, v) { const d = Math.hypot(x - ear.x, y - ear.y, z - ear.z); let k = v / (1 + Math.max(0, d - 2) * .075) * Math.max(0, 1 - d / 130), f = 2600 + 17000 * Math.exp(-d / 45); if (d > 2.5 && ear.sees && !ear.sees(x, y, z)) { f = Math.max(950, Math.min(f, 7000) * .36); k *= .72; } if (ear.inside) { f = Math.min(f, 3800); k *= .8; } return [k, f]; }
+// R: how far away nothing of it is left
+function reach(x, y, z, v, R = 11) { const d = Math.hypot(x - ear.x, y - ear.y, z - ear.z); let k = v / (1 + Math.pow(Math.max(0, d - 1.2) / 2.6, 1.4)) * Math.max(0, Math.min(1, (R - d) / (R * .5))), f = 2400 + 17000 * Math.exp(-d / 9); if (d > 2.5 && ear.sees && !ear.sees(x, y, z)) { f = Math.max(950, Math.min(f, 7000) * .36); k *= .72; } if (ear.inside) { f = Math.min(f, 3800); k *= .8; } return [k, f]; }
 // plays one recorded line: somewhere in the world, over the radio, or right next to you
 export function utter(b, o) {
   if (!c || c.state !== 'running') return null; const s = c.createBufferSource(), g = c.createGain(), v = o.v ?? 1, t = c.currentTime; s.buffer = b; let P = null, alive = 1;
-  if (o.at) { const [k, f] = reach(...o.at, v); P = source(out, f).move(...o.at); kept.add(P); g.gain.value = k; s.connect(g).connect(P.in); }
+  if (o.at) { const [k, f] = reach(...o.at, v, o.far); P = source(out, f).move(...o.at); if (snd.head) P.p.panningModel = 'HRTF'; kept.add(P); g.gain.value = k; s.connect(g).connect(P.in); }
   else if (o.radio) { const h = c.createBiquadFilter(), l = c.createBiquadFilter(), w = c.createWaveShaper(), q = new Float32Array(257); h.type = 'highpass'; h.frequency.value = 420; l.type = 'lowpass'; l.frequency.value = 3100; for (let i = 0; i < 257; i++) q[i] = Math.tanh((i / 128 - 1) * 2.6) * .8; w.curve = q; g.gain.value = v * .8; s.connect(h).connect(w).connect(l).connect(g).connect(out); S.squelch(.5); }
   else { g.gain.value = v; s.connect(g).connect(out); }
   if (amb && !o.at) amb.hush(3); const done = () => { if (!alive) return; alive = 0; if (P) { kept.delete(P); P.end(); } else g.disconnect(); if (o.radio) S.squelch(.35); if (o.end) o.end(); }; s.onended = done; s.start(t + .01);
-  return {stop(f = .06) { if (!alive) return; o.end = null; g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, f / 3); try { s.stop(c.currentTime + f * 1.5); } catch (e) {} }, move(x, y, z) { if (!P || !alive) return; const [k, f] = reach(x, y, z, v); P.move(x, y, z, f); g.gain.setTargetAtTime(k, c.currentTime, .08); }};
+  return {stop(f = .06) { if (!alive) return; o.end = null; g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, f / 3); try { s.stop(c.currentTime + f * 1.5); } catch (e) {} }, move(x, y, z) { if (!P || !alive) return; const [k, f] = reach(x, y, z, v, o.far); P.move(x, y, z, f); g.gain.setTargetAtTime(k, c.currentTime, .08); }};
 }
 // a bullet goes past: x, y, z is where it is nearest to your head, dx, dy, dz where it is going
 export function whiz(x, y, z, dx, dy, dz, v = 1.7) { if (!c || c.state !== 'running') return; const l = Math.hypot(dx, dy, dz) || 1, k = 4.5 / l, o = source(out, 20000).move(x - dx * k, y - dy * k, z - dz * k); o.fixed = 1; o.b.pan.value = side(x, z)[0] * .7; o.till = c.currentTime + .6; going.push(o); o.fly(x + dx * k, y + dy * k, z + dz * k, .12); dest = o.in; try { play('whiz', v, .001); } finally { dest = out; } }

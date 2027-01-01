@@ -6,6 +6,10 @@ export const SURF = {asphalt: [.98, .13, .15, .86, 0, 0], dirt: [.84, .2, .22, .
 const curve = (s, k) => { const C = 2 - Math.asin(k) * .63662, B = 1.95 / C, z = Math.tan(1.5708 / C), E = (B - z) / (B - Math.atan(B)), x = B * s; return Math.sin(C * Math.atan(x - E * (x - Math.atan(x)))); };
 const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), up = new V(), f = new V(), n = new V(), r = new V(), a = new V(), b = new V(), vc = new V(), F = new V(), T = new V(), t = new V(), l = new V(), c = new V(), Y = new V(0, 1, 0);
 const cross = (p, d, m) => c.crossVectors(p, d).multiplyScalar(m);
+// five gears. STE: how fast each one goes, as a share of the top speed. It changes up early, at about 2900, and in the last one it sits between 2400 and 2900
+const STE = [.15, .3, .48, .7, 1], IDLE = 700, PULL = 2250, shift = (g, k) => g < 5 && k > STE[g - 1] * .97 ? g + 1 : g > 1 && k < STE[g - 2] * .74 ? g - 1 : g;
+// the same for an RV that nobody steers by hand. g: the gear it is in, k: its speed as a share of the top speed
+export const revs = (g, k) => { g = shift(g, k); return [g, IDLE + Math.min(1.06, k / STE[g - 1]) * PULL]; };
 export class Drive {
   // o: W world, wheels [{x, z, R, st}], m mass, front, rear, w half width, acc, top, off (0 stock tyres, 1 the best)
   constructor(o) {
@@ -32,7 +36,7 @@ export class Drive {
     let th = 0, br = 0, dir = this.dir || 1; if (i.t > .05) { if (vf < -.7) br = i.t; else { dir = 1; th = i.t; } } else if (i.t < -.05) { if (vf > .7) br = -i.t; else { dir = -1; th = -i.t; } } this.dir = dir; const hand = i.brake ? 1 : 0, park = !i.t && Math.abs(vf) < .7 ? 1 : 0; if (i.brake) { br = Math.max(br, .45); th *= .3; }
     this.th += (th - this.th) * Math.min(1, dt * 7); this.br = br;
     // gears are for the ear and for the short gap in the pull when they change
-    { const g = 5, k = Math.max(0, vf) / this.top, ste = [.16, .32, .5, .74, 1.2]; if (dir < 0) this.gear = -1; else { if (this.gear < 1) this.gear = 1; if (this.sh <= 0) { if (this.gear < g && k > ste[this.gear - 1] * .97) { this.gear++; this.sh = .22; } else if (this.gear > 1 && k < ste[this.gear - 2] * .74) this.gear--; } } this.sh -= dt; const span = dir < 0 ? 7 : ste[this.gear - 1] * this.top; let om = 0; for (const w of this.ws) om += Math.abs(w.om * w.R); om /= this.ws.length; const e = cl(om / span, 0, 1.12), wr = Math.max(650 + this.th * (650 + 500 * (1 - e)), 900 * (om > .5 ? 1 : 0) + e * 2700); this.rpm += ((this.sh > 0 ? wr * .75 : wr) - this.rpm) * Math.min(1, dt * 9); }
+    { const k = Math.max(0, vf) / this.top; if (dir < 0) this.gear = -1; else { if (this.gear < 1) this.gear = 1; if (this.sh <= 0) { const g = shift(this.gear, k); if (g > this.gear) this.sh = .26; this.gear = g; } } this.sh -= dt; const span = dir < 0 ? 7 : STE[this.gear - 1] * this.top; let om = 0; for (const w of this.ws) om += Math.abs(w.om * w.R); om /= this.ws.length; const e = cl(om / span, 0, 1.06), wr = Math.max(620 + this.th * (480 + 350 * (1 - e)), (om > .5 ? IDLE : 0) + e * PULL); this.rpm += ((this.sh > 0 ? wr * .8 : wr) - this.rpm) * Math.min(1, dt * 7); }
     const pull = power * Math.max(0, 1 - Math.pow(Math.max(0, vf * dir) / (dir > 0 ? top : 7), 1.7)) * (this.sh > 0 && dir > 0 ? .25 : 1) * (dir < 0 ? .7 : 1), N = Math.max(1, Math.ceil(dt / .0042)), h = dt / N; this.wade = this.W.tide ? cl(this.W.tide(this.p.x, this.p.z) - this.W.h(this.p.x, this.p.z), 0, 1.2) : 0;
     for (let k = 0; k < N; k++) this.sub(h, this.th * pull * this.m * dir, br, hand, park, vf);
     const q = this.q; q.normalize(); if (!isFinite(this.p.x + this.v.x + q.w)) this.place(this.lx || 0, this.lz || 0, 0); else { this.lx = this.p.x; this.lz = this.p.z; }
