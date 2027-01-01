@@ -14,7 +14,7 @@ export class Net {
   async create(code) {
     this.host = true; const p = await this.open(PRE + code); p.on('connection', c => c.on('open', () => {
       if (this.links.size >= ROOM - 1 || (c.metadata || {}).v !== VER) { c.send(JSON.stringify({k: 'no', t: this.links.size >= ROOM - 1 ? 'That lobby is full' : 'You two have different versions of the game. Both of you, reload the page.'})); setTimeout(() => c.close(), 600); return; }
-      const id = this.next++; this.wire(id, c); this.to(id, {k: 'hi', id}); this.on.join(id, c.metadata || {}); }));
+      const id = this.next++; this.wire(id, c); this.to(id, {k: 'hi', id}); this.on.join(id, {...(c.metadata || {}), peer: c.peer}); }));
   }
   async join(code, info) {
     const p = await this.open(); return new Promise((ok, no) => { const c = p.connect(PRE + code, {reliable: true, serialization: 'raw', metadata: {...info, v: VER}}), t = setTimeout(() => no(new Error('No answer. The host may be behind a strict network')), 20000); this.fail = e => { clearTimeout(t); no(e); };

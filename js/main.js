@@ -12,6 +12,7 @@ import {setWear, itemMesh} from './items3d.js';
 import {Actor} from './actors.js';
 import {dress, SKIN} from './dress.js';
 import {Party} from './party.js';
+import {Voice} from './voice.js';
 import {fitout} from './bays.js';
 import {shops} from './next.js';
 import {yard, lose, bare, home as homeRV} from './fleet.js';
@@ -29,7 +30,7 @@ function fresh() {
 // saves from the first prototype had fewer slots
 function mend(P) { if (!P) return P; const s = P.person.slots; P.person.slots.primary2 ??= null; P.rv.store.h = Math.max(P.rv.store.h, rvStats(P.rv.fit).rows); P.person.food ??= 100; P.person.water ??= 100; for (const k of ['head', 'face', 'top', 'vest', 'pants', 'hands', 'bag']) if (s[k] === undefined) s[k] = null; if (s.vest && ITEMS[s.vest.id].slot === 'top') { s.top = s.vest; s.vest = null; } if (!P.v || P.v < 2) { P.v = 2; if (!s.top) s.top = make('tee'); if (!s.pants) s.pants = make('jeans'); } const fix = i => { if (i && ITEMS[i.id].g && !i.g) i.g = grid(...ITEMS[i.id].g); }; Object.values(s).forEach(fix); for (const g of [P.stash, P.rv.store, P.person.pock]) g.items.forEach(fix); return P; }
 const G = window.__game = {
-  S: {vol: .8, bg: .7, full: true, sens: 1, inv: false, low: false, ...get(SKEY)}, P: yard(upgrade(mend(get(KEY)) || fresh())), raid: null, k: {}, paused: false,
+  S: {vol: .8, bg: .7, voice: .9, full: true, sens: 1, inv: false, low: false, ...get(SKEY)}, P: yard(upgrade(mend(get(KEY)) || fresh())), raid: null, k: {}, paused: false,
   save() { if (!this.raid) put(KEY, this.P); }, // nothing is saved mid-raid: closing the page puts you back before you left
   set(n, v) { this.S[n] = v; put(SKEY, this.S); if (n === 'vol') A.setVol(v); if (n === 'bg') A.setBg(v); if (n === 'low') gfx.low(v); if (n === 'full') v ? full() : unfull(); },
   wipe() { this.P = yard(upgrade(fresh())); this.save(); this.refit(); base.built(this.P); this.home(); }, 
@@ -86,7 +87,7 @@ const G = window.__game = {
   watch() { ui.show(null); this.raid.watching = (this.raid.watching || 0) + 1; }
 };
 setWear(Object.fromEntries(Object.entries(ITEMS).filter(([, d]) => d.m).map(([k, d]) => [k, {m: d.m, t: Object.fromEntries(Object.entries(d.t).map(([a, b]) => [a, lin(...b)]))}])));
-const gfx = (() => { try { return new Gfx($('view')); } catch (e) { $('loadmsg').textContent = 'This browser has no 3D graphics. Turn on hardware acceleration in its settings, or try another browser.'; throw e; } })(); if (G.S.low) gfx.low(true); A.setVol(G.S.vol); A.setBg(G.S.bg); const ui = new UI(G); G.party = new Party(G, ui);
+const gfx = (() => { try { return new Gfx($('view')); } catch (e) { $('loadmsg').textContent = 'This browser has no 3D graphics. Turn on hardware acceleration in its settings, or try another browser.'; throw e; } })(); if (G.S.low) gfx.low(true); A.setVol(G.S.vol); A.setBg(G.S.bg); const ui = new UI(G); G.party = new Party(G, ui); G.voice = G.party.voice = new Voice(G, G.party, ui);
 
 // ---------- the garage ----------
 const base = {
@@ -128,11 +129,11 @@ $('view').addEventListener('mousedown', e => { if (!free()) return; if (!locked 
 addEventListener('wheel', e => { if (!free() || G.raid.driving) return; if (G.raid.power > 1) { G.raid.zoom *= e.deltaY > 0 ? .85 : 1.18; return; } const l = ['primary', 'primary2', 'sidearm', 'melee'].filter(s => s === 'melee' || G.P.person.slots[s]), i = l.indexOf(G.raid.p.sel); G.raid.select(l[(i + (e.deltaY > 0 ? 1 : l.length - 1)) % l.length]); });
 const MAP = {KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', ArrowUp: 'w', ArrowLeft: 'a', ArrowDown: 's', ArrowRight: 'd', ShiftLeft: 'shift', ShiftRight: 'shift', Space: 'space', KeyE: 'e', KeyF: 'f', KeyX: 'x'};
 addEventListener('keydown', e => {
-  if (e.target.matches && e.target.matches('input')) return; const c = e.code, R = G.raid; if (R && ['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'KeyF'].includes(c) && !(e.ctrlKey || e.metaKey)) e.preventDefault(); if (R && free() && (e.ctrlKey || e.metaKey) && /^(Key[ASDFGHJWEQZXCTPM]|Digit)/.test(c)) e.preventDefault(); if (R && free() && (e.altKey && !e.ctrlKey || c === 'AltLeft')) e.preventDefault(); if (e.repeat) return; // Alt must not open the browser's menu, nor Alt with D jump to the address bar
+  if (e.target.matches && e.target.matches('input')) return; const c = e.code, R = G.raid; if (!e.ctrlKey && !e.metaKey && !e.altKey && G.party && G.party.on) { if (c === 'KeyV') { if (!e.repeat) G.voice.hold(true); return; } if (c === 'KeyT' && G.party.link) { if (!e.repeat) G.voice.flip(); return; } } if (R && ['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'KeyF'].includes(c) && !(e.ctrlKey || e.metaKey)) e.preventDefault(); if (R && free() && (e.ctrlKey || e.metaKey) && /^(Key[ASDFGHJWEQZXCTPM]|Digit)/.test(c)) e.preventDefault(); if (R && free() && (e.altKey && !e.ctrlKey || c === 'AltLeft')) e.preventDefault(); if (e.repeat) return; // Alt must not open the browser's menu, nor Alt with D jump to the address bar
   if (ui.view === 'inv') { if (c === 'KeyR') ui.turn(); else if (c === 'Tab' || c === 'Escape' || c === 'KeyE' || c === 'KeyI') { e.preventDefault(); G.inv(false); } else if (c === 'KeyF' || c === 'Space') { e.preventDefault(); ui.act('takeall'); } return; } if (ui.view === 'base' && c === 'KeyR' && ui.turn()) return; if (ui.view === 'field' && (c === 'Tab' || c === 'Escape')) { e.preventDefault(); return G.resume(); } if (ui.view === 'pause' && c === 'Escape') return G.resume();
-  if (!free()) return; if (MAP[c]) { G.k[MAP[c]] = 1; fresh1[MAP[c]] = 1; if (MAP[c] === 'space') { if (!R.driving) R.hop(); } else if (MAP[c] === 'shift' && !(R.power > 1)) R.stand(0); if (c !== 'KeyE') return; } if (c === 'KeyE') { if (R.driving) { G.k.e = 0; G.k.eheld = 1; R.leave(); } } else if (c === 'Tab' || c === 'KeyI') { ui.box = null; G.inv(true); } else if (c === 'Escape' || c === 'KeyP') G.pause(); else if (c === 'KeyR') R.reload(); else if (c === 'KeyC') R.stand(R.stance === 1 ? 0 : 1); else if (c === 'KeyZ') R.stand(R.stance === 2 ? 0 : 2); else if (c === 'KeyX') { R.side = -(R.side || 1); A.play('ui', .5); } else if (c === 'AltLeft') R.dodge(G.k); else if (c === 'Digit1') R.select('primary'); else if (c === 'Digit2') R.select('primary2'); else if (c === 'Digit3') R.select('sidearm'); else if (c === 'Digit4') R.select('melee'); else if (c === 'KeyG') R.throwIt(); else if (c === 'KeyH') R.quickHeal(); else if (c === 'KeyV') R.snack(); else if (c === 'KeyT') { R.light = !R.light; A.play('ui', 1); } else if (c === 'KeyQ') R.blowSiren(); else if (c === 'KeyM') $('map').hidden = !$('map').hidden;
+  if (!free()) return; if (MAP[c]) { G.k[MAP[c]] = 1; fresh1[MAP[c]] = 1; if (MAP[c] === 'space') { if (!R.driving) R.hop(); } else if (MAP[c] === 'shift' && !(R.power > 1)) R.stand(0); if (c !== 'KeyE') return; } if (c === 'KeyE') { if (R.driving) { G.k.e = 0; G.k.eheld = 1; R.leave(); } } else if (c === 'Tab' || c === 'KeyI') { ui.box = null; G.inv(true); } else if (c === 'Escape' || c === 'KeyP') G.pause(); else if (c === 'KeyR') R.reload(); else if (c === 'KeyC') R.stand(R.stance === 1 ? 0 : 1); else if (c === 'KeyZ') R.stand(R.stance === 2 ? 0 : 2); else if (c === 'KeyX') { R.side = -(R.side || 1); A.play('ui', .5); } else if (c === 'AltLeft') R.dodge(G.k); else if (c === 'Digit1') R.select('primary'); else if (c === 'Digit2') R.select('primary2'); else if (c === 'Digit3') R.select('sidearm'); else if (c === 'Digit4') R.select('melee'); else if (c === 'KeyG') R.throwIt(); else if (c === 'KeyH') R.quickHeal(); else if (c === 'KeyB') R.snack(); else if (c === 'KeyL') { R.light = !R.light; A.play('ui', 1); } else if (c === 'KeyQ') R.blowSiren(); else if (c === 'KeyM') $('map').hidden = !$('map').hidden;
 });
-addEventListener('keyup', e => { if (e.code === 'AltLeft' && G.raid && free()) e.preventDefault(); if (MAP[e.code]) letGo(MAP[e.code]); });
+addEventListener('blur', () => G.voice && G.voice.hold(false)); addEventListener('keyup', e => { if (e.code === 'KeyV' && G.voice && G.party.on) G.voice.hold(false); if (e.code === 'AltLeft' && G.raid && free()) e.preventDefault(); if (MAP[e.code]) letGo(MAP[e.code]); });
 
 // ---------- loop ----------
 let last = performance.now(), t = 0;

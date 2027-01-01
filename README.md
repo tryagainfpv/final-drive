@@ -30,10 +30,12 @@ If you die, you lose what you are wearing and what you are carrying. If the RV d
 | Left Alt | Tactical roll |
 | X | Switch camera shoulder |
 | H | Quick heal |
-| V | Eat or drink, whichever you need more |
+| Hold V | Talk, when you play with others |
+| T | Switch between talking to whoever is near and to your team only |
+| B | Eat or drink, whichever you need more |
 | Right click with a scoped rifle | Look through the scope. Wheel zooms, Shift holds your breath |
 | G | Throw a pipe bomb or molotov |
-| T | Flashlight |
+| L | Flashlight |
 | M | Map |
 
 You need a keyboard and mouse. The game goes full screen when you press Start. You can turn that off in the settings.
@@ -45,6 +47,7 @@ Press **Go**, start a lobby and send the invite link or the five-letter code. Up
 - The driver gets in and out at the driver's door. Everybody else uses the passenger door or the side door. Whoever has his hands free works the roof guns.
 - Your way out is on the far side of the map from where you start.
 - Every team votes for a captain in the lobby, and the captain's RV goes. Everybody on the team can put things in it.
+- Hold V to talk. In the lobby only your team hears you. Out there everybody within about 60 meters does, quieter the further away they are, unless you switch to your team with T. The lobby also has a text chat for everybody.
 - While somebody of your team is still up, you go down instead of dying, and they can get you back up. Every time you have less time.
 - Another crew's empty RV can be broken into with a crowbar. It takes 9 seconds and it is loud. Once it is open you can drive off with it. If you get it out, it belongs to whoever brought your team's RV.
 - What somebody packed goes back to him, whoever brings it out. What you found is split evenly once everybody has said OK. Click what you do not want.
