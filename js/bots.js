@@ -32,8 +32,10 @@ export class Crews {
   }
   // everybody on foot
   get men() { return this.l.flatMap(c => c.men.filter(o => !o.dead)); }
+  // their RV is gone. They stay where it stood, and shoot at whoever shows up
+  robbed(i) { const c = this.l.find(c => c.rv.i === i); if (!c || c.st === 'over') return; const r = c.rv; c.st = 'stray'; c.goal = null; c.goals = []; c.welder = null; c.rv = {i, x: r.x, z: r.z, y: r.y, yaw: r.yaw, v: {front: r.v.front, rear: r.v.rear, turrets: []}, parts: {}, hull: 1, st: {hull: 1}, d: r.d, at: r.at, local: r.local, gap: r.gap, out: 1, gone: 1}; c.kit = []; for (const o of c.up) if (o.st === 'seek') o.st = 'idle'; }
   // somebody is breaking into one of their RVs
-  alarm(i) { const c = this.l.find(c => c.rv.i === i); if (!c || c.st === 'over') return; if (c.st === 'wait' || c.st === 'drive' && c.v < .6) { c.out(); c.st = 'stand'; c.tm = 0; c.aim(c.rv.x, c.rv.z, c.rv.y); } c.eject(); c.rush(); }
+  alarm(i) { const c = this.l.find(c => c.rv.i === i); if (!c || c.st === 'over' || c.st === 'stray') return; if (c.st === 'wait' || c.st === 'drive' && c.v < .6) { c.out(); c.st = 'stand'; c.tm = 0; c.aim(c.rv.x, c.rv.z, c.rv.y); } c.eject(); c.rush(); }
   step(dt) { if (this.R.N.waiting) return; for (const c of this.l) if (c.st !== 'over') c.step(dt); }
 }
 class Crew {
@@ -85,7 +87,7 @@ class Crew {
   step(dt) {
     const rv = this.rv, H = this.R.H; this.men = this.men.filter(o => H.l.includes(o)); const alive = this.up, hurt = this.men.filter(o => o.down > 0 && !o.dead), team = alive.filter(o => !o.keep), hot = alive.some(o => o.st === 'fight'), busy = team.some(o => o.st === 'fight'); this.tm += dt;
     if (!alive.length && hurt.length) { if (this.kit.length) this.eject(); else for (const o of hurt) o.down = Math.min(o.down, .01); }
-    if (!alive.length && !hurt.length && !this.kit.length) { this.st = 'over'; rv.bot = 0; rv.crew = 0; rv.d.v.set(0, 0, 0); return; }
+    if (!alive.length && !hurt.length && !this.kit.length) { this.st = 'over'; if (!rv.gone) { rv.bot = 0; rv.crew = 0; rv.d.v.set(0, 0, 0); } return; } if (this.st === 'stray') { this.aid(dt, alive, hurt); return; }
     // only the one at the roof gun is left: he waits a little, then drives home alone
     if (!alive.length && !hurt.length && this.st !== 'drive' && this.st !== 'wait') { if ((this.solo = (this.solo || 0) + dt) > 12 && !rv.dead) { this.solo = 0; this.trips = []; this.next(); } return; } this.solo = 0;
     this.aid(dt, alive, hurt); this.watch(dt, alive, hot); for (const o of alive) if (o.st !== 'fight' && o.hp < 80) o.hp = Math.min(80, o.hp + dt * 1.3); // bandages
@@ -157,7 +159,7 @@ class Crew {
   way_(o, out) {
     o.hx = o.x; o.hz = o.z; if (this.st === 'wait') return null; if (o.fix) return {go: 0, crouch: 1, face: Math.atan2(o.fix.x - o.x, o.fix.z - o.z)};
     if (o === this.welder && o.spot) { const q = o.spot, d = Math.hypot(q.x - o.x, q.z - o.z); return d < 1.1 ? {go: 0, face: Math.atan2(q.tx - o.x, q.tz - o.z)} : this.round(o, q.x, q.z, 2.4); }
-    const g = this.goal, rd = Math.hypot(o.x - this.rv.x, o.z - this.rv.z); if (o.keep || this.st === 'stand' || this.st === 'home' && rd < 7) { const q = g && g.aid, e = q ? Math.hypot(q.x - o.x, q.z - o.z) : 99; if (q && e < 30 && (o.keep || this.st !== 'loot')) return e < 1.2 ? {go: 0, crouch: 1, face: Math.atan2(q.x - o.x, q.z - o.z)} : e < 9 ? {go: 1, x: (q.x - o.x) / e, z: (q.z - o.z) / e, s: 4} : this.round(o, q.x, q.z, 4.4); if (o.keep || this.st !== 'loot') return this.post(o); }
+    const g = this.goal, rd = Math.hypot(o.x - this.rv.x, o.z - this.rv.z); if (o.keep || this.st === 'stand' || this.st === 'stray' || this.st === 'home' && rd < 7) { const q = g && g.aid, e = q ? Math.hypot(q.x - o.x, q.z - o.z) : 99; if (q && e < 30 && (o.keep || this.st !== 'loot')) return e < 1.2 ? {go: 0, crouch: 1, face: Math.atan2(q.x - o.x, q.z - o.z)} : e < 9 ? {go: 1, x: (q.x - o.x) / e, z: (q.z - o.z) / e, s: 4} : this.round(o, q.x, q.z, 4.4); if (o.keep || this.st !== 'loot') return this.post(o); }
     if (!g) return null; const L = this.lead, first = o === L, dx = g.x - o.x, dz = g.z - o.z, d = Math.hypot(dx, dz), stop = this.st === 'home' ? 1.6 + o.slot * .8 : first || g.aid ? 1.1 : 2.6 + o.slot * 1.3; if (o.st === 'idle' && o.lost) o.lost = 0;
     if (d < stop && Math.abs(o.y - g.y) < 1.8) return {go: 0, crouch: first && this.st === 'loot', face: first ? Math.atan2(dx, dz) : Math.atan2(-dx, -dz) + Math.sin(this.tm * .4 + o.slot * 2) * .7}; if (!first && L && this.st === 'loot' && Math.hypot(o.x - L.x, o.z - L.z) < 2 && d < 9) return {go: 0, face: o.yaw};
     const w = this.nav.way(o.x, o.z, o.y, out), s = this.defend || g.aid ? 5 : this.st === 'home' ? 4.2 : d > 40 ? 4 : 3.1; if (w) for (const v of this.R.rvs) if (!v.out && v.gap(o.x, o.z) < 1.5) return this.round(o, o.x + w.x * 9, o.z + w.z * 9, s, v); return w ? {go: 1, x: w.x, z: w.z, s} : {go: 1, x: dx / (d || 1), z: dz / (d || 1), s};

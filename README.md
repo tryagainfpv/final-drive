@@ -11,7 +11,7 @@ This is a prototype. Progress is saved in your browser.
 - Grid inventory, crafting, trading, and 12 each of backpacks and armor
 - Scavs who guard their ground and shoot back
 
-If you die, you lose what you are wearing, what you are carrying and what is stored in the RV. The RV's upgrades stay.
+If you die, you lose what you are wearing and what you are carrying. If the RV does not make it out, it is gone too, with its upgrades and everything in it. A base RV is always free, and you can own several and choose which one to take.
 
 ## Controls
 
@@ -36,16 +36,18 @@ If you die, you lose what you are wearing, what you are carrying and what is sto
 | T | Flashlight |
 | M | Map |
 
-You need a keyboard and mouse. The game goes full screen when you press Start. You can turn that off under Hit the road.
+You need a keyboard and mouse. The game goes full screen when you press Start. You can turn that off in the settings.
 
 ## Play together
 
-Open **Play together** in the garage, start a lobby and send the invite link or the five-letter code. Up to four people share one RV, and up to five crews are in the county at once. Every crew nobody picks is played by the computer.
+Press **Go**, start a lobby and send the invite link or the five-letter code. Up to four people share one RV, and up to five crews are in the county at once. Every crew nobody picks is played by the computer.
 
 - The driver gets in and out at the driver's door. Everybody else uses the passenger door or the side door. Whoever has his hands free works the roof guns.
 - Your way out is on the far side of the map from where you start.
-- Another crew's empty RV can be broken into with a crowbar. It takes 9 seconds and it is loud.
-- When your RV gets out, what you found is split evenly. Click what you do not want, and it goes to the others.
+- Every team votes for a captain in the lobby, and the captain's RV goes. Everybody on the team can put things in it.
+- While somebody of your team is still up, you go down instead of dying, and they can get you back up. Every time you have less time.
+- Another crew's empty RV can be broken into with a crowbar. It takes 9 seconds and it is loud. Once it is open you can drive off with it. If you get it out, it belongs to whoever brought your team's RV.
+- What somebody packed goes back to him, whoever brings it out. What you found is split evenly once everybody has said OK. Click what you do not want.
 
 The host's computer runs the raid, so the host should stay until everybody is done. Players connect straight to each other, and the free public PeerJS server only introduces them. Some strict networks, such as schools and offices, block that.
 

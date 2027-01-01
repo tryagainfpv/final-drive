@@ -7,7 +7,7 @@ export const TEAMS = [{n: 'Red', c: '#ef5b4c'}, {n: 'Blue', c: '#58a6f0'}, {n: '
 const clean = s => String(s || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 16) || 'Driver', flat = o => JSON.parse(JSON.stringify(o));
 export class Party {
   // G: the game. ui: told whenever something changed
-  constructor(G, ui) { this.G = G; this.ui = ui; this.net = null; this.L = null; this.busy = ''; this.err = ''; this.link = null; this.wait = []; this.pack = new Map(); this.gear = new Map(); this.trunks = {}; this.T = null; this.seq = 0; setInterval(() => this.sync(), 700); }
+  constructor(G, ui) { this.G = G; this.ui = ui; this.net = null; this.L = null; this.busy = ''; this.err = ''; this.link = null; this.wait = []; this.pack = new Map(); this.gear = new Map(); this.trunks = {}; this.T = null; this.seq = 0; this.log = []; setInterval(() => this.sync(), 700); }
   get on() { return !!this.L; } get host() { return !!(this.net && this.net.host); } get me() { return this.net ? this.net.me : 0; } get mine() { return this.L && this.L.p.find(p => p.id === this.me); }
   get name() { return clean(this.G.S.name || ''); }
   wire() { return new Net({msg: (id, m) => this.hear(id, m), bin: (id, b) => this.link && this.link.bin(id, b), join: (id, i) => { this.seat({id, name: clean(i.name), team: 0, ready: 0, raid: 0}); this.tell(); this.ui.say(`${clean(i.name)} joined`); }, left: id => this.left(id), lost: why => this.lost(why)}); }
@@ -17,14 +17,18 @@ export class Party {
   async enter(code) {
     if (this.busy) return; code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(-5); if (code.length < 5) { this.err = 'A code has five letters or numbers'; this.ui.lobby(); return; } this.busy = `Joining ${code}…`; this.err = ''; this.ui.lobby(); this.net = this.wire(); try { await this.net.join(code, {name: this.name}); } catch (e) { this.net.close(); this.net = null; this.L = null; this.err = e.message; } this.busy = ''; this.ui.lobby();
   }
-  leave() { const l = this.link; this.link = null; if (this.net) this.net.close(); this.net = null; this.L = null; this.pack.clear(); this.unpack(); this.wait = []; if (l) l.cut('You left the lobby'); this.ui.lobby(); }
+  leave() { this.log = []; const l = this.link; this.link = null; if (this.net) this.net.close(); this.net = null; this.L = null; this.pack.clear(); this.unpack(); this.wait = []; if (l) l.cut('You left the lobby'); this.ui.lobby(); }
   lost(why) { const l = this.link; if (this.net) this.net.close(); this.net = null; this.L = null; this.link = null; this.unpack(); this.err = why; if (l) l.cut(why); else this.ui.say(why, 'bad'); this.ui.lobby(); }
   left(id) { const p = this.L.p.find(q => q.id === id); this.L.p = this.L.p.filter(q => q.id !== id); this.pack.delete(id); this.gear.delete(id); if (this.link) this.link.left(id); if (p) this.ui.say(`${p.name} left`); this.tell(); }
   // the first team with room, fullest first so friends end up together
   seat(p) { const n = t => this.L.p.filter(q => q.team === t).length; p.team = [0, 1, 2, 3, 4].find(t => n(t) < SEATS) ?? 0; this.L.p.push(p); }
-  tell() { if (!this.host) return; for (const t of [0, 1, 2, 3, 4]) { const l = this.L.p.filter(p => p.team === t); if (!l.some(p => p.id === this.L.rv[t])) this.L.rv[t] = l.length ? l[0].id : null; } this.net.all({k: 'lobby', L: this.L}); this.load(); this.sync(); this.ui.lobby(); }
+  // every crew votes for a captain, and the captain's RV goes. A tie leaves it with whoever it is now, and at first that is whoever came first
+  poll() { for (const t of [0, 1, 2, 3, 4]) { const l = this.L.p.filter(p => p.team === t), n = id => l.filter(p => p.vote === id).length; if (!l.length) { this.L.rv[t] = null; continue; } for (const p of l) if (p.vote !== undefined && !l.some(q => q.id === p.vote)) delete p.vote; const now = l.find(p => p.id === this.L.rv[t]) || l[0]; let b = now; for (const p of l) if (n(p.id) > n(b.id)) b = p; this.L.rv[t] = b.id; } }
+  tell() { if (!this.host) return; this.poll(); this.net.all({k: 'lobby', L: this.L}); this.load(); this.sync(); this.ui.lobby(); }
   // what you want changed. The host does it, guests ask
   ask(m) { if (this.host) this.hear(0, m); else if (this.net) this.net.up(m); }
+  // the whole lobby reads this
+  say(t) { this.ask({k: 'chat', t}); } heard(m) { this.log.push({n: clean(m.n), c: +m.c || 0, t: String(m.t).slice(0, 140)}); if (this.log.length > 60) this.log.shift(); this.unread = (this.unread || 0) + 1; this.ui.chatted(); }
   // everything about you the others need to see you, and your RV in case your team takes it
   bag() { const P = this.G.P; return {kit: kitOf(P.person), rv: flat({fit: P.rv.fit, hull: P.rv.hull, fuel: P.rv.fuel, store: P.rv.store, parts: P.rv.parts || {}})}; }
   ready(on) { this.ask({k: 'ready', on: on ? 1 : 0, bag: on ? this.bag() : null}); }
@@ -36,9 +40,9 @@ export class Party {
       if (!this.L) return; const p = this.L.p.find(q => q.id === id); if (!p) return; if (m.k === 'gear') { this.gear.set(id, m); this.load(p.team); return; }
       if (m.k === 'team') { if (!p.ready && m.t >= 0 && m.t < 5 && this.L.p.filter(q => q.team === m.t).length < SEATS) { p.team = m.t | 0; this.tell(); } return; }
       if (m.k === 'ready') { p.ready = m.on ? 1 : 0; if (m.on && m.bag) this.pack.set(id, m.bag); this.tell(); return; }
-      if (m.k === 'rv') { this.L.rv[p.team] = id; this.tell(); return; } if (m.k === 'name') { p.name = clean(m.n); this.tell(); return; } if (m.k === 'home') { p.raid = 0; p.ready = 0; this.tell(); return; }
+      if (m.k === 'vote' || m.k === 'rv') { const v = m.k === 'rv' ? id : m.id; if (this.L.p.some(q => q.id === v && q.team === p.team)) { p.vote = v; this.tell(); } return; } if (m.k === 'chat') { const t = String(m.t || '').replace(/\s+/g, ' ').trim().slice(0, 140), now = Date.now(); if (!t || now - (p.ct || 0) < 350) return; p.ct = now; const q = {k: 'chat', n: p.name, c: p.team, t}; this.net.all(q); this.heard(q); return; } if (m.k === 'name') { p.name = clean(m.n); this.tell(); return; } if (m.k === 'home') { p.raid = 0; p.ready = 0; this.tell(); return; }
     } else {
-      if (m.k === 'lobby') { this.L = m.L; if (this.T && (!this.mine || this.T.t !== this.mine.team)) this.T = null; this.sync(); this.ui.lobby(); return; } if (m.k === 'trunk') { this.trunk(m.T); return; } if (m.k === 'start') { this.begin(m.d); return; }
+      if (m.k === 'lobby') { this.L = m.L; if (this.T && (!this.mine || this.T.t !== this.mine.team)) this.T = null; this.sync(); this.ui.lobby(); return; } if (m.k === 'trunk') { this.trunk(m.T); return; } if (m.k === 'chat') { this.heard(m); return; } if (m.k === 'start') { this.begin(m.d); return; }
     }
     if (this.link) this.link.hear(id, m); else if (this.starting) this.wait.push([id, m]);
   }
@@ -52,19 +56,19 @@ export class Party {
   // ---------- what goes into the RV your crew takes ----------
   // Everybody tells the host what his RV is like and what he wants to put in the one that goes. The host fits it all into one hold and shows it to the crew
   sync(now) {
-    const m = this.mine; if (!m || this.link || this.starting || !this.net) return; const P = this.G.P, rv = P.rv, d = {rv: {fit: rv.fit, hull: rv.hull, fuel: rv.fuel, parts: rv.parts || {}, store: {w: rv.store.w, h: rv.store.h, items: rv.store.items}}, lent: P.lent.items}, s = JSON.stringify(d) + m.team; if (s === this.said && !now) return; this.said = s; this.ask({k: 'gear', q: ++this.seq, ...flat(d)});
+    const m = this.mine; if (!m || this.link || this.starting || !this.net) return; const P = this.G.P, rv = P.rv, d = {rv: {n: rv.n, fit: rv.fit, hull: rv.hull, fuel: rv.fuel, parts: rv.parts || {}, store: {w: rv.store.w, h: rv.store.h, items: rv.store.items}}, lent: P.lent.items}, s = JSON.stringify(d) + m.team; if (s === this.said && !now) return; this.said = s; this.ask({k: 'gear', q: ++this.seq, ...flat(d)});
   }
   // the hold of a crew's RV, everybody's things in it
   hold(t) {
     const own = this.L.rv[t], g = this.gear.get(own); if (own === null || own === undefined || !g) return null; const s = grid(g.rv.store.w, g.rv.store.h), q = {}; for (const p of this.L.p) if (p.team === t && this.gear.has(p.id)) q[p.id] = this.gear.get(p.id).q; s.items = mark(flat(g.rv.store.items), own + 1);
     for (const p of this.L.p) if (p.team === t && p.id !== own && this.gear.has(p.id)) for (const i of flat(this.gear.get(p.id).lent)) { if (!i || !ITEMS[i.id]) continue; mark([i], p.id + 1); if (!fits(s, i, i.x, i.y, i.r)) { const a = spot(s, i); if (!a) continue; Object.assign(i, a); } s.items.push(i); }
-    return {t, own, q, fit: g.rv.fit, hull: g.rv.hull, fuel: g.rv.fuel, parts: g.rv.parts, g: s};
+    const rigs = {}; for (const p of this.L.p) if (p.team === t && this.gear.has(p.id)) { const r = this.gear.get(p.id).rv; rigs[p.id] = {n: r.n, fit: r.fit, hull: r.hull, parts: r.parts}; } return {t, own, q, rigs, n: g.rv.n, fit: g.rv.fit, hull: g.rv.hull, fuel: g.rv.fuel, parts: g.rv.parts, g: s};
   }
   loaded(t, own) { const h = this.hold(t); return h && h.own === own ? {fit: h.fit, hull: h.hull, fuel: h.fuel, parts: h.parts, store: h.g} : null; }
   load(t) { if (!this.L || this.L.on) return; for (const k of t === undefined ? [0, 1, 2, 3, 4] : [t]) { const h = this.hold(k), s = JSON.stringify(h) + this.L.p.filter(p => p.team === k).map(p => p.id); if (!h || s === this.trunks[k]) continue; this.trunks[k] = s; for (const p of this.L.p) if (p.team === k) p.id === 0 ? this.trunk(h) : this.net.to(p.id, {k: 'trunk', T: h}); } }
   // it is yours that goes: the others' things lie between your own. Or it is not: then yours lie between theirs
   trunk(T) {
-    const m = this.mine, P = this.G.P; if (!m || T.t !== m.team || this.link || this.starting) return; const was = this.T && this.T.own; this.T = T; const me = this.me + 1, other = T.g.items.filter(i => i.by !== me);
+    const m = this.mine, P = this.G.P; if (!m || T.t !== m.team || this.link || this.starting) return; const was = this.T && this.T.own; this.T = T; for (const r of P.fleet) ghosts(r.store, []); const me = this.me + 1, other = T.g.items.filter(i => i.by !== me);
     if (T.own === this.me) { if (P.lent.items.length) this.unpack(1); ghosts(P.rv.store, other); } else {
       ghosts(P.rv.store, []); P.lent.w = T.g.w; P.lent.h = T.g.h; ghosts(P.lent, other); if (T.q[this.me] === this.seq) for (const i of [...P.lent.items]) { const o = T.g.items.find(q => q.u === i.u && q.by === me); if (o) Object.assign(i, {x: o.x, y: o.y, r: o.r}); else { P.lent.items.splice(P.lent.items.indexOf(i), 1); this.G.stow(i); this.ui.say(`No room in the RV for the ${ITEMS[i.id].n.toLowerCase()}`, 'bad'); } }
     } if (was !== undefined && was !== null && was !== T.own) { const o = this.L.p.find(p => p.id === T.own); this.ui.say(T.own === this.me ? 'Your crew takes your RV' : `Your crew takes ${o ? o.name : 'another'}'s RV`); } this.ui.lobby(1);

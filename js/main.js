@@ -14,6 +14,7 @@ import {dress, SKIN} from './dress.js';
 import {Party} from './party.js';
 import {fitout} from './bays.js';
 import {shops} from './next.js';
+import {yard, lose, bare, home as homeRV} from './fleet.js';
 import {upgrade, restock, salvageLost, stores, holds, lvl, keep} from './econ.js';
 import {grid, make, add, addAny, newPerson, bags, rvStats, value, remove, itemKg, each, iAm} from './inv.js';
 import * as A from './audio.js';
@@ -28,10 +29,10 @@ function fresh() {
 // saves from the first prototype had fewer slots
 function mend(P) { if (!P) return P; const s = P.person.slots; P.person.slots.primary2 ??= null; P.rv.store.h = Math.max(P.rv.store.h, rvStats(P.rv.fit).rows); P.person.food ??= 100; P.person.water ??= 100; for (const k of ['head', 'face', 'top', 'vest', 'pants', 'hands', 'bag']) if (s[k] === undefined) s[k] = null; if (s.vest && ITEMS[s.vest.id].slot === 'top') { s.top = s.vest; s.vest = null; } if (!P.v || P.v < 2) { P.v = 2; if (!s.top) s.top = make('tee'); if (!s.pants) s.pants = make('jeans'); } const fix = i => { if (i && ITEMS[i.id].g && !i.g) i.g = grid(...ITEMS[i.id].g); }; Object.values(s).forEach(fix); for (const g of [P.stash, P.rv.store, P.person.pock]) g.items.forEach(fix); return P; }
 const G = window.__game = {
-  S: {vol: .8, bg: .7, full: true, sens: 1, inv: false, low: false, ...get(SKEY)}, P: upgrade(mend(get(KEY)) || fresh()), raid: null, k: {}, paused: false,
+  S: {vol: .8, bg: .7, full: true, sens: 1, inv: false, low: false, ...get(SKEY)}, P: yard(upgrade(mend(get(KEY)) || fresh())), raid: null, k: {}, paused: false,
   save() { if (!this.raid) put(KEY, this.P); }, // nothing is saved mid-raid: closing the page puts you back before you left
   set(n, v) { this.S[n] = v; put(SKEY, this.S); if (n === 'vol') A.setVol(v); if (n === 'bg') A.setBg(v); if (n === 'low') gfx.low(v); if (n === 'full') v ? full() : unfull(); },
-  wipe() { this.P = upgrade(fresh()); this.save(); this.refit(); base.built(this.P); this.home(); }, 
+  wipe() { this.P = yard(upgrade(fresh())); this.save(); this.refit(); base.built(this.P); this.home(); }, 
   // one free kit a raid, so losing everything never locks anybody out. Put on where there is nothing on, the rest goes to the stash
   kit() {
     const P = this.P; if (P.kitAt === P.raids) return ui.say('One free kit per raid. There is a new one when you get back', 'bad'); const c = JSON.parse(JSON.stringify({person: P.person, stash: P.stash, hold: P.hold})), s = c.person.slots, any = l => l[Math.floor(Math.random() * l.length)]; let ok = true, put = 0; const stow = i => { if (!addAny([...Object.values(c.hold || {}), c.stash], i)) ok = false; else put++; }, wear = (k, id) => { if (!id) return; const i = make(id); if (k === 'sidearm') i.mag = 15; s[k] ? stow(i) : s[k] = i; };
@@ -61,14 +62,17 @@ const G = window.__game = {
   bank(gs, r) { const P = this.P; for (const g of gs) for (const i of [...g.items]) { if (i.id === 'cash') { P.cash += i.n; remove(g, i); } else if (ITEMS[i.id].c === 'sch' && !P.know.includes(i.id)) { P.know.push(i.id); r.learned.push(i.id); remove(g, i); } } },
   end() {
     const R = this.raid, P = this.P, o = R.over, N = R.N; if (N && N.sharing) { if (o.t < 150) return; N.sharing = false; } const all = [...bags(P.person).flatMap(g => g.items), ...(N ? [] : P.rv.store.items)]; const r = {why: o.why, gain: o.gain, lost: 0, kills: R.kills, time: R.time, boxes: R.hist.looted, learned: [], items: [], mp: !!N};
-    if (o.why === 'dead') { r.lost = R.haul(); const back = P.back.length; salvageLost(P, [...Object.values(P.person.slots).filter(Boolean), ...bags(P.person).flatMap(g => g.items)]); r.back = P.back.length - back; P.person = newPerson(); if (!N) P.rv.store.items = []; } else { P.outs++; if (o.why === 'out') R.ev('out', {shots: R.shots, time: R.time, night: R.t > .7, hull: R.rv.out ? 0 : R.rv.hull / R.rv.st.hull}); this.bank([...bags(P.person), ...(N ? [] : [P.rv.store])], r); r.items = all.filter(i => !['cash', 'sch', 'ammo'].includes(ITEMS[i.id].c)).sort((a, b) => ITEMS[b.id].v - ITEMS[a.id].v).slice(0, 8); }
+    if (o.why === 'dead') { r.lost = R.haul(); const back = P.back.length; salvageLost(P, [...Object.values(P.person.slots).filter(Boolean), ...bags(P.person).flatMap(g => g.items)]); r.back = P.back.length - back; P.person = newPerson(); if (!N) r.rv = bare(lose(P)) ? 'base' : 'lost'; } else { P.outs++; if (o.why === 'out') R.ev('out', {shots: R.shots, time: R.time, night: R.t > .7, hull: R.rv.out ? 0 : R.rv.hull / R.rv.st.hull}); this.bank([...bags(P.person), ...(N ? [] : [P.rv.store])], r); r.items = all.filter(i => !['cash', 'sch', 'ammo'].includes(ITEMS[i.id].c)).sort((a, b) => ITEMS[b.id].v - ITEMS[a.id].v).slice(0, 8); }
     P.raids++; P.kills += R.kills; const st = rvStats(P.rv.fit); P.person.food = Math.min(100, Math.max(45, P.person.food + 20)); P.person.water = Math.min(100, Math.max(45, P.person.water + 25)); /* something at the shop between trips */
-    if (N) { R.done = 1; N.settled = 1; r.mine = R.mineRV; if (R.mineRV && o.why !== 'cut') { if (N.fate) this.rvHome(N.fate, 1); else { P.rv.store.items = []; P.rv.hull = Math.round(st.hull * .3); P.rv.fuel = 15; r.rv = 'lost'; } } if (this.got) { r.share = this.got; r.gain += this.got.reduce((a, i) => a + ITEMS[i.id].v * i.n, 0); this.take(this.got.map(i => ({...i})), r); this.got = null; } }
-    if (N) { each(P.person, i => { delete i.by; }); for (const i of R.loose || []) i.by ? keep(P, i) : this.take([i], r); R.loose = null; if (o.why === 'cut') for (const i of P.lent.items) keep(P, i); P.lent.items = []; iAm(0); r.gave = R.gave; this.settle(r); } for (const i of P.rv.store.items) delete i.by;
-    P.rv.hull = Math.max(P.rv.hull, Math.round(st.hull * .3)); P.rv.fuel = Math.max(P.rv.fuel, 15); restock(P); r.jobs = ui.jobsReady(); A.engine({rpm: 700, red: 3800, throttle: 0, level: 0}, .1); $('hud').hidden = true; if (o.why === 'out') A.play('win', 1); put(KEY, P); ui.show('over', r); lock(false);
+    if (N) { R.done = 1; N.settled = 1; r.mine = R.mineRV; if (R.mineRV && o.why !== 'cut') { this.gone = lose(P); r.rv = bare(this.gone) ? 'base' : 'lost'; } else this.gone = null; this.bring(N.fates.splice(0), r); if (this.got) { r.share = this.got; r.gain += this.got.reduce((a, i) => a + ITEMS[i.id].v * i.n, 0); this.take(this.got.map(i => ({...i})), r); this.got = null; } }
+    if (N) { each(P.person, i => { delete i.by; }); for (const i of R.loose || []) i.by ? keep(P, i) : this.take([i], r); R.loose = null; if (o.why === 'cut') for (const i of P.lent.items) keep(P, i); P.lent.items = []; iAm(0); r.gave = R.gave; this.settle(r); } for (const i of P.rv.store.items) delete i.by; yard(P);
+    for (const q of [P.rv, ...P.fleet]) { q.hull = Math.max(q.hull, Math.round(rvStats(q.fit).hull * .3)); q.fuel = Math.max(q.fuel, 15); } restock(P); r.jobs = ui.jobsReady(); A.engine({rpm: 700, red: 3800, throttle: 0, level: 0}, .1); $('hud').hidden = true; if (o.why === 'out') A.play('win', 1); put(KEY, P); ui.show('over', r); lock(false);
   },
-  // your RV came back, with or without you
-  rvHome(f, quiet) { const P = this.P; P.rv.hull = Math.max(f.hull, 1); P.rv.fuel = f.fuel; P.rv.parts = f.parts || {}; P.rv.store.items = f.store.items; for (const i of f.store.items) delete i.by; if (!quiet) { ui.say('Your crew brought your RV home'); if (ui.vo) ui.vo.rv = 'home'; if (ui.view === 'over') ui.draw(); put(KEY, P); } },
+  // RVs that came home: your own, with or without you, and those your crew took from somebody else
+  rvHome(l) { const r = ui.vo && ui.view === 'over' ? ui.vo : {}; this.bring(l, r); for (const n of r.news || []) ui.say(n); if (ui.view === 'over') ui.draw(); put(KEY, this.P); },
+  bring(l, r) {
+    const P = this.P; r.news = []; for (const f of l) { const g = f.mine && this.gone; if (g) { f.u = g.u; f.n = g.n; } const q = homeRV(P, f); if (f.mine) { r.rv = 'home'; r.news.push(`${q.n} is home`); } else { r.stole = [...r.stole || [], q.full ? null : q.n]; r.news.push(q.full ? 'The yard is full. The stolen RV was taken apart, and its parts are with your spares' : `The stolen RV is yours now. You call it ${q.n}`); } }
+  },
   stow(i) { return keep(this.P, i); },
   // somebody of your crew carried your things home. While you are still out there they wait
   owed: [], giveBack(m) { const l = (Array.isArray(m.l) ? m.l : []).filter(i => i && ITEMS[i.id]); if (!l.length) return; this.owed.push({n: String(m.from || 'Your crew').slice(0, 20), l}); if (!this.raid || this.raid.done) this.settle(ui.view === 'over' ? ui.vo : null); },
