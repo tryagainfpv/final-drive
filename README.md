@@ -58,7 +58,7 @@ You need a keyboard and mouse. The game goes full screen when you press Start. Y
 
 Press **Go**, start a lobby and send the invite link or the five-letter code. Up to four people share one RV, and up to five crews are in the county at once. Every crew nobody picks is played by the computer.
 
-- The driver gets in and out at the driver's door. Everybody else uses the passenger door or the side door. The driver works the roof guns. With nobody at the wheel, the first passenger does.
+- The driver gets in and out at the driver's door. Everybody else uses the passenger door or the side door. Playing alone, the driver also works the roof guns. In a team, only the person in the passenger seat does, never the driver and nobody in the back.
 - You can climb onto the roof of any RV and ride there. Barbed sides or an electric skin keep everybody but your own crew off. Your crew still gets up by the ladder at the back.
 - Passengers lean out of their window to shoot: hold the right mouse button to lean out and aim, the left one to shoot. Look left or right to pick the side. Whoever leans out can be hit.
 - Every team has four ways out, and at least one of them is a dirt track. They are marked green on your map.

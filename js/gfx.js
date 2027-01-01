@@ -36,7 +36,7 @@ export function toon(o = {}, ink = 1, patch) {
   return m;
 }
 // Surface codes: 1 plain, .9 painted wall or cloth, .8 gloss, .6 bare metal, .5 worn paint, .4 leather or wood, .33 old white body paint, .2 glass
-export const SURF = {plain: 1, siding: .985, brick: .975, shingle: .965, tile: .955, planks: .9515, leaf: .93, soft: .9, gloss: .8, metal: .6, worn: .5, wood: .4, body: .33, coach: .31, glass: .2};
+export const SURF = {plain: 1, paper: .988, siding: .985, brick: .975, shingle: .965, tile: .955, planks: .9515, leaf: .93, soft: .9, gloss: .8, metal: .6, worn: .5, wood: .4, body: .33, coach: .31, glass: .2};
 const surf = s => {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
@@ -49,12 +49,17 @@ const surf = s => {
   #endif
   vec3 C=diffuseColor.rgb;
   if(sf<.99&&sf>.95){vec3 q=vO,C0=C;float n=ns(vO*1.1)*.6+ns(vO*4.3)*.4;vec3 nn=abs(normalize(cross(dFdx(vO),dFdy(vO))));float u=nn.x>nn.z?q.z:q.x;vec3 fw=fwidth(q);float fq=nn.y>.5&&sf<.96?max(fw.x,fw.z):max(fw.y,.5*max(fw.x,fw.z));
-    if(sf>.98){float f=fract(q.y/.17);C*=mix(1.,.74,step(.86,f)*step(nn.y,.5));C=mix(C,C*1.06,step(f,.12)*step(nn.y,.5));C=mix(C,C*.92,smoothstep(.58,.60,n));C=mix(C,C*vec3(.80,.74,.66),smoothstep(.70,.72,ns(vec3(u*2.,q.y*7.,1.))*.6+n*.5));}
+    if(sf>.9865){float w=C0.r-C0.b;vec2 b=vec2(u,q.y);float ink=0.,pale=0.;
+      if(w>.16){vec2 g=vec2(b.x/.28,b.y/.36);g.x+=.5*mod(floor(g.y),2.);vec2 f=fract(g)-.5;f.y*=1.28;float r=length(f),t=atan(f.y,f.x);ink=step(r,.20+.07*cos(t*5.))*step(.09,r);pale=step(r,.07);vec2 h=abs(fract(g+vec2(.5,.0))-.5);ink=max(ink,step(abs(h.x-.02-.05*sin(g.y*6.28)),.016)*step(.20,abs(f.y)));}
+      else if(w<-.02){float f=fract(b.x/.19);ink=step(.5,f)*step(f,.94);pale=step(.68,f)*step(f,.76);}
+      else{vec2 g=b/vec2(.2,.3);vec2 f=abs(fract(g)-.5);float d=f.x+f.y;ink=step(.44,d)*step(d,.5)+step(d,.13);pale=step(d,.055);}
+      C=mix(C,C*.80,clamp(ink,0.,1.));C=mix(C,min(C0*1.14,vec3(1.)),pale);C=mix(C,C*vec3(.90,.84,.74),smoothstep(.60,.62,n));C=mix(C,C*vec3(.84,.76,.62),smoothstep(.66,.68,ns(vec3(u*3.,q.y*.7,4.))*.7+n*.35));}
+    else if(sf>.98){float f=fract(q.y/.17);C*=mix(1.,.74,step(.86,f)*step(nn.y,.5));C=mix(C,C*1.06,step(f,.12)*step(nn.y,.5));C=mix(C,C*.92,smoothstep(.58,.60,n));C=mix(C,C*vec3(.80,.74,.66),smoothstep(.70,.72,ns(vec3(u*2.,q.y*7.,1.))*.6+n*.5));}
     else if(sf>.97){float row=floor(q.y/.105);vec2 b=vec2(u/.24+.5*mod(row,2.),q.y/.105);vec2 f=fract(b);float id=hs(vec3(floor(b),3.));float m=step(.07,f.x)*step(.12,f.y);vec3 br=C*mix(.86,1.10,step(.35,id)*.6+step(.75,id)*.4);C=nn.y>.5?C:mix(mix(C,vec3(.62,.56,.50),.45),br,m*step(.30,n+id*.25));C=mix(C,C*.90,smoothstep(.60,.62,n));}
     else if(sf>.96){float row=floor(q.y/.125);vec2 b=vec2(u/.26+.5*mod(row,2.),q.y/.125);vec2 f=fract(b);float id=hs(vec3(floor(b),5.));C*=mix(.88,1.10,step(.4,id)*.5+step(.8,id)*.5);C*=mix(1.,.66,max(step(.86,f.y),step(f.x,.05)));C=mix(C,C*vec3(.86,.92,.78),smoothstep(.62,.64,n));}
     else if(sf<.953){float row=floor(q.z/.16);vec2 b=vec2(q.x/1.7+hs(vec3(row,2.,2.)),q.z/.16);vec2 f=fract(b);float id=hs(vec3(floor(b),8.));C*=mix(.86,1.10,step(.35,id)*.5+step(.72,id)*.5);C*=1.-.34*max(step(.93,f.y),step(f.x,.008));C=mix(C,C*.86,smoothstep(.62,.64,ns(vec3(q.x*2.2,row*3.,q.z*22.))));C=mix(C,C*.84,smoothstep(.62,.64,n));}
     else{vec2 f=abs(fract(vec2(q.x,q.z)/.42)-.5);C*=mix(1.,.80,step(.478,max(f.x,f.y)));C*=mix(1.,.93,step(.5,fract((floor(q.x/.42)+floor(q.z/.42))*.5)));C=mix(C,C*.88,smoothstep(.60,.62,n));}
-    C=mix(C,C0*.92,smoothstep(.25,.62,fq/(sf>.96?.115:.3)));
+    C=mix(C,C0*.92,smoothstep(.25,.62,fq/(sf>.9865?.16:sf>.96?.115:.3)));
   }
   if(sf<.95){float n=ns(vO*1.7)*.6+ns(vO*5.3)*.4,m=ns(vO*vec3(9.,4.,9.)+2.)*.7+ns(vO*31.)*.3;
     if(sf>.92){float a=ns(vO*2.6)*.6+ns(vO*6.5)*.4;C=mix(C,C*.80,smoothstep(.50,.52,a));C=mix(C,C*1.16,smoothstep(.60,.62,ns(vO*3.4+11.)*.6+ns(vO*8.)*.4));}

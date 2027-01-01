@@ -98,7 +98,9 @@ export class Link {
   rig(i) { return this.R.rvs.find(r => r.i === i); }
   // four places: 0 at the wheel, 1 beside him, 2 and 3 in the back. Which one you get depends on the door you use
   seatOf(id, rv) { return this.seats[rv.i] ? this.seats[rv.i].indexOf(id) : -1; }
-  gunSeat(rv) { const s = this.seats[rv.i] || [], k = [0, 1, 2, 3].find(i => s[i] != null); return k === undefined ? 0 : k; } // the roof guns are the driver's, whoever else gets in. With nobody at the wheel the first passenger has them
+  // the roof guns. Alone, you drive and shoot. With others on your team, they belong to the seat beside the driver and to nobody else, whether it is taken or not. Somebody who has left the game does not count
+  band(id) { const t = this.teamOf(id); let n = this.R.team - 1 === t ? 1 : 0; for (const q of this.mates.values()) if (q.team - 1 === t && !q.gone) n++; return n; }
+  gunSeat(rv) { const d = (this.seats[rv.i] || [])[0]; return d != null && this.band(d) < 2 ? 0 : 1; }
   gunner(rv) { return this.seatOf(this.me, rv) === this.gunSeat(rv); } aboard(rv) { return (this.seats[rv.i] || []).filter(i => i != null); }
   sit(rv, door, h = 0) { this.up({k: 'sit', i: rv.i, d: door, h}); } rise(rv) { this.up({k: 'rise', i: rv.i}); }
   on_sit(m, id) { const s = this.seats[m.i], rv = this.R.rvs.find(r => r.i === m.i); if (!s || !rv || rv.out || s.includes(id)) return; const T = this.teamOf(id) + 1; if (rv.own !== T ? !T || m.d !== 0 || !(m.h || m.i === T - 1) || this.aboard(rv).length || rv.crew : rv.lame && m.d === 0 && !m.h) return; /* somebody else's RV has to be hot-wired, and so does one of yours that was shut down. The one you came in you have the key to */ const k = (m.d === 0 ? [0] : m.d === 1 ? [1] : [2, 3]).find(q => s[q] == null); if (k === undefined) { this.to(id, {k: 'say', t: m.d === 0 ? 'Somebody is already at the wheel' : 'That seat is taken', b: 1}); return; } s[k] = id; if (k === 0) rv.auth = id; if (rv.own !== T || rv.lame && k === 0) { const had = rv.own; if (rv.bot) { rv.bot = 0; rv.crew = 0; if (this.R.crews) this.R.crews.robbed(rv.i); if (k) rv.auth = id; } const q = {k: 'took', i: rv.i, t: T, id}; this.net.all(q); this.on_took(q); if (had !== T) this.stock(this.boxes.get('r' + rv.i)); } this.tellSeats(m.i); }
@@ -211,7 +213,7 @@ export class Link {
   on_over() {}
   on_halt() { if (!this.R.over) { this.R.ui.say('The host ended the raid', 'bad'); this.R.finish('cut'); } }
   out(why) { this.all({k: 'gone', id: this.me, why}); if (this.host) { this.freeSeat(this.me); this.freeLocks(this.me); } }
-  on_gone(m) { const q = this.mates.get(m.id); if (!q || q.out) return; q.out = 1; q.T.dead = 1; q.man.hide(); if (this.host) { this.freeSeat(q.id); this.freeLocks(q.id); } if (q.team === this.R.team && m.why === 'out') this.R.ui.say(`${q.name} made it out`); }
+  on_gone(m) { const q = this.mates.get(m.id); if (q && m.why === 'left') q.gone = 1; if (!q || q.out) return; q.out = 1; q.T.dead = 1; q.man.hide(); if (this.host) { this.freeSeat(q.id); this.freeLocks(q.id); } if (q.team === this.R.team && m.why === 'out') this.R.ui.say(`${q.name} made it out`); }
   freeLocks(id) { for (const [c, h] of this.locks) if (h === id) this.locks.delete(c); }
   freeSeat(id) { for (const i in this.seats) { const rv = this.R.rvs.find(r => r.i === +i), s = this.seats[i], k = s.indexOf(id); if (k < 0 && !(rv && rv.auth === id)) continue; if (k >= 0) s[k] = null; if (rv && rv.auth === id) rv.auth = this.anyOf(rv.own - 1, id); this.tellSeats(+i); } }
   // somebody to look after a parked RV
