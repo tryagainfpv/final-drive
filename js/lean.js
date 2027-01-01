@@ -12,8 +12,13 @@ export function hang(rv, seat, s, yaw, pit, e, o = {head: V(), chest: V(), at: [
 }
 // is this spot inside the RV? The hood is low and the bunk over the cab sticks out
 export const inside = (rv, x, y, z, pad = .2) => { const [lx, lz] = rv.local(x, z), h = y - rv.y; return h < 3.45 + pad && Math.abs(lx) < 1.25 + pad && lz > (rv.v.rear ?? -3.55) - .5 - pad && lz < (h < 1.55 ? 4.15 : h < 2 ? 3 : 3.4) + pad; };
-// the pane is down while somebody is in it
-export function pane(rv, seat, s, t) {
-  const H = rv.holes = rv.holes || {}, k = s + '|' + seat; let m = H[k]; if (!m) { const w = WIN[s][seat] || WIN[s][2], K = new Kit(); K.as('plain'); if (w.length > 3) K.bev(s * (w[2] + .026), w[3], w[0], .012, w[5], w[4], '#16171b', .002).bev(s * (w[2] + .034), w[3] - w[5] / 2 + .03, w[0], .014, .05, w[4], '#3f7488', .004); else { const n = K.n0; K.side([[2.74, 1.49], [2.355, 1.925], [2.3, 1.955], [2.04, 1.955], [2.04, 1.49]], .012, '#16171b', s * 1.052, 0, 0, .002); K.warp(n, (x, y, z) => [x * (1 - Math.max(0, y - 1.42) * .15), y, z]); } m = H[k] = K.mesh(); m.castShadow = false; rv.v.g.add(m); } m.visible = true; m.userData.t = t;
+// the window: the opening behind it, and the glass that goes down into the door. open: 0 shut to 1 down
+export function pane(rv, seat, s, t, open = 1) {
+  const H = rv.holes = rv.holes || {}, k = s + '|' + seat; let m = H[k]; if (!m || m.userData.v !== rv.v) {
+    const w = WIN[s][seat] || WIN[s][2], K = new Kit(), G = new Kit(); let y0; K.as('plain'); G.as('glass');
+    if (w.length > 3) { K.bev(s * (w[2] + .026), w[3], w[0], .012, w[5], w[4], '#16171b', .002); y0 = w[3] - w[5] / 2; G.bev(s * (w[2] + .034), w[5] / 2, w[0], .012, w[5], w[4], '#4d8596', .002).as('metal').bev(s * (w[2] + .037), w[5] - .012, w[0], .014, .024, w[4], '#23252b', .003); }
+    else { const n = K.n0; K.side([[2.74, 1.49], [2.355, 1.925], [2.3, 1.955], [2.04, 1.955], [2.04, 1.49]], .012, '#16171b', s * 1.052, 0, 0, .002); K.warp(n, (x, y, z) => [x * (1 - Math.max(0, y - 1.42) * .15), y, z]); y0 = 1.49; const q = G.n0; G.side([[2.72, .01], [2.35, .425], [2.3, .455], [2.05, .455], [2.05, .01]], .012, '#4d8596', s * 1.06, 0, 0, .002); G.warp(q, (x, y, z) => [x * (1 - Math.max(0, y + .07) * .15), y, z]); }
+    m = H[k] = K.mesh(); m.castShadow = false; const g = G.mesh(); g.castShadow = false; g.position.y = y0; m.add(g); m.userData = {g, v: rv.v}; rv.v.g.add(m); }
+  m.visible = true; m.userData.t = t; m.userData.g.scale.y = Math.max(.07, 1 - ease(Math.min(1, open)) * .95);
 }
 export function panes(rv, t) { if (rv.holes) for (const k in rv.holes) if (rv.holes[k].userData.t < t - .12) rv.holes[k].visible = false; }
