@@ -11,7 +11,7 @@ function slide(W, L, o, d, max) {
 const V = {x: 0, y: 0, z: 0}, near = [];
 // o: his head. r: to the right. b: straight back. Returns the shoulder point and how far back from it there is a clear view
 export function shoulder(W, o, r, b, side, dist, up) {
-  near.length = 0; for (const s of W.near(o.x, o.z, side + dist + .5)) if (!s.see && s.y1 > o.y - 2.6 && s.y0 < o.y + 2.6) near.push(s); const C = W.veil && W.veil.size ? W.veils(o.x, o.z, side + dist + .5) : null; if (C) for (const s of C) near.push(s);
+  near.length = 0; for (const s of W.near(o.x, o.z, side + dist + .5)) if (!s.see && s.y1 > o.y - 2.6 && s.y0 < o.y + 2.6) near.push(s); const C = W.veil && W.veil.size ? W.veils(o.x, o.z, side + dist + .5) : null; if (C) for (const s of C) if (s.y1 > o.y - 2.6 && s.y0 < o.y + 2.6) near.push(s);
   const L = near, max = side; side = Math.max(0, slide(W, L, o, r, side)); const lost = 1 - side / max; // no room beside him: go over his head instead
   V.x = o.x + r.x * side; V.z = o.z + r.z * side; V.y = o.y; V.y += slide(W, L, V, UP, up + lost * .24); const c = {x: V.x, y: V.y, z: V.z, side, d: 0}; let d = slide(W, L, c, b, dist);
   // a wall, a door post or a shelf between the camera and him is no good either: come closer until he and most of the picture are clear. Thin posts and trees do not count

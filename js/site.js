@@ -6,13 +6,14 @@ import * as P2 from './props2.js';
 import * as P3 from './scenery.js';
 import * as P4 from './heli.js';
 import {stockGeo} from './items3d.js';
-import {sofaOld, chairOld} from './junk.js';
+import {sofaOld, chairOld, bedOld, barfridge, dinerBooth, wardBed} from './junk.js';
+import {shade} from './ruin.js';
 import {rect, H} from './geo.js';
 import {building} from './nav.js';
 
 export const GOODS = {partshelf: ['bolts', 'tape', 'oil', 'spring', 'hose', 'motor', 'wire', 'scrap', 'engpart'], partshelf0: ['battery', 'jerry', 'engpart'], bulkrack: ['battery', 'jerry', 'repair', 'plate', 'engpart'], bulkrack0: ['propane', 'jerry', 'plate'], foodshelf: ['beans', 'chips', 'coffee', 'beans', 'chem', 'water'], foodshelf0: ['water', 'coffee', 'beans'], medshelf: ['pills', 'bandage', 'chem', 'medkit', 'bandage'], snackrack: ['chips', 'energy', 'water', 'chips', 'oil', 'tape'], gunshelf: ['a9', 'a12', 'powder', 'optic', 'boonie', 'fatigues', 'chestrig', 'a556'], gunshelf0: ['assaultpack', 'powder', 'alice'], gunshelf3: ['combathelm', 'boonie', 'cap'], display: ['phone', 'camera', 'laptop', 'console', 'motor', 'optic', 'wire', 'circuit'], fuelrack: ['jerry', 'oil', 'propane', 'hose'], packshelf: ['bag1', 'bag2', 'roll', 'duffel', 'medic', 'sling', 'assaultpack', 'bag3'], folded: ['cap', 'cowboy', 'beanie', 'beanie2', 'boonie', 'hardhat', 'moto'], rail: ['flannel', 'jacket', 'hoodie', 'denimjacket', 'puffer', 'coat', 'tee', 'polo', 'campshirt', 'flannel2', 'hoodie2', 'raincoat', 'longsleeve']};
 // A building lot. Local x runs along the front, +z out of the door. r turns it in quarter circles, or any part of one. Everything is modelled in its own metres and turned as a whole
-const PR = {...P1, ...P2, ...P3, ...P4, sofaOld, chairOld}, small = seed => () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
+const PR = {...P1, ...P2, ...P3, ...P4, sofaOld, chairOld, bedOld, barfridge, dinerBooth, wardBed}, small = seed => () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
 // what still counts from far away. Everything else that is bolted on is only drawn close by
 const LARGE = new Set(['gableRoof', 'porchRoof', 'steeple', 'hangar', 'bunker', 'awning', 'berm', 'fuelTank']);
 export class Site {
@@ -20,16 +21,20 @@ export class Site {
   w(x, z) { return [this.x + x * this.c + z * this.s, this.z - x * this.s + z * this.c]; }
   w3(x, z) { const p = this.w(x, z); return [p[0], this.y, p[1]]; }
   // things inside go into their own mesh, drawn only when somebody is close enough to look in
-  prop(f, x, z, a = 0, y = 0, ...q) { if (this.many) return this.copy(f, x, z, a, y, q); const hold = typeof f === 'string' && holds(f); const k = this.inner || this.fw && Math.abs(x) < this.fw / 2 - .2 && Math.abs(z) < this.fd / 2 - .2 && y < this.fh ? this.q : LARGE.has(f) ? this.k : this.f; k.push(x, this.y - this.y0 + y, z, 0, a, 0); const n0 = k.p.length; (typeof f === 'string' ? PR[f] : f)(k, ...q); this.note(f, k.p, n0); if (hold) { const p = this.w(x, z), t = {f, q, x: p[0], y: this.y + y, z: p[1], a: this.yaw + a}; if (q.some(v => typeof v === 'function')) { const s = k.p.slice(n0), A = new Float32Array(s.length), c = Math.cos(-a), n = Math.sin(-a), Y = this.y - this.y0 + y; for (let i = 0; i < s.length; i += 3) { const X = s[i] - x, Z = s[i + 2] - z; A[i] = X * c + Z * n; A[i + 1] = s[i + 1] - Y; A[i + 2] = -X * n + Z * c; } t.soup = A; } (this.W.things = this.W.things || []).push(t); } k.pop().as('plain'); }
+  prop(f, x, z, a = 0, y = 0, ...q) { if (f === 'doorLeaf') this.leaf(x, z, a, y, q[0], q[1]); if (this.many) return this.copy(f, x, z, a, y, q); const hold = typeof f === 'string' && holds(f); const k = this.inner || this.fw && Math.abs(x) < this.fw / 2 - .2 && Math.abs(z) < this.fd / 2 - .2 && y < this.fh ? this.q : LARGE.has(f) ? this.k : this.f; k.push(x, this.y - this.y0 + y, z, 0, a, 0); const n0 = k.p.length; (typeof f === 'string' ? PR[f] : f)(k, ...q); this.note(f, k.p, n0); if (hold) { const p = this.w(x, z), t = {f, q, x: p[0], y: this.y + y, z: p[1], a: this.yaw + a}; if (q.some(v => typeof v === 'function')) { const s = k.p.slice(n0), A = new Float32Array(s.length), c = Math.cos(-a), n = Math.sin(-a), Y = this.y - this.y0 + y; for (let i = 0; i < s.length; i += 3) { const X = s[i] - x, Z = s[i + 2] - z; A[i] = X * c + Z * n; A[i + 1] = s[i + 1] - Y; A[i + 2] = -X * n + Z * c; } t.soup = A; } (this.W.things = this.W.things || []).push(t); } k.pop().as('plain'); }
   // the same thing placed many times over: one model, many copies. Things that use chance get three versions
   copy(f, x, z, a = 0, y = 0, q = [], far) {
     const p = this.w(x, z), W = this.W, rn = q.some(v => typeof v === 'function'), v = rn ? Math.floor(W.R() * 3) : 0, n = `${f}|${q.map(v => typeof v === 'function' ? '' : typeof v === 'number' ? v.toFixed(2) : v).join()}|${v}|${far || 0}`;
     if (!W.scat[n]) { const k = new Kit(), R = small(v * 977 + 31); PR[f](k, ...q.map(v => typeof v === 'function' ? R : v)); W.lot(n, k.geo(1), far || 64); } { const g = W.scat[n].hi.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox, c = Math.cos(a), e = Math.sin(a), l = []; for (const i of [b.min.x, b.max.x]) for (const j of [b.min.z, b.max.z]) for (const h of [b.min.y, b.max.y]) l.push(x + i * c + j * e, this.y - this.y0 + y + h, z - i * e + j * c); this.note(f, l, 0); } return W.put(n, p[0], this.y + y, p[1], this.r * Math.PI / 2 + a);
   }
+  // open doors do not stop anybody, but the camera keeps out of them
+  leaf(x, z, a, y, w, h) { const p = this.w(x + Math.cos(a) * w / 2, z - Math.sin(a) * w / 2); this.W.hangDoor(rect(p[0], p[1], w / 2, .05, this.yaw + a), this.y + y, this.y + y + h); }
   // what stands where in this building, in its own metres: [thing, x0, x1, y0, y1, z0, z1]
   note(f, l, n) { if (typeof f !== 'string' || l.length <= n) return; const b = [f, 1e9, -1e9, 1e9, -1e9, 1e9, -1e9]; for (let i = n; i < l.length; i += 3) for (let k = 0; k < 3; k++) { const v = l[i + k]; if (v < b[1 + k * 2]) b[1 + k * 2] = v; if (v > b[2 + k * 2]) b[2 + k * 2] = v; } b[3] += this.y0; b[4] += this.y0; this.log.push(b); }
   // a room to be dressed later on: x0 z0 x1 z1 are the faces of its walls. o: y floor above this storey, h height, open: walls it does not have, thin: walls with no skirting, outer: it has an outside door, block: taken floor
   room(kind, x0, z0, x1, z1, h, o = {}) { (this.W.rooms = this.W.rooms || []).push({kind, s: this, x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), h: h - (o.up ?? .06), col: this.in, ...o, y: this.y + (o.up ?? .06)}); }
+  // most beds have not been made for years
+  bed9(x, z, a, y, c) { const v = Math.round(Math.abs(this.x * 3 + x * 5 + z * 7 + this.y * 2)); v % 4 ? this.prop('bedOld', x, z, a, y, v % 8, shade(c, .86)) : this.prop('bed', x, z, a, y, c); }
   // a hole in a wall: ax which way the wall runs, at where, from a to b, y0 to y1. k: d doorway, w window, b boarded, c curtained
   hole(ax, at, a, b, y0, y1, k) { this.gaps.push({ax, at, a, b, y0: this.y + y0, y1: this.y + y1, k}); }
   // a floor or a ramp to walk on. A ramp climbs from (x, z0) up to (x, z1)

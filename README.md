@@ -7,6 +7,7 @@ This is a prototype. Progress is saved in your browser.
 ## What is in it
 
 - One hand-made county, 3 km across, with the army base in the middle of it. Around it a town, apartment blocks, a resort and a freight depot, and more than 30 smaller places: a quarry, a sawmill, a trailer park, a motel, a chapel, a salvage yard, a lake, a derailed train, farms, cabins, lookouts and camps
+- More than 360 rooms you can walk into, each laid out for what it was: torn wallpaper, cracked plaster, caved-in ceilings, overturned furniture, rubbish and what people left behind when they ran
 - The map stays the same. Where you start, your four ways out, the crash sites, the loot and the people change every raid
 - Four other crews, played by the computer, when you go alone. What they wear, carry and drive is measured on what you bring, in a lobby too
 - Better things the closer you get to the base. Very rarely something purple turns up anywhere
