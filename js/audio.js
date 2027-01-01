@@ -44,6 +44,7 @@ const S = {
   boom(v) { hiss(v * 1.6, 1800, .4, 1.1, 'lowpass', 60); tone(v * 1.4, 90, 25, .6); },
   empty(v, p) { play('dry', v, p); }, reload(v, p) { play('magout', v, p); later(900, () => play('magin', v, p)); later(1250, () => play('slide', v, p)); }, rack(v) { hiss(v * .6, 1800, 3, .05, 'bandpass'); hiss(v * .6, 2600, 3, .05, 'bandpass', 0, .1); },
   gulp(v) { tone(v * .5, 190 + Math.random() * 40, 420, .07); tone(v * .35, 330, 150, .08, 'sine', .07); hiss(v * .1, 500, 2, .09, 'bandpass', 900); }, crunch(v) { for (let i = 0; i < 5; i++) hiss(v * (.2 + Math.random() * .3), 1800 + Math.random() * 3200, 2.5, .018 + Math.random() * .03, 'bandpass', 0, i * .028 + Math.random() * .02); }, chew(v) { hiss(v * .22, 700 + Math.random() * 400, 1.6, .06, 'bandpass', 380); hiss(v * .12, 1500, 2, .04, 'bandpass', 0, .05); }, fizz(v) { hiss(v * .5, 6500, .8, .32, 'highpass'); hiss(v * .5, 2600, 3, .04, 'bandpass'); }, rattle(v) { for (let i = 0; i < 6; i++) hiss(v * .3, 3600 + Math.random() * 1800, 7, .022, 'bandpass', 0, i * .035 + Math.random() * .015); }, rip(v) { hiss(v * .4, 1500, .9, .2, 'bandpass', 4200); }, wrap(v) { hiss(v * .18, 1100, 1.1, .16, 'bandpass', 1900); }, breath(v) { hiss(v * .16, 900, 1.2, .4, 'bandpass', 500); },
+  squelch(v) { hiss(v * .16, 2400, .8, .09, 'bandpass'); tone(v * .06, 1150, 1050, .05, 'square'); },
   talk(v) { tone(v * .22, 620, 880, .05); hiss(v * .12, 2600, 2, .05, 'bandpass'); }, hush0(v) { tone(v * .18, 700, 430, .06); },
   hit(v) { hiss(v * .6, 900, 1, .09, 'lowpass', 300); }, head(v) { hiss(v * .8, 1500, 1, .12, 'lowpass', 300); tone(v * .3, 900, 300, .06, 'square'); }, swing(v) { hiss(v * .35, 800, 1.5, .16, 'bandpass', 1900); }, thud(v) { tone(v, 110, 40, .16); hiss(v * .5, 500, .7, .12); },
   crash(v) { hiss(v, 2400, .5, .35, 'lowpass', 300); tone(v * .8, 95, 40, .22); for (let i = 0; i < 3; i++) hiss(v * .3, 2500 + Math.random() * 3000, 8, .1, 'bandpass', 0, .04 + i * .05); }, wood(v) { hiss(v, 1400, 1.4, .1, 'bandpass', 500); hiss(v * .6, 900, 2, .12, 'bandpass', 0, .06); },
@@ -108,6 +109,19 @@ export function at(n, x, z, v = 1, y = ear.y) {
   if (!c || c.state !== 'running') return; const d = Math.hypot(x - ear.x, y - ear.y, z - ear.z), g = SHOTS[n] && bank[n] && bank[n].dry.length, w = g ? v : v / (1 + d * .09); if (w < .01 || going.length > 60) return; if (d < .5) return play(n, w, 0, d);
   let cut = g ? 20000 : 2200 + 17000 * Math.exp(-d / 38), k = 1; if (d > 2.5 && d < 260 && ear.sees && !ear.sees(x, y, z)) { cut = Math.max(900, Math.min(cut, 7000) * .34); k = .74; } if (ear.inside) { cut = Math.min(cut, 3800); k *= .8; }
   const o = source(out, cut).move(x, y, z); o.till = c.currentTime + d / 343 + (g ? 3.4 : LONG[n] || 1.3); going.push(o); dest = o.in; try { play(n, w * k, 0, d, ((x / 3 | 0) * 31 + (z / 3 | 0)) + ''); } finally { dest = out; }
+}
+// ---------- people talking ----------
+export const decode = b => c ? c.decodeAudioData(b) : Promise.resolve(null);
+// how much of it reaches you from there, and how dull it gets on the way
+function reach(x, y, z, v) { const d = Math.hypot(x - ear.x, y - ear.y, z - ear.z); let k = v / (1 + Math.max(0, d - 2) * .075) * Math.max(0, 1 - d / 130), f = 2600 + 17000 * Math.exp(-d / 45); if (d > 2.5 && ear.sees && !ear.sees(x, y, z)) { f = Math.max(950, Math.min(f, 7000) * .36); k *= .72; } if (ear.inside) { f = Math.min(f, 3800); k *= .8; } return [k, f]; }
+// plays one recorded line: somewhere in the world, over the radio, or right next to you
+export function utter(b, o) {
+  if (!c || c.state !== 'running') return null; const s = c.createBufferSource(), g = c.createGain(), v = o.v ?? 1, t = c.currentTime; s.buffer = b; let P = null, alive = 1;
+  if (o.at) { const [k, f] = reach(...o.at, v); P = source(out, f).move(...o.at); kept.add(P); g.gain.value = k; s.connect(g).connect(P.in); }
+  else if (o.radio) { const h = c.createBiquadFilter(), l = c.createBiquadFilter(), w = c.createWaveShaper(), q = new Float32Array(257); h.type = 'highpass'; h.frequency.value = 420; l.type = 'lowpass'; l.frequency.value = 3100; for (let i = 0; i < 257; i++) q[i] = Math.tanh((i / 128 - 1) * 2.6) * .8; w.curve = q; g.gain.value = v * .8; s.connect(h).connect(w).connect(l).connect(g).connect(out); S.squelch(.5); }
+  else { g.gain.value = v; s.connect(g).connect(out); }
+  if (amb && !o.at) amb.hush(3); const done = () => { if (!alive) return; alive = 0; if (P) { kept.delete(P); P.end(); } else g.disconnect(); if (o.radio) S.squelch(.35); if (o.end) o.end(); }; s.onended = done; s.start(t + .01);
+  return {stop(f = .06) { if (!alive) return; o.end = null; g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, f / 3); try { s.stop(c.currentTime + f * 1.5); } catch (e) {} }, move(x, y, z) { if (!P || !alive) return; const [k, f] = reach(x, y, z, v); P.move(x, y, z, f); g.gain.setTargetAtTime(k, c.currentTime, .08); }};
 }
 // a bullet goes past: x, y, z is where it is nearest to your head, dx, dy, dz where it is going
 export function whiz(x, y, z, dx, dy, dz, v = 1.7) { if (!c || c.state !== 'running') return; const l = Math.hypot(dx, dy, dz) || 1, k = 4.5 / l, o = source(out, 20000).move(x - dx * k, y - dy * k, z - dz * k); o.fixed = 1; o.b.pan.value = side(x, z)[0] * .7; o.till = c.currentTime + .6; going.push(o); o.fly(x + dx * k, y + dy * k, z + dz * k, .12); dest = o.in; try { play('whiz', v, .001); } finally { dest = out; } }

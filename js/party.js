@@ -9,7 +9,7 @@ export class Party {
   // G: the game. ui: told whenever something changed
   constructor(G, ui) { this.G = G; this.ui = ui; this.net = null; this.L = null; this.busy = ''; this.err = ''; this.link = null; this.wait = []; this.pack = new Map(); this.gear = new Map(); this.trunks = {}; this.T = null; this.seq = 0; this.log = []; setInterval(() => this.sync(), 700); }
   get on() { return !!this.L && !this.L.solo; } get host() { return !!(this.net && this.net.host); } get me() { return this.net ? this.net.me : 0; } get mine() { return this.L && this.L.p.find(p => p.id === this.me); }
-  get name() { return clean(this.G.S.name || ''); }
+  get name() { return clean(this.G.P.name || ''); }
   wire() { return new Net({msg: (id, m) => this.hear(id, m), bin: (id, b) => this.link && this.link.bin(id, b), join: (id, i) => { this.seat({id, name: clean(i.name), team: 0, ready: 0, raid: 0, peer: i.peer}); this.tell(); this.ui.say(`${clean(i.name)} joined`); }, left: id => this.left(id), lost: why => this.lost(why)}); }
   async create() {
     if (this.busy) return; this.busy = 'Opening a lobby…'; this.err = ''; this.ui.lobby(); for (let i = 0; i < 4; i++) { const code = newCode(); this.net = this.wire(); try { await this.net.create(code); this.L = {code, ai: 1, p: [], rv: {}, on: 0}; this.seat({id: 0, name: this.name, team: 0, ready: 0, raid: 0, peer: this.net.peer.id}); break; } catch (e) { this.net.close(); this.net = null; if (e.message !== 'taken') { this.err = e.message; break; } } } this.busy = ''; this.ui.lobby();
