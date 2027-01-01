@@ -74,7 +74,7 @@ export class Link {
   on_die(m) { const o = this.byId && this.byId.get(m.i); if (!o || o.dead) return; o.x = m.p[0]; o.y = m.p[1]; o.z = m.p[2]; o.dead = .001; o.fall = m.f; this.R.killed(o, m.by, m.h, m.w === this.me ? {me: 1} : null); this.reg(o.box, 'o' + o.i); if (m.w === this.me) this.R.ui.hit(1, m.h); }
   on_n(m) { this.R.H.noise(m.x, m.z, Math.min(110, m.r)); if (m.s) this.R.heard(m.x, m.z, Math.min(110, m.r)); }
   on_bark(m) { const o = this.byId && this.byId.get(m.i); if (o && !o.dead) this.R.barks.play(o, m.f, m.n, m.c); }
-  on_horn(m) { const q = this.R.W.keep[m.i]; if (q) this.R.blare(q, m.on); }
+  on_horn(m) { const q = this.R.W.keep[m.i]; if (!q || !q.horn) return; if (m.cut) this.R.hornCut(q); else { if (m.on) q.blown = 1; this.R.blare(q, m.on); } }
   noise(x, z, r, loud) { if (r < 12 && (this.nz = (this.nz || 0) + 1) % 2) return; this.net.up({k: 'n', x: R1(x), z: R1(z), r, s: loud ? 1 : undefined}); }
   on_wound(m) { const R = this.R; if (R.over || R.driving) return; if (m.b) R.blow = m.b; R.wound(Math.min(400, m.n), m.z, m.q > 0 && m.q < 3 ? m.q : 1); if (m.bite) { R.p.slow = .4; A.play('hit', .8); } this.by = m.who; }
   // somebody of a crew goes down, and somebody else picks him up

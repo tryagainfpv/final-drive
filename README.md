@@ -13,7 +13,7 @@ This is a prototype. Progress is saved in your browser.
 - Track a trader's job or one upgrade, and whatever it still needs carries a yellow "!" or a green wrench out there
 - An RV you can lengthen, armor and arm between raids
 - Grid inventory, crafting, trading, and 12 each of backpacks and armor
-- Scavs who guard their ground: 6 to 12 at a big place, 3 to 5 at a small one. Shoot, and somebody sounds the alarm, which brings them all out and can be heard far away. A couple stay inside and wait for you
+- Scavs who guard their ground: 6 to 12 at a big place, 3 to 5 at a small one. Shoot, and somebody runs for the siren on its post at the gate, which brings them all out. Stop him, or switch it off at the box. A couple stay inside and wait for you
 - Army gear at the army base and the helicopter crashes, and hardly ever anywhere else
 - 29 guns, from a sawed-off double to a .50, and 25 attachments in five places on the gun. What you screw on shows in your hands, on the gun wall and in its picture
 - Sound that comes from where it is made: shots, steps, engines and voices. Headphones are best, and there is a setting for speakers
@@ -68,3 +68,5 @@ There is nothing to build. Serve the folder with any web server, for example `py
 ## Credits
 
 Built with [three.js](https://threejs.org) (MIT license).
+
+The siren is a recording of a real one: [siren_low.wav](https://freesound.org/people/UncleSigmund/sounds/117118/) by UncleSigmund on Freesound (public domain, CC0).

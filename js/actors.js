@@ -232,7 +232,7 @@ export class Horde {
   // V is the one who is watching, Ts is everybody a scav could have a problem with. Each may bring its own nav, a team, and dead when it is over
   step(dt, V, on, Ts = [V]) {
     const W = this.W, near = this.close = []; this.Ts = Ts; let hot = 0; const night = cl((V.night - .6) / .3), lim = V.zoom > 1 ? 300 : 150; this.t = this.time_ = (this.t || 0) + dt;
-    for (const o of this.l) { o.d = Math.hypot(o.x - V.x, o.z - V.z); if (o.d < lim || !o.dead && (o.sq || o.place && o.place.up > 0 && o.d < 340 || Ts.some(q => q !== V && Math.abs(q.x - o.x) < 150 && Math.abs(q.z - o.z) < 150))) near.push(o); }
+    for (const o of this.l) { o.d = Math.hypot(o.x - V.x, o.z - V.z); if (o.d < lim || !o.dead && (o.sq || o.task || o.place && o.place.up > 0 && o.d < 340 || Ts.some(q => q !== V && Math.abs(q.x - o.x) < 150 && Math.abs(q.z - o.z) < 150))) near.push(o); }
     for (const o of near) {
       o.hc -= dt; o.flash = (o.flash || 0) - dt; if (o.busy > 0) o.busy -= dt; if (o.burn > 0) { o.burn -= dt; if (!o.dead) { this.hurt(o, dt * 30, 0, 0, 'fire'); o.panic = .5; } if (Math.random() < dt * 14) this.fx.puff(o.x, o.y + .5 + Math.random(), o.z, .3, Math.random() < .5 ? '#ffc93c' : '#ef6a3a', .35, 0, 2, 0); }
       if (o.dead) { this.lie(o, dt); continue; }
@@ -246,6 +246,7 @@ export class Horde {
       if (lure && o.st !== 'seek') { o.st = 'seek'; o.tx = V.lure.x + rnd(-6, 6); o.tz = V.lure.z + rnd(-6, 6); o.think = 6; }
       let mx = 0, mz = 0, sp = 0, face = null; const gap = T.rv ? T.rv.gap(o.x, o.z) : d; o.crouch = 0; o.aiming = false; const go = (x, z, s, close = .6) => { const ex = x - o.x, ez = z - o.z, e = Math.hypot(ex, ez); if (e < close) return true; mx = ex / e; mz = ez / e; sp = s; return false; };
       if (o.panic) { const a = o.seed + this.t * 3; mx = Math.sin(a); mz = Math.cos(a); sp = o.sp; }
+      else if (o.task) { const k = o.task, e = Math.hypot(k.x - o.x, k.z - o.z), w = e > 14 && k.nav ? k.nav.way(o.x, o.z, o.y, way) : null; if (go(k.x, k.z, o.sp * 1.02, .75)) { face = Math.atan2(k.look[0] - o.x, k.look[1] - o.z); o.busy = .35; if ((k.t += dt) > k.hold) { o.task = null; k.go(o); } } else if (w) { mx = w.x; mz = w.z; } } // he has something more urgent to do than to shoot
       else if (o.st === 'fight') {
         if (T.me) hot++; o.lost += dt; const far2 = o.sq ? d > 130 || o.lost > 9 || o.keep && !o.los && Math.hypot(o.x - o.sq.rv.x, o.z - o.sq.rv.z) > 24 : Math.hypot(o.x - o.hx, o.z - o.hz) > (o.place && o.place.up > 0 ? 190 : LEASH) || d > 170; if (o.lost > 22 || far2) { if (far2 || Math.hypot((o.sx ?? T.x) - o.hx, (o.sz ?? T.z) - o.hz) > (o.place && o.place.up > 0 ? 190 : LEASH)) this.home(o); else if (o.sq) this.home(o); else { o.st = 'seek'; o.tx = o.sx ?? T.x; o.tz = o.sz ?? T.z; o.think = 12; } }
         if (!o.gun || o.role === 'heavy' && d < 3 && !T.rv) { // rush
