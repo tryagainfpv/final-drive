@@ -126,7 +126,9 @@ let locked = false, want = false, fails = 0, edge = 0;
 const KEYS = ['Escape', 'Tab', 'AltLeft', 'AltRight', 'ControlLeft', 'ControlRight', 'Space', 'F1', 'F3', ...'QWERTASDFGHZXCVBNMPIUO'.split('').map(k => 'Key' + k), ...'1234567890'.split('').map(k => 'Digit' + k)];
 async function full() { const d = document, e = d.documentElement; if (!G.S.full) return; try { if (!d.fullscreenElement && !d.webkitFullscreenElement) await Promise.race([(e.requestFullscreen ? e.requestFullscreen({navigationUI: 'hide'}) : e.webkitRequestFullscreen && e.webkitRequestFullscreen()), new Promise(r => setTimeout(r, 900))]); if (d.fullscreenElement && navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(KEYS); } catch (x) {} }
 function unfull() { try { if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); if (document.fullscreenElement) document.exitFullscreen(); } catch (x) {} }
-document.addEventListener('fullscreenchange', () => { gfx.size(); if (!document.fullscreenElement && free()) G.pause(); });
+// in full screen the browser lays its own reminder over the top middle, again and again. Everything of ours stays below it (style.css, --top)
+const whole = () => document.documentElement.classList.toggle('full', !!document.fullscreenElement || matchMedia('(display-mode: fullscreen)').matches); addEventListener('resize', whole); whole();
+document.addEventListener('fullscreenchange', () => { whole(); gfx.size(); if (!document.fullscreenElement && free()) G.pause(); });
 // somebody watching the rest of his crew: click for the next one, Escape for the list
 addEventListener('mousedown', () => { if (G.raid && G.raid.watching && !ui.view) G.raid.watching++; }); addEventListener('keydown', e => { if (G.raid && G.raid.watching && !ui.view && ['Escape', 'Tab', 'KeyE'].includes(e.code)) { e.preventDefault(); G.raid.watching = 0; ui.show('over', ui.vo); } });
 // closing the tab in the middle of a raid asks first
