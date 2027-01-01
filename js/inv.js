@@ -1,5 +1,5 @@
 // Inventory rules: grids, stacking, rotating, equipment, loot rolls. Plain data, runs in Node.
-import {ITEMS, TABLES, BOXES, MODS, RV_BASE, GUNS, SPECIAL} from './data.js';
+import {ITEMS, TABLES, BOXES, MODS, RV_BASE, GUNS, SPECIAL, ATTS} from './data.js';
 
 let uid = 1;
 export const seedUid = n => { uid = Math.max(uid, n); };
@@ -72,12 +72,23 @@ export const stat = (p, k, d = 1) => WORN.reduce((a, s) => { const i = p.slots[s
 export const has = (p, k) => WORN.some(s => p.slots[s] && ITEMS[p.slots[s].id][k]);
 // a gun with whatever is screwed onto it and loaded into it
 const GC = {}; export function gunOf(it) {
-  const b = GUNS[ITEMS[it.id].gun], a = it.att, sp = it.sp; if (!a && !sp) return b; const k = it.id + Object.keys(a || {}).sort() + (sp || ''); if (GC[k]) return GC[k]; const g = {...b}; if (a && a.xmag) g.mag = Math.round(b.mag * 1.5); if (a && a.grip) g.kick *= .65; if (a && a.dot) { g.spread *= .8; g.dot = 1; } if (a && a.sup) { g.noise *= .32; g.snd = 'hush'; g.hush = 1; }
+  const b = GUNS[ITEMS[it.id].gun], a = it.att, sp = it.sp; if (!a && !sp) return b; const k = it.id + Object.keys(a || {}).sort() + (sp || ''); if (GC[k]) return GC[k]; const g = {...b}; for (const m in a || {}) { const A = ATTS[m]; if (!A) continue; for (const q in A.fx) g[q] = (g[q] ?? 1) * A.fx[q]; if (A.scope) { g.scope = A.scope; g.zoom = 1.5; } else if (A.slot === 'opt') { delete g.scope; delete g.zoom; } for (const q of ['dot', 'heat', 'laser', 'lamp', 'bip']) if (A[q]) g[q] = A[q]; if (A.still) g.still = A.still; if (A.hush) { g.hush = 1; g.snd = A.hush > 1 ? 'hushr' : 'hush'; } } g.mag = Math.round(g.mag);
   if (sp === 'hp9') { g.dmg *= 1.33; g.soft = 1.6; } if (sp === 'ap556') { g.soft = .3; g.pierce = (g.pierce || 1) + 1; } if (sp === 'slug12') { delete g.pellets; g.dmg = 150; g.range = 75; g.spread = .012; g.pierce = 2; g.head = 2; g.slug = 1; } return GC[k] = g;
+}
+// what fits on a gun besides what is on it. One thing in each place: same place, they trade
+export const suits = (it, m) => !!ATTS[m] && ATTS[m].fits.includes(it.id) && !(it.att && it.att[m]);
+export const inPlace = (it, m) => Object.keys(it.att || {}).find(k => ATTS[k] && ATTS[k].slot === ATTS[m].slot);
+// a few attachments of random people. lv 0: what hunters and neighbours have, 1: what the army has
+const CIV = ['dot', 'grip', 'gripkit', 'gripkit', 'light', 'choke', 'swire', 'xmag', 'saddle'], MIL = ['holo', 'holo', 'prism', 'comp', 'grip', 'agrip', 'magar', 'magar', 'laser', 'light', 'stac', 'bipod', 'dot', 'xmag', 'sup', 'supr', 'scope8'];
+export function trim(id, lv) { const l = [], R = Math.random, n = lv ? (R() < .42 ? 1 : 0) + (R() < .16 ? 1 : 0) : R() < .13 ? 1 : 0; for (let t = 0; t < 12 && l.length < n; t++) { const P = lv ? MIL : CIV, m = P[Math.floor(R() * P.length)]; if (ATTS[m].fits.includes(id) && !l.some(k => ATTS[k].slot === ATTS[m].slot)) l.push(m); } return l; }
+// things from older saves: attachments had other names, and a rifle was shorter. f gets whatever no longer finds room
+export function remake(grids, worn, f) {
+  const old = i => { if (i.scope) { i.att = {...(i.att || {}), prism: 1}; } delete i.scope; const a = i.att; if (a) { const to = (x, y) => { if (a[x] && !ATTS[x].fits.includes(i.id)) { delete a[x]; if (ATTS[y].fits.includes(i.id)) a[y] = 1; } }; to('sup', 'supr'); to('xmag', 'magar'); for (const k of Object.keys(a)) if (!ATTS[k] || !ATTS[k].fits.includes(i.id)) delete a[k]; if (!Object.keys(a).length) delete i.att; } };
+  worn.forEach(i => i && ITEMS[i.id].gun && old(i)); for (const g of grids) if (g) { const out = []; for (const i of g.items) { if (ITEMS[i.id].gun) old(i); const k = i.g; if (k && k.items.length) { i.g = null; if (!fits(g, i, i.x, i.y)) out.push(i); i.g = k; } else if (!fits(g, i, i.x, i.y)) out.push(i); if (out[out.length - 1] === i) { i.x = -99; i.y = -99; } } for (const i of out) remove(g, i); for (const i of out) if (!add(g, i)) f(i); }
 }
 // the round to load next: the special one if you carry it
 export const roundOf = (it, gs) => { const b = GUNS[ITEMS[it.id].gun].ammo, s = SPECIAL[b]; return s && count(gs, s) ? s : b; };
-export const itemKg = it => ITEMS[it.id].kg * it.n + (it.g ? it.g.items.reduce((a, o) => a + itemKg(o), 0) : 0) + (it.mag ? ITEMS[GUNS[ITEMS[it.id].gun].ammo].kg * it.mag : 0);
+export const itemKg = it => ITEMS[it.id].kg * it.n + (it.g ? it.g.items.reduce((a, o) => a + itemKg(o), 0) : 0) + (it.mag ? ITEMS[GUNS[ITEMS[it.id].gun].ammo].kg * it.mag : 0) + (it.att ? Object.keys(it.att).reduce((a, m) => a + (ITEMS[m] ? ITEMS[m].kg : 0), 0) : 0);
 export const kg = p => Object.values(p.slots).reduce((a, i) => a + (i ? itemKg(i) : 0), 0) + p.pock.items.reduce((a, i) => a + itemKg(i), 0);
 export const value = it => ITEMS[it.id].v * it.n + (it.g ? it.g.items.reduce((a, o) => a + value(o), 0) : 0);
 const arm = (p, s) => p.slots[s] && ITEMS[p.slots[s].id].arm || 0;
@@ -122,7 +133,7 @@ export function rollBox(kind, R = Math.random) {
 export { pick };
 // what a dead man has on him: everything he wore, the weapon in his hands, and things in his pockets and pack
 export function bodyOf(o, kind) {
-  const per = {slots: {primary: null, primary2: null, sidearm: null, melee: null, head: null, face: null, top: null, vest: null, pants: null, hands: null, bag: null}, pock: grid(4, 1)}, gun = make(o.arm), R = Math.random, things = [];
+  const per = {slots: {primary: null, primary2: null, sidearm: null, melee: null, head: null, face: null, top: null, vest: null, pants: null, hands: null, bag: null}, pock: grid(4, 1)}, gun = make(o.arm), R = Math.random, things = []; if (o.att && o.att.length) gun.att = Object.fromEntries(o.att.map(a => [a, 1]));
   for (const k in o.wear) if (k in per.slots) per.slots[k] = make(o.wear[k]); per.slots[ITEMS[o.arm].slot] = gun;
   if (o.gun) { gun.mag = Math.floor(R() * o.gun.mag * .6); things.push(make(o.gun.ammo, Math.ceil(o.gun.mag * (.5 + R() * 1.1)))); } things.push(...rollBox(kind).items); if (per.slots.bag) things.push(...rollBox('pack').items); if (R() < .35) things.push(make(pick([['water', 5], ['chips', 4], ['beans', 3], ['bandage', 5], ['energy', 2]], R)[0]));
   const at = ['vest', 'pock', 'pants', 'top', 'bag'].map(k => cell(per, k)).filter(Boolean); for (const it of things) { const l = ITEMS[it.id].w * ITEMS[it.id].h > 1 || R() < .4 ? [...at].reverse() : at; while (!addAny(l, it)) per.pock.h++; } return per;

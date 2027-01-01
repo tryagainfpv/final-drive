@@ -19,6 +19,7 @@ import {yard, lose, bare, home as homeRV} from './fleet.js';
 import {upgrade, restock, salvageLost, stores, holds, lvl, keep} from './econ.js';
 import {grid, make, add, addAny, newPerson, bags, rvStats, value, remove, itemKg, each, iAm} from './inv.js';
 import * as A from './audio.js';
+import {pictures} from './gunpic.js';
 const $ = s => document.getElementById(s), KEY = 'dead-end-county-1', SKEY = 'dead-end-county-set'; // from the working title. Changing them would wipe everybody's save
 const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
@@ -145,4 +146,4 @@ function tick(dt) {
 }
 // the host's game has to go on when he looks at another window. Browsers stop the picture then, so a clock in a worker takes over
 try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 33)'], {type: 'text/javascript'}))); let l = 0; w.onmessage = () => { const n = performance.now(); if (document.hidden && G.raid && G.raid.N && !G.hold) { tick(Math.min(.1, (n - (l || n)) / 1000)); last = n; } l = n; }; } catch (e) {}
-G.tick = tick; G.full = full; G.ui = ui; G.gfx = gfx; G.base = base; Promise.all([loadPeople(), loadStock()]).catch(e => { $('loadmsg').textContent = 'The character models did not load. Check the connection and reload.'; throw e; }).then(() => (document.fonts ? Promise.race([document.fonts.load('900 40px Overpass'), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve()).catch(() => {})).then(() => { base.build(); const j = new URLSearchParams(location.search).get('join'); if (j) { ui.code = j.toUpperCase().slice(0, 5); ui.invited = 1; } ui.show('title'); base.look(); Object.assign(base, {a: base.ta, h: base.th, d: base.td, z: base.tz}); $('load').hidden = true; requestAnimationFrame(frame); });
+pictures(gfx); G.tick = tick; G.full = full; G.ui = ui; G.gfx = gfx; G.base = base; Promise.all([loadPeople(), loadStock()]).catch(e => { $('loadmsg').textContent = 'The character models did not load. Check the connection and reload.'; throw e; }).then(() => (document.fonts ? Promise.race([document.fonts.load('900 40px Overpass'), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve()).catch(() => {})).then(() => { base.build(); const j = new URLSearchParams(location.search).get('join'); if (j) { ui.code = j.toUpperCase().slice(0, 5); ui.invited = 1; } ui.show('title'); base.look(); Object.assign(base, {a: base.ta, h: base.th, d: base.td, z: base.tz}); $('load').hidden = true; requestAnimationFrame(frame); });

@@ -11,8 +11,26 @@ export const GUNS = {
   carbine:  {blast: .48, low: .62, sub: [172, 66, 62, .66], barrel: .37, ring: .56, gas: [1.1, 12, 70], bright: 9200, crack: .8, act: [21, 58, .2, 1.0], drive: 3.1, tail: [.42, 1.5], lv: .9},
   mg:       {blast: .6, low: .95, sub: [128, 50, 78, .95], barrel: .52, ring: .62, gas: [1.05, 15, 80], bright: 7400, crack: .6, act: [24, 66, .34, .62], drive: 3.5, tail: [.36, 1.4], lv: .95},
   hush:     {blast: .26, low: .22, sub: [150, 62, 28, .3], barrel: .24, ring: .22, gas: [1.0, 15, 46], bright: 1900, crack: 0, act: [15, 41, .55, 1.05], drive: 1.5, tail: [.07, .4], lv: .34},
+  // as: whose echo it borrows, so the long part is only worked out once
+  p45:      {blast: .56, low: .74, sub: [165, 58, 70, .8], barrel: .127, ring: .64, gas: [1.0, 16, 80], bright: 7000, crack: 0, act: [19, 52, .19, .95], drive: 2.9, as: 'pistol', lv: .88},
+  mac:      {blast: .32, low: .36, sub: [190, 88, 34, .45], barrel: .13, ring: .55, gas: [.95, 9, 40], bright: 8600, crack: 0, act: [12, 30, .34, .72], drive: 2.6, as: 'smg', lv: .68},
+  tommy:    {blast: .5, low: .66, sub: [158, 62, 56, .72], barrel: .27, ring: .58, gas: [.95, 13, 62], bright: 6400, crack: 0, act: [20, 52, .34, .66], drive: 2.8, as: 'pistol', lv: .8},
+  pdw:      {blast: .3, low: .3, sub: [220, 110, 28, .34], barrel: .26, ring: .46, gas: [.85, 8, 34], bright: 9000, crack: .35, act: [13, 34, .26, 1.15], drive: 2.2, as: 'smg', lv: .62},
+  vector:   {blast: .46, low: .6, sub: [170, 72, 44, .62], barrel: .14, ring: .5, gas: [.9, 10, 44], bright: 7000, crack: 0, act: [14, 30, .3, .8], drive: 2.7, as: 'smg', lv: .74},
+  sawn:     {blast: 1.3, low: 1.6, sub: [112, 34, 175, 1.5], barrel: .33, ring: .7, gas: [1.35, 36, 190], bright: 5600, crack: 0, act: null, drive: 4.1, as: 'shotgun', lv: 1.2},
+  combat:   {blast: 1.0, low: 1.25, sub: [122, 40, 135, 1.25], barrel: .56, ring: .58, gas: [1.15, 27, 140], bright: 5400, crack: 0, act: [34, 92, .3, .62], drive: 3.6, as: 'shotgun', lv: 1.08},
+  lever:    {blast: .66, low: 1.05, sub: [148, 46, 112, 1.0], barrel: .5, ring: .68, gas: [1.1, 18, 125], bright: 7600, crack: .7, act: null, drive: 3.7, as: 'rifle', lv: 1.08},
+  dmr:      {blast: .6, low: .95, sub: [146, 46, 105, .98], barrel: .55, ring: .6, gas: [1.12, 16, 110], bright: 9300, crack: 1, act: [26, 70, .24, .8], drive: 3.7, as: 'rifle', lv: 1.1},
+  arctic:   {blast: .72, low: 1.2, sub: [132, 40, 140, 1.2], barrel: .68, ring: .62, gas: [1.2, 20, 150], bright: 9600, crack: 1.15, act: null, drive: 4.1, as: 'rifle', lv: 1.2},
+  fifty:    {blast: 1.15, low: 1.9, sub: [104, 28, 240, 1.9], barrel: .74, ring: .7, gas: [1.5, 34, 260], bright: 7600, crack: 1.3, act: [44, 120, .36, .46], drive: 4.8, tail: [.85, 3.4], lv: 1.4},
+  ak:       {blast: .58, low: .82, sub: [156, 56, 82, .88], barrel: .415, ring: .62, gas: [1.12, 15, 92], bright: 7800, crack: .75, act: [22, 62, .34, .74], drive: 3.4, as: 'carbine', lv: .98},
+  cqb:      {blast: .5, low: .6, sub: [180, 72, 56, .68], barrel: .25, ring: .6, gas: [1.3, 14, 84], bright: 9800, crack: .7, act: [18, 50, .22, 1.08], drive: 3.4, as: 'carbine', lv: .96},
+  battle:   {blast: .64, low: 1.0, sub: [142, 48, 98, 1.02], barrel: .4, ring: .62, gas: [1.2, 17, 110], bright: 8600, crack: .95, act: [26, 70, .28, .78], drive: 3.8, as: 'rifle', lv: 1.08},
+  proto:    {blast: .34, low: .9, sub: [320, 60, 120, 1.1], barrel: .3, ring: .74, gas: [.6, 8, 60], bright: 11000, crack: 1.3, act: [10, 26, .3, 1.9], drive: 3, as: 'carbine', lv: .88},
+  hushr:    {blast: .34, low: .34, sub: [140, 54, 40, .42], barrel: .34, ring: .24, gas: [1.05, 18, 60], bright: 2300, crack: .5, act: [20, 56, .4, .9], drive: 1.7, tail: [.12, .6], lv: .42},
   scatter:  {blast: 1.2, low: 1.55, sub: [102, 34, 175, 1.5], barrel: .5, ring: .66, gas: [1.2, 34, 180], bright: 4400, crack: 0, act: [40, 120, .3, .5], drive: 4, tail: [.6, 2.2], lv: 1.15}
 };
+for (const n in GUNS) if (GUNS[n].as) GUNS[n].tail = GUNS[GUNS[n].as].tail;
 // ---------- one shot, close and dry ----------
 export function shot(name, seed = 1, sr = 44100) {
   const g = GUNS[name], R = rng(seed * 7919 + name.length * 131), v = (a, k = .08) => a * (1 + (R() - .5) * 2 * k), N = Math.floor(sr * (.12 + Math.max(g.gas[2], g.sub[2]) * .0042 + (g.act ? .12 : 0))), x = new Float32Array(N), t0 = Math.floor(sr * .0012), T = v(g.blast) / 1000, T2 = T * 11, gl = v(g.gas[0], .12), g1 = v(g.gas[1]) / 1000, g2 = v(g.gas[2]) / 1000, sf = v(g.sub[0], .05), se = g.sub[1], sd = v(g.sub[2]) / 1000;

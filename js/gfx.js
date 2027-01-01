@@ -181,10 +181,10 @@ export class Gfx {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping;
     this.cam = new THREE.PerspectiveCamera(62, 1, .15, 1400); this.scale = 1; this.quality = 1;
     r.setClearColor(0, 0); this.rt = new THREE.WebGLRenderTarget(4, 4, {type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4)}); this.rt.depthTexture.type = THREE.UnsignedIntType;
-    this.u = {t: {value: this.rt.texture}, d: {value: this.rt.depthTexture}, px: {value: new THREE.Vector2()}, near: {value: .15}, far: {value: 1400}, hurt: {value: 0}, ink: {value: 1}, sat: {value: 1}, cut: {value: 0}};
+    this.u = {t: {value: this.rt.texture}, d: {value: this.rt.depthTexture}, px: {value: new THREE.Vector2()}, near: {value: .15}, far: {value: 1400}, hurt: {value: 0}, ink: {value: 1}, sat: {value: 1}, cut: {value: 0}, heat: {value: 0}};
     const mat = new THREE.ShaderMaterial({
       uniforms: this.u, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader: `varying vec2 v;uniform sampler2D t,d;uniform vec2 px;uniform float near,far,hurt,ink,sat,cut;
+      fragmentShader: `varying vec2 v;uniform sampler2D t,d;uniform vec2 px;uniform float near,far,hurt,ink,sat,cut,heat;
       float iz(vec2 p){float z=texture2D(d,p).x*2.-1.;return (far+near-z*(far-near))/(2.*near*far);}
       void main(){vec4 c=texture2D(t,v);float w=iz(v),dist=1./w;vec2 o=px*ink*mix(1.5,.9,smoothstep(8.,70.,dist));
         vec2 a=vec2(o.x,0.),b=vec2(0.,o.y);
@@ -194,6 +194,7 @@ export class Gfx {
         float s=step(.1,min(min(n0,n1),min(n2,n3)));
         s*=1.-step(1.03,max(max(n0,n1),max(n2,n3)));k=max(k,s*smoothstep(.09,.2,abs(n0-n1)+abs(n2-n3))*(1.-smoothstep(35.,90.,dist))*.8);
         k*=step(.1,c.a)*(1.-step(1.03,c.a))*(1.-smoothstep(120.,420.,dist));
+        if(heat>.5){float hg=dot(c.rgb,vec3(.3,.59,.11)),hq=smoothstep(1.6,2.6,hg);c.rgb=mix(vec3(.012,.02,.035)+vec3(.16,.2,.24)*sqrt(clamp(hg,0.,1.)),vec3(1.,.9,.72)*clamp(hg*.36,.7,1.1),hq);}
         vec3 col=mix(c.rgb,c.rgb*.12+vec3(.012,.008,.02),k);
         float g=dot(col,vec3(.3,.59,.11));col=mix(vec3(g),col,sat);
         vec2 q=v-.5;float vg=dot(q,q);col*=1.-vg*.35;col=mix(col,vec3(.55,.03,.02),clamp(hurt*vg*3.2,0.,.75));

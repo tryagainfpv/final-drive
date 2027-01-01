@@ -77,7 +77,7 @@ class Crew {
   eject() { const k = this.kit.shift(); if (!k) return; this.rv.crew = this.kit.length; const o = this.step_out(k, 5, 1); if (o) o.stun = .4; }
   // everybody back to the RV, something is wrong there
   rush() { if (this.st !== 'loot' || this.C.R.time < (this.calm || 0)) return; this.calm = this.C.R.time + 25; if (this.goal && !this.goal.aid) this.goals.unshift(this.goal); this.st = 'home'; this.defend = 1; const [x, z] = this.rv.at(-2.6, -.4); this.aim(x, z, this.R.W.floor(x, z, this.rv.y + .6)); for (const o of this.up) if (o.st === 'seek') o.st = 'idle'; }
-  back() { const H = this.R.H, rv = this.rv; for (const o of this.men) if (!o.dead && !(o.down > 0)) { this.kit.push({hp: Math.min(100, o.hp + 40), dn: o.dn, bag: [], as: {i: 0, w: o.wear, a: o.arm, o: o.opt, s: o.seed, g: o.grime, c: o.sc}}); for (const it of o.bag) add(this.t.rv.store, it); H.l = H.l.filter(q => q !== o); H.drop(o); } this.men = this.men.filter(o => H.l.includes(o)); rv.crew = this.kit.length; }
+  back() { const H = this.R.H, rv = this.rv; for (const o of this.men) if (!o.dead && !(o.down > 0)) { this.kit.push({hp: Math.min(100, o.hp + 40), dn: o.dn, bag: [], as: {i: 0, w: o.wear, a: o.arm, q: o.att, o: o.opt, s: o.seed, g: o.grime, c: o.sc}}); for (const it of o.bag) add(this.t.rv.store, it); H.l = H.l.filter(q => q !== o); H.drop(o); } this.men = this.men.filter(o => H.l.includes(o)); rv.crew = this.kit.length; }
   aim(x, z, y) { this.goal = {x, z, y}; this.tm = 0; this.dig = 0; this.nav.flow(x, z, y); }
   // what is worth opening here, near things first
   plan() {

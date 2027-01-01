@@ -8,22 +8,52 @@ export const RCOL = ['#8d99a0', '#4fb477', '#3f9be0', '#b06be0', '#f2a33a'];
 const I = (n, c, w, h, kg, v, st, r, d, x) => ({n, c, w, h, kg, v, st, r, d, ...x});
 export const ITEMS = {
   // weapons
-  pistol:   I('9mm pistol', 'weapon', 2, 1, .9, 180, 1, 0, 'Reliable and quiet enough. One head shot drops an unarmored scav.', {slot: 'sidearm', gun: 'pistol'}),
+  // pistols
+  pistol:   I('9mm service pistol', 'weapon', 2, 1, .9, 180, 1, 0, 'Reliable and quiet enough. One head shot drops an unarmored scav.', {slot: 'sidearm', gun: 'pistol'}),
+  p45:      I('Heavy .45 pistol', 'weapon', 2, 1, 1.1, 270, 1, 1, 'Eight big slow rounds in a steel frame older than your father.', {slot: 'sidearm', gun: 'p45'}),
   revolver: I('Magnum revolver', 'weapon', 2, 1, 1.3, 420, 1, 2, 'Six rounds, big holes. Shares ammo with the rifles.', {slot: 'sidearm', gun: 'revolver'}),
-  smg:      I('Compact SMG', 'weapon', 3, 2, 2.6, 650, 1, 2, 'Eats 9mm. Great indoors.', {slot: 'primary', gun: 'smg'}),
-  shotgun:  I('Pump shotgun', 'weapon', 4, 1, 3.2, 520, 1, 1, 'Clears a doorway. Wakes the street.', {slot: 'primary', gun: 'shotgun'}),
-  rifle:    I('Hunting rifle', 'weapon', 4, 1, 3.6, 600, 1, 1, 'Bolt action with a 4 to 10 power scope. Goes through two of them.', {slot: 'primary', gun: 'rifle'}),
-  carbine:  I('Carbine', 'weapon', 4, 2, 3.4, 1300, 1, 3, 'Full auto rifle. The good stuff. Takes a scope: right click it with optics in your pack.', {slot: 'primary', gun: 'carbine'}),
+  ptac:     I('Tactical pistol', 'weapon', 2, 1, 1, 560, 1, 2, 'Comes with a red dot and a threaded barrel. Somebody paid for this properly.', {slot: 'sidearm', gun: 'ptac'}),
+  pauto:    I('Machine pistol', 'weapon', 2, 2, 1.3, 980, 1, 3, 'Thirty rounds out of one hand in under two seconds. Aim low.', {slot: 'sidearm', gun: 'pauto'}),
+  // submachine guns
+  mac:      I('Boxy scrap SMG', 'weapon', 3, 2, 2.4, 420, 1, 0, 'A steel box that spits 9mm. Point it at the whole room.', {slot: 'primary', gun: 'mac'}),
+  smg:      I('Tactical SMG', 'weapon', 3, 2, 2.6, 760, 1, 1, 'Eats 9mm. Calm, accurate and great indoors.', {slot: 'primary', gun: 'smg'}),
+  tommy:    I('Drum SMG', 'weapon', 3, 2, 4.6, 1250, 1, 2, 'Fifty rounds of .45 in a drum. Heavy, loud, and a hundred years old.', {slot: 'primary', gun: 'tommy'}),
+  pdw:      I('Bullpup PDW', 'weapon', 3, 2, 2.8, 2400, 1, 3, 'Fifty rounds lie flat along the top. Hardly kicks, and goes through soft armor.', {slot: 'primary', gun: 'pdw'}),
+  vector:   I('Low recoil SMG', 'weapon', 3, 2, 2.9, 4200, 1, 4, 'The bolt drops down instead of back, so the muzzle stays put while .45 pours out.', {slot: 'primary', gun: 'vector'}),
+  // shotguns
+  sawn:     I('Sawed-off double', 'weapon', 3, 1, 2, 260, 1, 0, 'Two barrels, two shots, no manners. Deadly across a table, useless across a street.', {slot: 'primary', gun: 'sawn'}),
+  shotgun:  I('Wooden pump shotgun', 'weapon', 4, 1, 3.2, 520, 1, 1, 'Clears a doorway. Wakes the street.', {slot: 'primary', gun: 'shotgun'}),
+  trench:   I('Tactical trench gun', 'weapon', 4, 1, 3.7, 900, 1, 2, 'Seven in the tube, four more on the side, and a heat shield so you can keep going.', {slot: 'primary', gun: 'trench'}),
+  combat:   I('Combat semi-auto shotgun', 'weapon', 4, 2, 3.8, 2000, 1, 3, 'No pumping. Eight shells as fast as you can pull.', {slot: 'primary', gun: 'combat'}),
+  autosg:   I('Auto drum shotgun', 'weapon', 4, 2, 5.4, 4400, 1, 4, 'Full auto 12 gauge with a drum. The argument is over.', {slot: 'primary', gun: 'autosg'}),
+  // hunting and sniper rifles
+  lever:    I('Lever-action rifle', 'weapon', 5, 1, 3.1, 430, 1, 0, 'Eight rounds, open sights, and a lever you will want to work even when it is empty.', {slot: 'primary', gun: 'lever'}),
+  rifle:    I('Wooden hunting rifle', 'weapon', 5, 1, 3.6, 600, 1, 0, 'Bolt action with a 4 to 10 power scope. Goes through two of them.', {slot: 'primary', gun: 'rifle'}),
+  dmr:      I('Marksman rifle', 'weapon', 5, 1, 4.6, 1500, 1, 1, 'Semi-auto with real reach. Follow-up shots without working a bolt.', {slot: 'primary', gun: 'dmr'}),
+  arctic:   I('Arctic bolt sniper', 'weapon', 5, 2, 6.4, 2300, 1, 2, 'Built to work in the snow by people who wait. Bipod and a 5 to 14 power scope.', {slot: 'primary', gun: 'arctic'}),
+  recon:    I('Suppressed recon rifle', 'weapon', 5, 2, 5.8, 3300, 1, 3, 'The silencer is part of the barrel. They hear the bullet, not you.', {slot: 'primary', gun: 'recon'}),
+  fifty:    I('Anti-materiel .50', 'weapon', 5, 2, 12.5, 6400, 1, 4, 'Made for engines, not people. Goes through an RV wall and whoever leans on it.', {slot: 'primary', gun: 'fifty'}),
+  // assault rifles
+  ak:       I('Wood-stock assault rifle', 'weapon', 4, 2, 3.6, 950, 1, 0, 'Hits hard, kicks hard, never jams. There are a hundred million of them for a reason.', {slot: 'primary', gun: 'ak'}),
+  cqb:      I('Short-barrel CQB rifle', 'weapon', 3, 2, 2.9, 1150, 1, 1, 'A carbine with the front sawn off at the factory. Fast, loud and close.', {slot: 'primary', gun: 'cqb'}),
+  carbine:  I('Tactical carbine', 'weapon', 4, 2, 3.4, 1300, 1, 1, 'Full auto rifle that takes nearly every attachment there is.', {slot: 'primary', gun: 'carbine'}),
+  arc:      I('Carry-handle rifle', 'weapon', 4, 2, 3.6, 1700, 1, 2, 'Light, straight shooting, and you can see through the magazine how bad it is.', {slot: 'primary', gun: 'arc'}),
+  bull:     I('Bullpup assault rifle', 'weapon', 3, 2, 3.7, 1750, 1, 2, 'The magazine sits behind the grip. Short gun, long barrel, very fast.', {slot: 'primary', gun: 'bull'}),
+  aug:      I('Scoped bullpup rifle', 'weapon', 3, 2, 3.8, 2700, 1, 3, 'A small scope built into the carry handle. Steady as a table.', {slot: 'primary', gun: 'aug'}),
+  battle:   I('Long battle rifle', 'weapon', 5, 2, 4.4, 3100, 1, 3, 'Full power rounds, twenty at a time. Two hits settle most things.', {slot: 'primary', gun: 'battle'}),
+  proto:    I('Prototype rail rifle', 'weapon', 4, 2, 3.9, 5600, 1, 4, 'No maker, no serial number, and it hums. Hits like a battle rifle and barely moves.', {slot: 'primary', gun: 'proto'}),
   crowbar:  I('Crowbar', 'weapon', 1, 3, 2, 45, 1, 0, 'Melee. Also pries open locked cases and safes, loudly.', {slot: 'melee', melee: 'crowbar'}),
   bat:      I('Nail bat', 'weapon', 1, 3, 1.4, 60, 1, 1, 'Faster than the crowbar, with more nails.', {slot: 'melee', melee: 'bat'}),
   fireaxe:  I('Fire axe', 'weapon', 1, 3, 3, 160, 1, 2, 'Slow. Ends the conversation.', {slot: 'melee', melee: 'fireaxe'}),
   machete:  I('Machete', 'weapon', 1, 3, .9, 90, 1, 1, 'Light and quick.', {slot: 'melee', melee: 'machete'}),
   wrench:   I('Pipe wrench', 'weapon', 1, 3, 2.4, 55, 1, 0, 'Every mechanic has one. Every mechanic has used one.', {slot: 'melee', melee: 'wrench'}),
   // ammo
-  a9:       I('9mm rounds', 'ammo', 1, 1, .012, 1.2, 60, 0, 'For the pistol and the SMG.'),
+  a9:       I('9mm rounds', 'ammo', 1, 1, .012, 1.2, 60, 0, 'For most pistols and submachine guns.'),
+  a45:      I('.45 rounds', 'ammo', 1, 1, .021, 2, 60, 1, 'Slow and heavy. For the .45 pistol, the drum SMG and the low recoil SMG.'),
   hp9:      I('9mm hollow points', 'ammo', 1, 1, .012, 3, 60, 2, 'Hits bare skin a third harder. Armor stops more of it. Loads before plain 9mm.', {of: 'a9'}),
   a12:      I('12 gauge shells', 'ammo', 1, 1, .04, 4, 24, 1, 'For shotguns and the scattergun turret.'),
   slug12:   I('12 gauge slugs', 'ammo', 1, 1, .05, 8, 24, 2, 'One heavy slug instead of nine pellets. Reaches twice as far. Loads before plain shells.', {of: 'a12'}),
+  a50:      I('.50 rounds', 'ammo', 1, 1, .11, 22, 20, 4, 'As long as your hand. Only the anti-materiel rifle takes them.'),
   a556:     I('Rifle rounds', 'ammo', 1, 1, .016, 3, 60, 1, 'For rifles, the magnum and the RV machine gun.'),
   ap556:    I('Armor piercing rounds', 'ammo', 1, 1, .017, 7, 60, 3, 'Goes through most of the armor, and one more man behind it. Loads before plain rifle rounds.', {of: 'a556'}),
   // thrown
@@ -49,10 +79,31 @@ export const ITEMS = {
   scanner:  I('Crew scanner', 'tool', 1, 2, .6, 380, 1, 2, 'Use it to see everybody within 200 meters on your compass and map for 30 seconds. Scavs, crews and their RVs. Good for five uses.', {uses: 5}),
   prybar:   I('Quiet pry bar', 'weapon', 1, 3, 1.8, 260, 1, 2, 'Opens locks without a sound, and another crew\'s RV in six seconds without setting off the alarm.', {slot: 'melee', melee: 'prybar'}),
   // attachments: right click a gun with one of these in your pack
-  dot:      I('Red dot sight', 'mod', 1, 1, .1, 240, 1, 2, 'Faster and tighter aim. Fits the pistol, SMG and shotgun.', {mod: 'dot'}),
-  xmag:     I('Extended magazine', 'mod', 1, 1, .2, 220, 1, 2, 'Half again as many rounds. Fits the pistol, SMG and carbine.', {mod: 'xmag'}),
-  grip:     I('Foregrip', 'mod', 1, 1, .15, 160, 1, 1, 'A third less kick. Fits the SMG, shotgun and carbine.', {mod: 'grip'}),
-  sup:      I('Suppressor', 'mod', 2, 1, .4, 520, 1, 3, 'Shots carry about a third as far. Fits the pistol, SMG, hunting rifle and carbine.', {mod: 'sup'}),
+  dot:      I('Mini reflex sight', 'mod', 1, 1, 0.1, 220, 1, 0, '', {mod: 'dot'}),
+  holo:     I('Holographic sight', 'mod', 1, 1, 0.2, 340, 1, 1, '', {mod: 'holo'}),
+  prism:    I('2x tactical prism', 'mod', 1, 1, 0.3, 480, 1, 2, '', {mod: 'prism'}),
+  scope8:   I('8x long scope', 'mod', 2, 1, 0.6, 900, 1, 3, '', {mod: 'scope8'}),
+  thermal:  I('Thermal optic', 'mod', 2, 1, 0.8, 2600, 1, 4, '', {mod: 'thermal'}),
+  sup:      I('Pistol silencer', 'mod', 1, 1, 0.25, 420, 1, 1, '', {mod: 'sup'}),
+  supr:     I('Rifle silencer', 'mod', 2, 1, 0.5, 780, 1, 2, '', {mod: 'supr'}),
+  choke:    I('Shotgun choke', 'mod', 1, 1, 0.15, 160, 1, 0, '', {mod: 'choke'}),
+  comp:     I('Tactical compensator', 'mod', 1, 1, 0.15, 280, 1, 1, '', {mod: 'comp'}),
+  brake50:  I('Heavy muzzle brake', 'mod', 1, 1, 0.4, 700, 1, 3, '', {mod: 'brake50'}),
+  xmag:     I('Extended pistol mag', 'mod', 1, 1, 0.2, 190, 1, 0, '', {mod: 'xmag'}),
+  magar:    I('Fast-pull rifle mag', 'mod', 1, 1, 0.2, 260, 1, 1, '', {mod: 'magar'}),
+  saddle:   I('Shell saddle', 'mod', 1, 1, 0.3, 210, 1, 1, '', {mod: 'saddle'}),
+  drum:     I('High-capacity drum', 'mod', 2, 1, 1.1, 950, 1, 3, '', {mod: 'drum'}),
+  magsn:    I('Match sniper mag', 'mod', 1, 1, 0.25, 420, 1, 2, '', {mod: 'magsn'}),
+  grip:     I('Vertical grip', 'mod', 1, 1, 0.15, 150, 1, 0, '', {mod: 'grip'}),
+  agrip:    I('Angled grip', 'mod', 1, 1, 0.15, 240, 1, 1, '', {mod: 'agrip'}),
+  laser:    I('Laser module', 'mod', 1, 1, 0.2, 460, 1, 2, '', {mod: 'laser'}),
+  light:    I('Tactical flashlight', 'mod', 1, 1, 0.2, 170, 1, 0, '', {mod: 'light'}),
+  bipod:    I('Heavy bipod', 'mod', 2, 1, 0.5, 430, 1, 2, '', {mod: 'bipod'}),
+  swire:    I('Wire folding stock', 'mod', 1, 1, 0.4, 140, 1, 0, '', {mod: 'swire'}),
+  stac:     I('Carbine stock', 'mod', 1, 1, 0.5, 300, 1, 1, '', {mod: 'stac'}),
+  brace:    I('Pistol brace', 'mod', 1, 1, 0.4, 420, 1, 2, '', {mod: 'brace'}),
+  ssnip:    I('Sniper stock', 'mod', 2, 1, 0.9, 820, 1, 3, '', {mod: 'ssnip'}),
+  gripkit:  I('Grip and pad kit', 'mod', 1, 1, 0.2, 120, 1, 0, '', {mod: 'gripkit'}),
   // one of a kind machine parts: each one raises a workshop station
   p_drill:  I('Drill press head', 'part', 2, 2, 7, 700, 1, 3, 'For the workbench, level 2.'),
   p_lathe:  I('Lathe chuck', 'part', 2, 2, 8, 1500, 1, 4, 'For the workbench, level 3.'),
@@ -202,15 +253,74 @@ export const SELL = {val: 1, cash: 1, sch: .6, weapon: .5, cloth: .5, armor: .5,
 
 // dmg per pellet, head multiplier, rate seconds between shots, spread radians, noise metres
 export const GUNS = {
+  // kind: how it is held and loaded. mag: a magazine or drum, tube: shell by shell, cyl: a revolver, brk: breaks open
   pistol:   {ammo: 'a9', mag: 15, dmg: 36, head: 3, rate: .16, reload: 1.3, spread: .012, kick: .018, range: 70, noise: 38, snd: 'pistol'},
-  revolver: {ammo: 'a556', mag: 6, dmg: 95, head: 2.5, rate: .42, reload: 2.4, spread: .009, kick: .05, range: 90, noise: 55, pierce: 2, snd: 'magnum'},
-  smg:      {ammo: 'a9', mag: 30, dmg: 27, head: 2.5, rate: .075, reload: 1.8, spread: .03, kick: .011, range: 60, noise: 42, auto: 1, snd: 'smg'},
-  shotgun:  {ammo: 'a12', mag: 6, dmg: 24, pellets: 9, head: 1.6, rate: .75, reload: 2.6, spread: .07, kick: .06, range: 32, noise: 60, push: 5, snd: 'shotgun'},
-  rifle:    {ammo: 'a556', mag: 5, dmg: 130, head: 3, rate: 1.05, reload: 2.4, spread: .003, kick: .055, range: 260, noise: 70, pierce: 3, zoom: 1.5, scope: [4, 10], snd: 'rifle'},
-  carbine:  {ammo: 'a556', mag: 30, dmg: 44, head: 2.6, rate: .1, reload: 2.1, spread: .016, kick: .014, range: 120, noise: 60, auto: 1, pierce: 2, snd: 'carbine'}
+  p45:      {ammo: 'a45', mag: 8, dmg: 56, head: 2.8, rate: .2, reload: 1.4, spread: .013, kick: .028, range: 65, noise: 42, snd: 'p45'},
+  revolver: {ammo: 'a556', mag: 6, dmg: 95, head: 2.5, rate: .42, reload: 2.4, spread: .009, kick: .05, range: 90, noise: 55, pierce: 2, snd: 'magnum', load: 'cyl'},
+  ptac:     {ammo: 'a9', mag: 17, dmg: 38, head: 3, rate: .135, reload: 1.2, spread: .009, kick: .015, range: 80, noise: 38, dot: 1, snd: 'pistol'},
+  pauto:    {ammo: 'a9', mag: 30, dmg: 29, head: 2.5, rate: .055, reload: 1.6, spread: .034, kick: .016, range: 50, noise: 42, auto: 1, snd: 'smg'},
+  mac:      {ammo: 'a9', mag: 32, dmg: 23, head: 2.4, rate: .052, reload: 1.8, spread: .045, kick: .014, range: 42, noise: 44, auto: 1, snd: 'mac'},
+  smg:      {ammo: 'a9', mag: 30, dmg: 28, head: 2.6, rate: .075, reload: 1.8, spread: .024, kick: .0095, range: 68, noise: 42, auto: 1, snd: 'smg'},
+  tommy:    {ammo: 'a45', mag: 50, dmg: 33, head: 2.4, rate: .088, reload: 2.9, spread: .032, kick: .012, range: 62, noise: 48, auto: 1, snd: 'tommy'},
+  pdw:      {ammo: 'a9', mag: 50, dmg: 30, head: 2.6, rate: .066, reload: 2.4, spread: .019, kick: .007, range: 80, noise: 42, auto: 1, pierce: 2, snd: 'pdw'},
+  vector:   {ammo: 'a45', mag: 30, dmg: 34, head: 2.6, rate: .05, reload: 1.7, spread: .018, kick: .006, range: 72, noise: 46, auto: 1, snd: 'vector'},
+  sawn:     {ammo: 'a12', mag: 2, dmg: 27, pellets: 10, head: 1.5, rate: .24, reload: 1.9, spread: .12, kick: .09, range: 20, noise: 64, push: 7, snd: 'sawn', load: 'brk'},
+  shotgun:  {ammo: 'a12', mag: 6, dmg: 24, pellets: 9, head: 1.6, rate: .75, reload: 2.6, spread: .07, kick: .06, range: 32, noise: 60, push: 5, snd: 'shotgun', load: 'tube', pump: 1},
+  trench:   {ammo: 'a12', mag: 7, dmg: 25, pellets: 9, head: 1.6, rate: .66, reload: 2.7, spread: .062, kick: .056, range: 34, noise: 62, push: 5, snd: 'shotgun', load: 'tube', pump: 1},
+  combat:   {ammo: 'a12', mag: 8, dmg: 23, pellets: 9, head: 1.6, rate: .29, reload: 2.9, spread: .066, kick: .05, range: 34, noise: 62, push: 4, snd: 'combat', load: 'tube'},
+  autosg:   {ammo: 'a12', mag: 20, dmg: 19, pellets: 8, head: 1.5, rate: .17, reload: 3, spread: .075, kick: .034, range: 30, noise: 66, push: 4, auto: 1, snd: 'combat'},
+  lever:    {ammo: 'a556', mag: 8, dmg: 98, head: 2.8, rate: .62, reload: 2.8, spread: .008, kick: .046, range: 150, noise: 64, pierce: 2, snd: 'lever', load: 'tube', bolt: 1},
+  rifle:    {ammo: 'a556', mag: 5, dmg: 130, head: 3, rate: 1.05, reload: 2.4, spread: .003, kick: .055, range: 260, noise: 70, pierce: 3, zoom: 1.5, scope: [4, 10], snd: 'rifle', load: 'tube', bolt: 1},
+  dmr:      {ammo: 'a556', mag: 12, dmg: 86, head: 2.9, rate: .25, reload: 2.5, spread: .005, kick: .032, range: 240, noise: 68, pierce: 2, zoom: 1.5, scope: [3, 8], snd: 'dmr'},
+  arctic:   {ammo: 'a556', mag: 5, dmg: 175, head: 3, rate: 1.2, reload: 2.8, spread: .0022, kick: .06, range: 330, noise: 74, pierce: 3, zoom: 1.5, scope: [5, 14], bip: 1, snd: 'arctic', bolt: 1},
+  recon:    {ammo: 'a556', mag: 5, dmg: 152, head: 3, rate: 1.1, reload: 2.6, spread: .0024, kick: .044, range: 300, noise: 20, pierce: 2, zoom: 1.5, scope: [4, 12], hush: 1, snd: 'hushr', bolt: 1},
+  fifty:    {ammo: 'a50', mag: 10, dmg: 330, head: 3, rate: .75, reload: 3.6, spread: .0022, kick: .095, range: 420, noise: 100, pierce: 6, zoom: 1.5, scope: [6, 16], bip: 1, push: 6, snd: 'fifty'},
+  ak:       {ammo: 'a556', mag: 30, dmg: 50, head: 2.5, rate: .104, reload: 2.3, spread: .02, kick: .019, range: 115, noise: 64, auto: 1, pierce: 2, snd: 'ak'},
+  cqb:      {ammo: 'a556', mag: 30, dmg: 40, head: 2.5, rate: .078, reload: 1.9, spread: .021, kick: .014, range: 85, noise: 62, auto: 1, pierce: 2, snd: 'cqb'},
+  carbine:  {ammo: 'a556', mag: 30, dmg: 44, head: 2.6, rate: .1, reload: 2.1, spread: .016, kick: .014, range: 120, noise: 60, auto: 1, pierce: 2, snd: 'carbine'},
+  arc:      {ammo: 'a556', mag: 30, dmg: 45, head: 2.6, rate: .094, reload: 2.1, spread: .013, kick: .013, range: 130, noise: 60, auto: 1, pierce: 2, snd: 'carbine'},
+  bull:     {ammo: 'a556', mag: 25, dmg: 43, head: 2.6, rate: .063, reload: 2.4, spread: .017, kick: .015, range: 118, noise: 62, auto: 1, pierce: 2, snd: 'cqb'},
+  aug:      {ammo: 'a556', mag: 30, dmg: 46, head: 2.7, rate: .09, reload: 2.4, spread: .01, kick: .011, range: 155, noise: 60, auto: 1, pierce: 2, zoom: 1.5, scope: [1.5, 3], snd: 'carbine'},
+  battle:   {ammo: 'a556', mag: 20, dmg: 74, head: 2.7, rate: .112, reload: 2.5, spread: .011, kick: .026, range: 195, noise: 68, auto: 1, pierce: 3, snd: 'battle'},
+  proto:    {ammo: 'a556', mag: 40, dmg: 58, head: 2.8, rate: .084, reload: 1.9, spread: .008, kick: .009, range: 175, noise: 50, auto: 1, pierce: 3, snd: 'proto'}
 };
-// what fits where, and what it does. Special rounds load before the plain ones they stand in for
-export const MODFIT = {dot: ['pistol', 'smg', 'shotgun'], xmag: ['pistol', 'smg', 'carbine'], grip: ['smg', 'shotgun', 'carbine'], sup: ['pistol', 'smg', 'rifle', 'carbine']};
+// ---------- attachments ----------
+// slot: where it goes, one in each. fits: which guns take it. fx: what it multiplies. hip: spread when fired without aiming. ads: how fast the gun comes up
+const AR = ['ak', 'cqb', 'carbine', 'arc', 'bull', 'battle', 'proto'], P9 = ['pistol', 'p45', 'ptac', 'pauto'], SUB = ['mac', 'smg', 'vector'], SHOT = ['shotgun', 'trench', 'combat', 'autosg'];
+export const SLOTN = {opt: 'Sight', muz: 'Muzzle', mag: 'Magazine', und: 'Under the barrel', stk: 'Stock and grip'};
+export const ATTS = {
+  dot:     {slot: 'opt', fits: ['pistol', 'p45', 'revolver', 'pauto', ...SUB, 'tommy', 'shotgun', 'trench', 'combat'], fx: {spread: .78, ads: 1.15}, dot: 1, d: 'A red dot on a small window. Faster and tighter aim.'},
+  holo:    {slot: 'opt', fits: [...AR, ...SUB, 'tommy', ...SHOT], fx: {spread: .72, ads: 1.1}, dot: 1, d: 'A ring and a dot that float in the glass. A clear step up from a bare sight.'},
+  prism:   {slot: 'opt', fits: [...AR, 'dmr', 'recon', 'lever', 'rifle', 'arctic'], fx: {spread: .72}, scope: [2, 2], d: 'Fixed 2 power glass. Sees further without losing what is beside you.'},
+  scope8:  {slot: 'opt', fits: ['ak', 'carbine', 'arc', 'bull', 'battle', 'proto', 'dmr', 'recon', 'lever', 'rifle', 'arctic', 'fifty'], fx: {spread: .7, ads: .85}, scope: [3, 8], d: '3 to 8 power. Turns a rifle into a problem for somebody far away.'},
+  thermal: {slot: 'opt', fits: ['ak', 'carbine', 'arc', 'bull', 'battle', 'proto', 'dmr', 'recon', 'rifle', 'arctic', 'fifty'], fx: {spread: .72, ads: .85}, scope: [2.5, 6], heat: 1, d: '2.5 to 6 power, and bodies glow white. Night and fog stop mattering.'},
+  sup:     {slot: 'muz', fits: ['pistol', 'p45', 'ptac', 'pauto', 'mac', 'smg', 'vector', 'pdw'], fx: {noise: .32, kick: .95}, hush: 1, d: 'Shots carry about a third as far, and nobody sees the flash.'},
+  supr:    {slot: 'muz', fits: [...AR, 'aug', 'rifle', 'dmr', 'arctic'], fx: {noise: .34, kick: .93}, hush: 2, d: 'A wrapped can for rifles. Shots carry about a third as far, and nobody sees the flash.'},
+  choke:   {slot: 'muz', fits: SHOT, fx: {spread: .64, range: 1.3}, d: 'Keeps the pellets together for longer. The teeth are for doors.'},
+  comp:    {slot: 'muz', fits: [...AR, 'aug', ...P9, 'mac', 'smg', 'vector', 'pdw'], fx: {kick: .72, noise: 1.08}, d: 'Vents push the muzzle down. About a quarter less kick.'},
+  brake50: {slot: 'muz', fits: ['battle', 'rifle', 'dmr', 'arctic', 'fifty'], fx: {kick: .5, noise: 1.2}, d: 'Halves the kick of anything big. Everybody will know where you are.'},
+  xmag:    {slot: 'mag', fits: ['pistol', 'p45', 'ptac', 'mac', 'smg', 'vector'], fx: {mag: 1.5, reload: 1.05}, d: 'Half again as many rounds.'},
+  magar:   {slot: 'mag', fits: [...AR, 'aug'], fx: {reload: .72}, d: 'A loop on the bottom to grab. Reloads over a quarter faster.'},
+  saddle:  {slot: 'mag', fits: ['shotgun', 'combat'], fx: {reload: .7}, d: 'Six shells on the side of the gun, right where your hand is.'},
+  drum:    {slot: 'mag', fits: ['ak', 'cqb', 'carbine', 'arc', 'proto', 'smg', 'vector', 'autosg'], fx: {mag: 2, reload: 1.35, ads: .85}, d: 'Twice the rounds. Slow to change and heavy to swing.'},
+  magsn:   {slot: 'mag', fits: ['rifle', 'dmr', 'arctic', 'recon'], fx: {mag: 2, reload: .9}, d: 'Twice the rounds in a box that seats the same way every time.'},
+  grip:    {slot: 'und', fits: [...AR, ...SUB, ...SHOT], fx: {kick: .68}, d: 'A third less kick.'},
+  agrip:   {slot: 'und', fits: [...AR, 'smg', 'vector', 'dmr'], fx: {kick: .82, spread: .9, ads: 1.2}, d: 'Less kick, and the gun comes up faster.'},
+  laser:   {slot: 'und', fits: [...AR, ...SUB, 'pistol', 'ptac', 'pauto'], fx: {hip: .5}, laser: 1, d: 'Shows where you are pointing. Firing from the hip gets twice as tight.'},
+  light:   {slot: 'und', fits: [...AR, 'smg', 'vector', 'pistol', 'ptac', 'pauto', ...SHOT], fx: {}, lamp: 1, d: 'Your flashlight (L) reaches much further with this gun in your hands.'},
+  bipod:   {slot: 'und', fits: ['ak', 'carbine', 'arc', 'battle', 'proto', 'rifle', 'dmr', 'recon'], fx: {ads: .95}, bip: 1, d: 'Lie down or crouch still and the gun hardly moves.'},
+  swire:   {slot: 'stk', fits: [...SUB, 'tommy', ...SHOT], fx: {ads: 1.25, kick: .95}, d: 'Almost weighs nothing. The gun comes up a quarter faster.'},
+  stac:    {slot: 'stk', fits: ['ak', 'cqb', 'carbine', 'arc', 'battle', 'proto', ...SHOT], fx: {kick: .82, spread: .94}, d: 'Fits your shoulder. Steadier, with less kick.'},
+  brace:   {slot: 'stk', fits: [...P9, ...SUB], fx: {kick: .72, spread: .88}, d: 'Straps to your arm. Makes a pistol behave like something bigger.'},
+  ssnip:   {slot: 'stk', fits: ['dmr', 'recon', 'battle'], fx: {kick: .76, spread: .85}, still: .55, d: 'Every part of it adjusts. The scope sways about half as much.'},
+  gripkit: {slot: 'stk', fits: null, fx: {kick: .9, reload: .93}, d: 'A rubber grip and butt pad. A little less kick on any gun.'}
+};
+ATTS.gripkit.fits = Object.keys(GUNS); for (const id in ATTS) ITEMS[id].d = ATTS[id].d;
+// kinds of guns, for a word about what an attachment fits
+export const KINDS = {'assault rifles': [...AR, 'aug'], 'rifles': ['lever', 'rifle', 'dmr', 'arctic', 'recon', 'fifty'], 'shotguns': ['sawn', ...SHOT], 'submachine guns': ['mac', 'smg', 'tommy', 'pdw', 'vector'], 'pistols': ['revolver', ...P9]};
+export const fitText = m => { const f = ATTS[m].fits; if (f.length === Object.keys(GUNS).length) return 'every gun'; const o = []; for (const k in KINDS) { const n = KINDS[k].filter(g => f.includes(g)); if (!n.length) continue; if (n.length >= KINDS[k].length - 1 && n.length > 2) o.push(n.length === KINDS[k].length ? k : 'most ' + k); else if (n.length > 3) o.push('most ' + k); else o.push(...n.map(g => 'the ' + ITEMS[g].n.charAt(0).toLowerCase() + ITEMS[g].n.slice(1))); } return o.join(', '); };
+// what fits where. Special rounds load before the plain ones they stand in for
+export const MODFIT = Object.fromEntries(Object.keys(ATTS).map(k => [k, ATTS[k].fits]));
 export const SPECIAL = {a9: 'hp9', a12: 'slug12', a556: 'ap556'};
 export const MELEE = {
   fists:   {dmg: 18, rate: .5, reach: 1.9, push: 3},
@@ -228,9 +338,9 @@ const T = {
   parts:    [['scrap', 20, 2, 5], ['bolts', 16, 4, 10], ['tape', 9, 1, 2], ['oil', 9, 1, 1], ['hose', 9, 1, 2], ['spring', 9, 1, 2], ['pipe', 8, 1, 2], ['engpart', 5, 1, 1], ['battery', 5, 1, 1], ['motor', 4, 1, 1], ['wire', 6, 1, 3]],
   tools:    [['bolts', 16, 3, 8], ['tape', 14, 1, 2], ['wire', 12, 2, 4], ['spring', 9, 1, 2], ['crowbar', 5, 1, 1], ['lockpick', 7, 1, 2], ['repair', 5, 1, 1], ['welder', 3, 1, 1], ['hardhat', 4, 1, 1], ['wrench', 4, 1, 1], ['workgloves', 5, 1, 1], ['weldmask', 2, 1, 1], ['respirator', 3, 1, 1], ['motor', 5, 1, 1], ['scrap', 10, 2, 4]],
   bulk:     [['plate', 16, 1, 1], ['engpart', 9, 1, 1], ['battery', 9, 1, 1], ['pipe', 13, 1, 2], ['repair', 6, 1, 1], ['welder', 4, 1, 1], ['jerry', 5, 1, 1], ['scrap', 14, 4, 8], ['propane', 4, 1, 1]],
-  ammo:     [['a9', 24, 15, 40], ['a12', 16, 6, 14], ['a556', 15, 10, 26], ['powder', 13, 1, 4], ['pipebomb', 3, 1, 1]],
-  guns:     [['shotgun', 17, 1, 1], ['rifle', 15, 1, 1], ['pistol', 16, 1, 1], ['revolver', 8, 1, 1], ['smg', 3, 1, 1], ['dot', 1.2, 1, 1], ['grip', 1, 1, 1], ['a12', 10, 6, 12], ['a556', 8, 8, 16], ['a9', 8, 10, 25]],
-  hunting:  [['optic', 5, 1, 1], ['machete', 8, 1, 1], ['chestrig', 4, 1, 1], ['boonie', 6, 1, 1], ['cargo', 4, 1, 1], ['flannel', 4, 1, 1], ['workgloves', 4, 1, 1], ['bag1', 3, 1, 1], ['roll', 2, 1, 1], ['rifle', 1.5, 1, 1], ['shotgun', 1.5, 1, 1], ['powder', 12, 1, 3], ['a12', 9, 5, 12], ['a556', 6, 6, 14], ['a9', 8, 10, 25], ['lockpick', 6, 1, 1]],
+  ammo:     [['a9', 24, 15, 40], ['a45', 11, 10, 28], ['a12', 16, 6, 14], ['a556', 15, 10, 26], ['powder', 13, 1, 4], ['pipebomb', 3, 1, 1]],
+  guns:     [['sawn', 11, 1, 1], ['shotgun', 13, 1, 1], ['trench', 2.6, 1, 1], ['lever', 12, 1, 1], ['rifle', 12, 1, 1], ['pistol', 12, 1, 1], ['p45', 8, 1, 1], ['revolver', 5.5, 1, 1], ['mac', 5, 1, 1], ['tommy', 1.6, 1, 1], ['dot', 1.4, 1, 1], ['grip', 1.1, 1, 1], ['gripkit', 1.8, 1, 1], ['choke', 1.6, 1, 1], ['saddle', 1.2, 1, 1], ['light', 1.5, 1, 1], ['xmag', 1, 1, 1], ['swire', 1, 1, 1], ['holo', .5, 1, 1], ['a12', 10, 6, 12], ['a556', 8, 8, 16], ['a9', 8, 10, 25], ['a45', 6, 8, 20]],
+  hunting:  [['optic', 5, 1, 1], ['machete', 8, 1, 1], ['chestrig', 4, 1, 1], ['boonie', 6, 1, 1], ['cargo', 4, 1, 1], ['flannel', 4, 1, 1], ['workgloves', 4, 1, 1], ['bag1', 3, 1, 1], ['roll', 2, 1, 1], ['rifle', 1.3, 1, 1], ['lever', 1.3, 1, 1], ['shotgun', 1.2, 1, 1], ['scope8', .35, 1, 1], ['prism', .5, 1, 1], ['choke', 1.2, 1, 1], ['light', 1.4, 1, 1], ['gripkit', 1.2, 1, 1], ['powder', 12, 1, 3], ['a12', 9, 5, 12], ['a556', 6, 6, 14], ['a9', 8, 10, 25], ['lockpick', 6, 1, 1]],
   grocery:  [['beans', 22, 1, 3], ['chips', 18, 1, 1], ['water', 20, 1, 3], ['coffee', 6, 1, 1], ['chem', 9, 1, 2], ['tape', 4, 1, 1], ['energy', 9, 1, 2], ['cloth', 5, 1, 3]],
   fridge:   [['water', 24, 1, 3], ['energy', 16, 1, 3], ['beans', 6, 1, 1], ['whiskey', 3, 1, 1]],
   pharmacy: [['bandage', 24, 1, 3], ['pills', 14, 1, 2], ['medkit', 8, 1, 1], ['chem', 10, 1, 2]],
@@ -241,30 +351,31 @@ const T = {
   premium:  [['laptop', 12, 1, 1], ['gpu', 6, 1, 1], ['camera', 11, 1, 1], ['console', 10, 1, 1], ['circuit', 14, 2, 3], ['s_sentry', 4, 1, 1], ['s_arc', 4, 1, 1], ['optic', 9, 1, 2]],
   safe:     [['cash', 26, 150, 480], ['watch', 13, 1, 1], ['jewel', 15, 1, 2], ['goldbar', 2.2, 1, 1], ['revolver', 5, 1, 1], ['s_saw', 3, 1, 1], ['s_comp', 3, 1, 1], ['s_sentry', 2, 1, 1], ['a556', 5, 8, 18]],
   kitchen:  [['beans', 18, 1, 2], ['chips', 10, 1, 1], ['chem', 12, 1, 2], ['silver', 6, 1, 1], ['coffee', 6, 1, 1], ['whiskey', 4, 1, 1], ['water', 12, 1, 2], ['cloth', 8, 1, 2]],
-  bedroom:  [['cloth', 22, 2, 4], ['jewel', 4, 1, 1], ['watch', 2.5, 1, 1], ['cash', 11, 10, 60], ['tee', 4, 1, 1], ['jeans', 4, 1, 1], ['hoodie', 3, 1, 1], ['shades', 2, 1, 1], ['phone', 6, 1, 1], ['a9', 9, 6, 20], ['pistol', 2, 1, 1], ['camera', 2, 1, 1]],
+  bedroom:  [['cloth', 22, 2, 4], ['jewel', 4, 1, 1], ['watch', 2.5, 1, 1], ['cash', 11, 10, 60], ['tee', 4, 1, 1], ['jeans', 4, 1, 1], ['hoodie', 3, 1, 1], ['shades', 2, 1, 1], ['phone', 6, 1, 1], ['a9', 8, 6, 20], ['a45', 3, 6, 14], ['pistol', 1.5, 1, 1], ['p45', .7, 1, 1], ['camera', 2, 1, 1]],
   bath:     [['bandage', 22, 1, 2], ['pills', 13, 1, 1], ['chem', 10, 1, 1], ['cloth', 9, 1, 2], ['medkit', 3.5, 1, 1]],
   trunk:    [['tape', 10, 1, 1], ['jerry', 8, 1, 1], ['bandage', 7, 1, 1], ['scrap', 12, 1, 4], ['crowbar', 5, 1, 1], ['battery', 5, 1, 1], ['a9', 8, 6, 18], ['bat', 3, 1, 1], ['beans', 5, 1, 1], ['hose', 5, 1, 1], ['duffel', 2, 1, 1], ['hivis', 3, 1, 1], ['moto', 1.5, 1, 1], ['a12', 4, 3, 8]],
   scav:     [['cash', 20, 3, 35], ['bandage', 9, 1, 2], ['beans', 7, 1, 1], ['chips', 5, 1, 1], ['energy', 5, 1, 1], ['water', 5, 1, 1], ['phone', 3, 1, 1], ['lockpick', 3, 1, 1], ['pills', 4, 1, 1], ['molotov', 2, 1, 1], ['tape', 5, 1, 1], ['cloth', 5, 1, 2], ['scrap', 5, 1, 3], ['bolts', 4, 2, 6], ['whiskey', 2, 1, 1], ['watch', .7, 1, 1], ['jewel', .7, 1, 1]],
   // what people lug around: whatever they came across. Now and then it was worth it
-  junk:     [['tape', 9, 1, 2], ['cloth', 9, 1, 3], ['scrap', 9, 1, 4], ['bolts', 7, 2, 8], ['wire', 6, 1, 3], ['chem', 6, 1, 1], ['beans', 8, 1, 2], ['chips', 6, 1, 1], ['water', 8, 1, 2], ['energy', 5, 1, 1], ['coffee', 4, 1, 1], ['bandage', 7, 1, 2], ['a9', 6, 5, 18], ['a12', 4, 2, 7], ['a556', 3, 4, 12], ['powder', 4, 1, 2], ['hose', 3, 1, 1], ['spring', 3, 1, 1], ['pills', 3, 1, 1], ['phone', 4, 1, 1], ['whiskey', 3, 1, 1], ['silver', 1.6, 1, 1], ['circuit', 2, 1, 1], ['camera', 1.2, 1, 1], ['watch', 1, 1, 1], ['jewel', 1, 1, 1], ['medkit', 1.2, 1, 1], ['optic', .6, 1, 1], ['laptop', .5, 1, 1], ['stim', .5, 1, 1], ['goldbar', .15, 1, 1], ['gpu', .2, 1, 1]],
+  junk:     [['tape', 9, 1, 2], ['cloth', 9, 1, 3], ['scrap', 9, 1, 4], ['bolts', 7, 2, 8], ['wire', 6, 1, 3], ['chem', 6, 1, 1], ['beans', 8, 1, 2], ['chips', 6, 1, 1], ['water', 8, 1, 2], ['energy', 5, 1, 1], ['coffee', 4, 1, 1], ['bandage', 7, 1, 2], ['a9', 6, 5, 18], ['a12', 4, 2, 7], ['a556', 3, 4, 12], ['a45', 3, 4, 12], ['gripkit', .5, 1, 1], ['light', .5, 1, 1], ['dot', .25, 1, 1], ['comp', .15, 1, 1], ['powder', 4, 1, 2], ['hose', 3, 1, 1], ['spring', 3, 1, 1], ['pills', 3, 1, 1], ['phone', 4, 1, 1], ['whiskey', 3, 1, 1], ['silver', 1.6, 1, 1], ['circuit', 2, 1, 1], ['camera', 1.2, 1, 1], ['watch', 1, 1, 1], ['jewel', 1, 1, 1], ['medkit', 1.2, 1, 1], ['optic', .6, 1, 1], ['laptop', .5, 1, 1], ['stim', .5, 1, 1], ['goldbar', .15, 1, 1], ['gpu', .2, 1, 1]],
   boss:     [['medkit', 8, 1, 1], ['pipebomb', 10, 1, 2], ['cash', 20, 90, 260], ['s_comp', 3, 1, 1], ['s_saw', 2, 1, 1], ['goldbar', .8, 1, 1]],
   closet:   [['tee', 7, 1, 1], ['tee2', 6, 1, 1], ['polo', 5, 1, 1], ['longsleeve', 5, 1, 1], ['flannel', 6, 1, 1], ['flannel2', 5, 1, 1], ['hoodie', 5, 1, 1], ['hoodie2', 4, 1, 1], ['denimjacket', 4, 1, 1], ['jacket', 2.5, 1, 1], ['campshirt', 3, 1, 1], ['jeans', 7, 1, 1], ['jeans2', 5, 1, 1], ['shorts', 4, 1, 1], ['track', 4, 1, 1], ['cargo', 4, 1, 1], ['overalls', 3, 1, 1], ['leathers', 1.5, 1, 1], ['cap', 4, 1, 1], ['beanie', 4, 1, 1], ['cowboy', 1.5, 1, 1], ['bandana', 3, 1, 1], ['shades', 2.5, 1, 1], ['bag1', 3, 1, 1], ['raincoat', 2, 1, 1], ['football', 1, 1, 1], ['hockey', .8, 1, 1], ['pads', .8, 1, 1]],
   apparel:  [['puffer', 6, 1, 1], ['coat', 5, 1, 1], ['jacket', 5, 1, 1], ['denimjacket', 6, 1, 1], ['campshirt', 5, 1, 1], ['hoodie2', 5, 1, 1], ['flannel', 5, 1, 1], ['jeans2', 6, 1, 1], ['leathers', 4, 1, 1], ['snowpants', 4, 1, 1], ['track', 5, 1, 1], ['cowboy', 4, 1, 1], ['ushanka', 3, 1, 1], ['beanie2', 5, 1, 1], ['goggles', 4, 1, 1], ['shades', 5, 1, 1], ['balaclava', 4, 1, 1], ['fingerless', 5, 1, 1], ['workgloves', 5, 1, 1], ['padvest', 5, 1, 1], ['cloth', 8, 3, 7]],
   packs:    [['sling', 10, 1, 1], ['bag1', 10, 1, 1], ['duffel', 8, 1, 1], ['roll', 6, 1, 1], ['medic', 3, 1, 1], ['bag2', 3, 1, 1], ['sack', 5, 1, 1], ['chestrig', 2, 1, 1]]
 };
 Object.assign(T, {
-  army:     [['a556', 24, 20, 45], ['a9', 14, 20, 45], ['a12', 10, 8, 18], ['powder', 10, 2, 5], ['pipebomb', 7, 1, 2], ['bandage', 9, 1, 3], ['medkit', 4, 1, 1], ['battery', 4, 1, 1], ['optic', 5, 1, 1], ['repair', 4, 1, 1]],
-  armory:   [['carbine', 11, 1, 1], ['rifle', 10, 1, 1], ['smg', 8, 1, 1], ['shotgun', 7, 1, 1], ['pistol', 7, 1, 1], ['a556', 16, 25, 50], ['optic', 8, 1, 1], ['ap556', 6, 10, 25], ['dot', 5, 1, 1], ['xmag', 4, 1, 1], ['grip', 4, 1, 1], ['sup', 2.6, 1, 1], ['nvg', 2.4, 1, 1], ['s_sentry', 2, 1, 1], ['s_comp', 2, 1, 1]],
+  army:     [['a556', 24, 20, 45], ['a9', 12, 20, 45], ['a45', 8, 15, 35], ['a12', 9, 8, 18], ['a50', 1.6, 5, 10], ['powder', 10, 2, 5], ['pipebomb', 7, 1, 2], ['bandage', 9, 1, 3], ['medkit', 4, 1, 1], ['battery', 4, 1, 1], ['optic', 5, 1, 1], ['repair', 4, 1, 1]],
+  armory:   [['carbine', 8, 1, 1], ['ak', 9, 1, 1], ['cqb', 7, 1, 1], ['arc', 4.5, 1, 1], ['bull', 4.5, 1, 1], ['aug', 2, 1, 1], ['battle', 1.8, 1, 1], ['proto', .3, 1, 1], ['dmr', 5, 1, 1], ['arctic', 3, 1, 1], ['recon', 1.5, 1, 1], ['fifty', .45, 1, 1], ['smg', 6, 1, 1], ['pdw', 2, 1, 1], ['vector', .6, 1, 1], ['combat', 2.6, 1, 1], ['autosg', .45, 1, 1], ['ptac', 3.5, 1, 1], ['pauto', 1.7, 1, 1],
+    ['a556', 15, 25, 50], ['ap556', 6, 10, 25], ['a50', 1.5, 5, 10], ['optic', 5, 1, 1], ['holo', 3, 1, 1], ['prism', 2.4, 1, 1], ['scope8', 1.3, 1, 1], ['thermal', .35, 1, 1], ['sup', 1.8, 1, 1], ['supr', 1.4, 1, 1], ['comp', 2.4, 1, 1], ['brake50', .9, 1, 1], ['xmag', 1.6, 1, 1], ['magar', 3, 1, 1], ['drum', 1, 1, 1], ['magsn', 1.3, 1, 1], ['grip', 2.4, 1, 1], ['agrip', 2, 1, 1], ['laser', 1.6, 1, 1], ['bipod', 1.5, 1, 1], ['stac', 2, 1, 1], ['brace', 1.2, 1, 1], ['ssnip', .8, 1, 1], ['nvg', 2.4, 1, 1], ['s_sentry', 2, 1, 1], ['s_comp', 2, 1, 1]],
   kitrack:  [['chestrig', 12, 1, 1], ['combathelm', 11, 1, 1], ['plates', 5, 1, 1], ['harness', 2.6, 1, 1], ['fatigues', 10, 1, 1], ['combatshirt', 8, 1, 1], ['combatshirt2', 7, 1, 1], ['tacpants', 7, 1, 1], ['greaves', 2, 1, 1], ['tacgloves', 8, 1, 1], ['boonie', 7, 1, 1], ['assaultpack', 6, 1, 1], ['alice', 4.5, 1, 1], ['bag3', 1.6, 1, 1], ['gasmask', 5, 1, 1], ['balaclava', 5, 1, 1], ['nvg', 1.2, 1, 1]],
-  bunks:    [['a9', 10, 10, 25], ['a556', 8, 10, 20], ['cash', 10, 10, 60], ['watch', 3, 1, 1], ['beans', 8, 1, 2], ['energy', 7, 1, 2], ['whiskey', 4, 1, 1], ['bandage', 8, 1, 2], ['tacgloves', 3, 1, 1], ['combatshirt', 4, 1, 1], ['fatigues', 4, 1, 1], ['machete', 3, 1, 1], ['camera', 2, 1, 1], ['pistol', 2.5, 1, 1]],
+  bunks:    [['a9', 9, 10, 25], ['a45', 3, 8, 20], ['a556', 8, 10, 20], ['magar', .8, 1, 1], ['comp', .5, 1, 1], ['agrip', .6, 1, 1], ['cash', 10, 10, 60], ['watch', 3, 1, 1], ['beans', 8, 1, 2], ['energy', 7, 1, 2], ['whiskey', 4, 1, 1], ['bandage', 8, 1, 2], ['tacgloves', 3, 1, 1], ['combatshirt', 4, 1, 1], ['fatigues', 4, 1, 1], ['machete', 3, 1, 1], ['camera', 2, 1, 1], ['pistol', 2.5, 1, 1]],
   office:   [['circuit', 9, 1, 2], ['laptop', 7, 1, 1], ['phone', 10, 1, 1], ['cash', 12, 15, 80], ['wire', 9, 1, 3], ['battery', 6, 1, 1], ['coffee', 8, 1, 1], ['camera', 4, 1, 1], ['lockpick', 5, 1, 1], ['tape', 8, 1, 2], ['s_arc', 1, 1, 1]],
   clinic:   [['bandage', 22, 2, 4], ['medkit', 13, 1, 1], ['pills', 16, 1, 2], ['stim', 3, 1, 1], ['surgery', 1.2, 1, 1], ['chem', 9, 1, 2], ['surgical', 5, 1, 1], ['medic', 1.6, 1, 1]],
   luggage:  [['campshirt', 7, 1, 1], ['shorts', 6, 1, 1], ['polo', 6, 1, 1], ['shades', 6, 1, 1], ['camera', 7, 1, 1], ['jewel', 6, 1, 1], ['watch', 6, 1, 1], ['cash', 14, 20, 120], ['laptop', 4, 1, 1], ['console', 3, 1, 1], ['coat', 3, 1, 1], ['whiskey', 4, 1, 1], ['pills', 5, 1, 1]],
   minibar:  [['whiskey', 14, 1, 2], ['energy', 12, 1, 2], ['water', 14, 1, 2], ['chips', 10, 1, 1], ['silver', 3, 1, 1]],
   frontdesk:[['cash', 30, 60, 260], ['jewel', 6, 1, 1], ['watch', 6, 1, 1], ['goldbar', 1.2, 1, 1], ['lockpick', 6, 1, 1], ['phone', 6, 1, 1]],
   freight:  [['scrap', 16, 5, 10], ['bolts', 14, 8, 18], ['plate', 11, 1, 2], ['engpart', 9, 1, 2], ['motor', 7, 1, 2], ['battery', 7, 1, 1], ['circuit', 7, 1, 3], ['wire', 8, 2, 5], ['pipe', 8, 1, 3], ['spring', 7, 1, 3], ['repair', 5, 1, 1], ['gpu', 1.3, 1, 1], ['s_saw', 1, 1, 1]],
-  crate:    [['a9', 9, 15, 30], ['a12', 8, 6, 14], ['whiskey', 5, 1, 2], ['coffee', 7, 1, 2], ['cloth', 8, 3, 7], ['console', 5, 1, 1], ['camera', 4, 1, 1], ['puffer', 4, 1, 1], ['leathers', 3, 1, 1], ['propane', 6, 1, 1], ['jerry', 8, 1, 1], ['chem', 8, 1, 3], ['silver', 4, 1, 1], ['riot', 1.4, 1, 1], ['riothelm', 1.4, 1, 1]],
-  barn:     [['jerry', 10, 1, 1], ['propane', 7, 1, 1], ['pipe', 9, 1, 2], ['spring', 6, 1, 2], ['fireaxe', 3, 1, 1], ['machete', 4, 1, 1], ['a12', 8, 5, 12], ['shotgun', 2, 1, 1], ['overalls', 4, 1, 1], ['workgloves', 5, 1, 1], ['scrap', 12, 3, 6], ['chem', 6, 1, 2], ['engpart', 4, 1, 1]]
+  crate:    [['a9', 8, 15, 30], ['a45', 4, 10, 24], ['a12', 8, 6, 14], ['whiskey', 5, 1, 2], ['coffee', 7, 1, 2], ['cloth', 8, 3, 7], ['console', 5, 1, 1], ['camera', 4, 1, 1], ['puffer', 4, 1, 1], ['leathers', 3, 1, 1], ['propane', 6, 1, 1], ['jerry', 8, 1, 1], ['chem', 8, 1, 3], ['silver', 4, 1, 1], ['riot', 1.4, 1, 1], ['riothelm', 1.4, 1, 1]],
+  barn:     [['jerry', 10, 1, 1], ['propane', 7, 1, 1], ['pipe', 9, 1, 2], ['spring', 6, 1, 2], ['fireaxe', 3, 1, 1], ['machete', 4, 1, 1], ['a12', 8, 5, 12], ['shotgun', 1.3, 1, 1], ['lever', 1, 1, 1], ['overalls', 4, 1, 1], ['workgloves', 5, 1, 1], ['scrap', 12, 3, 6], ['chem', 6, 1, 2], ['engpart', 4, 1, 1]]
 });
 export const TABLES = T;
 // n label, g grid, rolls min..max, t table (or list of tables, one picked per roll), lock needs a crowbar or lockpick, see search seconds per item
@@ -332,17 +443,31 @@ export const RECIPES = [
   {out: 'prybar', n: 1, need: {crowbar: 1, hose: 2, tape: 2, plate: 1}, s: ['bench', 2]},
   {out: 'harness', n: 1, need: {plate: 3, bolts: 12, cloth: 4}, s: ['bench', 3]},
   {out: 'engpart', n: 1, need: {plate: 2, bolts: 8, spring: 1}, s: ['bench', 3]},
-  {out: 'smg', n: 1, need: {pistol: 1, pipe: 2, spring: 3, scrap: 4}, s: ['gun', 1]},
+  {out: 'sawn', n: 1, need: {pipe: 2, spring: 1, scrap: 3, tape: 1}, s: ['gun', 1]},
+  {out: 'mac', n: 1, need: {pistol: 1, pipe: 1, spring: 3, scrap: 5}, s: ['gun', 1]},
+  {out: 'gripkit', n: 1, need: {hose: 2, tape: 2}, s: ['gun', 1]},
+  {out: 'swire', n: 1, need: {pipe: 1, scrap: 2, bolts: 3}, s: ['gun', 1]},
+  {out: 'light', n: 1, need: {circuit: 1, battery: 1, optic: 1}, s: ['gun', 1]},
+  {out: 'saddle', n: 1, need: {cloth: 3, bolts: 2}, s: ['gun', 1]},
   {out: 'grip', n: 1, need: {hose: 1, scrap: 2, bolts: 4}, s: ['gun', 1]},
   {out: 'dot', n: 1, need: {optic: 1, circuit: 1, battery: 1}, s: ['gun', 2]},
   {out: 'xmag', n: 1, need: {plate: 1, spring: 2, tape: 1}, s: ['gun', 2]},
+  {out: 'magar', n: 1, need: {plate: 1, spring: 2, wire: 2}, s: ['gun', 2]},
+  {out: 'choke', n: 1, need: {pipe: 1, scrap: 2}, s: ['gun', 2]},
+  {out: 'comp', n: 1, need: {pipe: 1, plate: 1}, s: ['gun', 2]},
+  {out: 'smg', n: 1, need: {mac: 1, pipe: 2, spring: 3, plate: 1, bolts: 6}, s: ['gun', 2]},
   {out: 'shotgun', n: 1, need: {pipe: 2, spring: 2, plate: 1, bolts: 8}, s: ['gun', 2]},
   {out: 'carbine', n: 1, need: {rifle: 1, spring: 4, optic: 1, plate: 1, bolts: 10}, s: ['gun', 3]},
-  {out: 'sup', n: 1, need: {pipe: 2, plate: 1, oil: 1, cloth: 4}, s: ['gun', 3]},
+  {out: 'sup', n: 1, need: {pipe: 1, plate: 1, oil: 1, cloth: 2}, s: ['gun', 3]},
+  {out: 'supr', n: 1, need: {pipe: 2, plate: 1, oil: 2, cloth: 4}, s: ['gun', 3]},
+  {out: 'bipod', n: 1, need: {pipe: 3, spring: 4, plate: 1, bolts: 8}, s: ['gun', 3]},
+  {out: 'drum', n: 1, need: {plate: 4, spring: 7, bolts: 12}, s: ['gun', 3]},
   {out: 'a12', n: 10, need: {powder: 2, scrap: 1}, s: ['press', 1]},
+  {out: 'a45', n: 24, need: {powder: 2, scrap: 2}, s: ['press', 1]},
   {out: 'a556', n: 20, need: {powder: 2, scrap: 2}, s: ['press', 1]},
   {out: 'hp9', n: 30, need: {powder: 2, scrap: 2}, s: ['press', 2]},
   {out: 'slug12', n: 10, need: {powder: 2, scrap: 3}, s: ['press', 2]},
+  {out: 'a50', n: 5, need: {powder: 4, scrap: 4}, s: ['press', 3]},
   {out: 'ap556', n: 20, need: {powder: 3, plate: 1}, s: ['press', 3]},
   {out: 'medkit', n: 1, need: {bandage: 2, pills: 1, chem: 1, cloth: 2}, s: ['med', 1]},
   {out: 'water', n: 4, need: {chem: 1, cloth: 1}, s: ['med', 1]},
@@ -371,9 +496,11 @@ export const RECIPES = [
 export const SALVAGE = {
   laptop: {circuit: 2, wire: 2, battery: 1}, console: {circuit: 2, wire: 2}, phone: {circuit: 1}, camera: {optic: 1, circuit: 1}, gpu: {circuit: 4, wire: 2},
   pistol: {scrap: 2, spring: 1}, revolver: {scrap: 3, spring: 1}, shotgun: {pipe: 1, scrap: 2, spring: 1}, rifle: {pipe: 1, scrap: 2, spring: 1}, smg: {scrap: 3, spring: 2}, carbine: {scrap: 4, spring: 2, optic: 1},
-  dot: {optic: 1}, xmag: {spring: 1, scrap: 1}, grip: {scrap: 1}, sup: {pipe: 1, scrap: 2}, prybar: {scrap: 3, hose: 1}, scanner: {circuit: 2, wire: 2},
+   prybar: {scrap: 3, hose: 1}, scanner: {circuit: 2, wire: 2},
   crowbar: {scrap: 2}, bat: {bolts: 3}, fireaxe: {scrap: 3}, machete: {scrap: 2}, wrench: {scrap: 3}, engpart: {scrap: 4, bolts: 6, spring: 1}, battery: {scrap: 1, chem: 2}, motor: {wire: 3, scrap: 1}
 };
+// guns and what hangs on them: by weight, and glass gives lenses
+for (const id in ITEMS) { const d = ITEMS[id]; if (SALVAGE[id]) continue; if (d.gun) SALVAGE[id] = {scrap: Math.min(8, 1 + Math.round(d.kg)), spring: 1 + (GUNS[d.gun].auto ? 1 : 0), ...(GUNS[d.gun].scope ? {optic: 1} : {}), ...(d.kg > 3.5 ? {pipe: 1} : {})}; else if (d.mod) { const a = ATTS[d.mod]; SALVAGE[id] = a.slot === 'opt' ? {optic: a.heat ? 2 : 1, ...(a.heat ? {circuit: 2} : {})} : a.slot === 'mag' ? {spring: 1, scrap: 1} : d.mod === 'laser' || d.mod === 'light' ? {circuit: 1, wire: 1} : d.mod === 'gripkit' ? {hose: 1} : {scrap: Math.max(1, Math.round(d.kg * 4))}; } }
 // clothes tear into cloth, hard armor into metal
 for (const id in ITEMS) { const d = ITEMS[id]; if (!d.m || SALVAGE[id]) continue; const n = Math.max(1, Math.round(d.w * d.h * .7)); SALVAGE[id] = ['tirevest', 'football', 'moto', 'pads'].includes(id) ? {hose: 2, cloth: 1} : ['scraparmor', 'harness', 'greaves', 'pot', 'weldmask'].includes(id) ? {scrap: Math.min(6, n + 1), bolts: 3} : ['plates', 'assault', 'riot', 'combathelm', 'riothelm', 'nvg'].includes(id) ? {plate: d.slot === 'vest' ? 1 : 0, cloth: n} : {cloth: n}; for (const k in SALVAGE[id]) if (!SALVAGE[id][k]) delete SALVAGE[id][k]; }
 
@@ -418,7 +545,7 @@ export const MODS = {
 
 // Things the parts dealer may have. [item, weight, min, max]
 export const STOCK_ALWAYS = [['a9', 90], ['bandage', 5], ['water', 6], ['beans', 6], ['jerry', 2], ['scrap', 10], ['bolts', 20]];
-export const STOCK_POOL = [['a12', 9, 12, 24], ['a556', 9, 20, 60], ['shotgun', 5, 1, 1], ['rifle', 5, 1, 1], ['pistol', 4, 1, 1], ['revolver', 3, 1, 1], ['smg', 3, 1, 1], ['carbine', 1, 1, 1], ['medkit', 6, 1, 2], ['repair', 7, 1, 2], ['lockpick', 6, 1, 3],
+export const STOCK_POOL = [['a12', 9, 12, 24], ['a556', 9, 20, 60], ['a45', 7, 20, 50], ['shotgun', 4, 1, 1], ['sawn', 3, 1, 1], ['trench', 1.4, 1, 1], ['rifle', 4, 1, 1], ['lever', 4, 1, 1], ['pistol', 3, 1, 1], ['p45', 3, 1, 1], ['revolver', 2.5, 1, 1], ['mac', 3, 1, 1], ['smg', 1.6, 1, 1], ['ak', 1, 1, 1], ['carbine', .9, 1, 1], ['gripkit', 2, 1, 1], ['light', 2, 1, 1], ['dot', 1.6, 1, 1], ['medkit', 6, 1, 2], ['repair', 7, 1, 2], ['lockpick', 6, 1, 3],
   ['plate', 8, 1, 3], ['pipe', 8, 2, 4], ['spring', 7, 2, 4], ['motor', 6, 1, 2], ['battery', 6, 1, 2], ['engpart', 5, 1, 1], ['wire', 7, 4, 10], ['circuit', 6, 1, 3], ['hose', 6, 2, 4], ['oil', 6, 1, 2], ['propane', 4, 1, 1], ['optic', 4, 1, 1], ['powder', 7, 2, 6], ['tape', 7, 2, 4],
   ['bag2', 3, 1, 1], ['duffel', 3, 1, 1], ['alice', 1.5, 1, 1], ['jacket', 3, 1, 1], ['chestrig', 3, 1, 1], ['police', 2.5, 1, 1], ['riot', 2, 1, 1], ['plates', 1, 1, 1], ['assault', .4, 1, 1], ['eod', .15, 1, 1], ['moto', 2, 1, 1], ['combathelm', 2, 1, 1], ['nvg', .6, 1, 1], ['tacpants', 2, 1, 1], ['tacgloves', 2, 1, 1], ['gasmask', 2, 1, 1], ['pipebomb', 4, 1, 3], ['s_saw', 1.4, 1, 1], ['s_arc', 1.4, 1, 1], ['s_sentry', 1.4, 1, 1], ['s_comp', 1.4, 1, 1]];
 export const MARKUP = 1.35;
@@ -426,4 +553,6 @@ export const MARKUP = 1.35;
 // ---------- inventory pictures: photographs of the 3D models, made by tools/icons.mjs ----------
 // the free kit at the dealer: a pistol, two stacks of rounds, five bandages, whatever was in the lost property box, and a small pack
 export const FREEKIT = {gear: [['a9', 60], ['a9', 60], ['bandage', 5]], top: ['tee', 'tee2', 'polo', 'longsleeve', 'campshirt', 'flannel', 'flannel2', 'hoodie', 'hoodie2', 'denimjacket', 'raincoat'], pants: ['jeans', 'jeans2', 'shorts', 'track', 'cargo', 'overalls', 'snowpants'], head: [null, null, 'beanie', 'beanie2', 'cap', 'dorag'], bag: ['sling', 'bag1']};
-export const icon = (id, r) => { const d = ITEMS[id]; return r ? `<img alt="" draggable="false" class="r" src="img/${id}.webp" style="width:${d.w / d.h * 100}%;height:${d.h / d.w * 100}%">` : `<img alt="" draggable="false" src="img/${id}.webp">`; };
+// with attachments on it a gun gets its own picture, see gunpic.js
+export const PICS = {};
+export const icon = (id, r, it) => { const d = ITEMS[id], k = it && it.att && d.gun ? id + '|' + Object.keys(it.att).sort().join() : '', a = `alt="" draggable="false" ${k ? `data-gp="${k}" ` : ''}src="${k && PICS[k] || `img/${id}.webp`}"`; return r ? `<img ${a} class="r" style="width:${d.w / d.h * 100}%;height:${d.h / d.w * 100}%">` : `<img ${a}>`; };

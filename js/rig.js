@@ -18,7 +18,7 @@ const NB = 20, TW = NB * 3 + 10, HEAD = `attribute vec4 aJ,aW;attribute float aK
   mat4 bm(float b){int x=int(b+.5)*3;vec4 p=tx(x),q=tx(x+1),r=tx(x+2);return mat4(p.x,q.x,r.x,0.,p.y,q.y,r.y,0.,p.z,q.z,r.z,0.,p.w,q.w,r.w,1.);}`,
   NRM = `mat4 sk=bm(aJ.x)*aW.x+bm(aJ.y)*aW.y+bm(aJ.z)*aW.z+bm(aJ.w)*aW.w;vX=tx(${NB * 3 + 8});vec3 objectNormal=mat3(sk)*normal;`, POS = `vec3 q0=position;float ks=mod(aK+.1,20.);vec3 od;{float ax=abs(q0.x);vec3 A=vec3(.178,1.42,-.012),D=vec3(.178,-.214,-.01);vec3 Q=vec3(ax,q0.yz);float u=clamp(dot(Q-A,D)/dot(D,D),0.,1.);vec3 ar=Q-A-D*u;ar/=max(length(ar),.02);vec3 to=vec3(ax*.55,max(0.,q0.y-1.38)*1.1,q0.z);to/=max(length(to),.02);od=mix(to,ar,smoothstep(.17,.23,ax));od.x*=q0.x<0.?-1.:1.;}if(ks>7.&&ks<8.)q0+=od*vX.x;float ak=mod(aK+.5,200.),va=floor((aK+.5)/200.);vec4 g4=tx(${NB * 3 + 9});if(ak>120.&&ak<140.||va>4.5&&va<5.5||va>7.5)q0+=od*vX.y;if(ak>60.&&ak<80.&&abs(q0.x)>.13&&abs(q0.x)<mod(g4.y,10.))q0-=normal*.016;vec3 transformed=(sk*vec4(q0,1.)).xyz;if(va>.5){float hs=position.x>0.?g4.z:g4.w,fl=floor(g4.y/10.);bool nb=mod(fl,2.)>.5,it=mod(floor(fl/2.),2.)>.5,lt=fl>3.5;if(va<1.5?abs(hs-1.)>.5:va<2.5?hs>.5:va>6.5&&va<7.5?hs<1.5:va<3.5?nb:va<4.5?it:va>5.5&&va<6.5&&lt||va>7.5&&(it||lt))transformed=vec3(0.,-50.,0.);}`,
   VAR = `vR=position;vK=floor(mod(aK+.5,20.));{int sl=int(floor(ak/20.));vT=sl>0?tx(${NB * 3 - 1}+sl):vec4(1.,1.,1.,-1.);}vG=tx(${NB * 3 + 9}).x;`,
-  FR = `varying vec3 vR;varying vec4 vT,vX;varying float vK,vG;
+  FR = `uniform float hot;varying vec3 vR;varying vec4 vT,vX;varying float vK,vG;
   float hh(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}`,
   COL = `#include <color_fragment>
   float faceA=0.;
@@ -44,9 +44,11 @@ const NB = 20, TW = NB * 3 + 10, HEAD = `attribute vec4 aJ,aW;attribute float aK
   float r=1.-max(dot(normal,V),0.);gl_FragColor.rgb+=C*directionalLights[0].color*.16*smoothstep(.70,.73,r)*step(-.15,dot(normal,L));
   #endif
   if(K==14)faceA=1.;
-  if(K==10)gl_FragColor.rgb=diffuseColor.rgb*1.15;if(vX.z<0.)gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.,.86,.74),.42);}`;
+  if(K==10)gl_FragColor.rgb=diffuseColor.rgb*1.15;if(vX.z<0.)gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.,.86,.74),.42);if(hot>.5)gl_FragColor.rgb=vec3(2.7+.9*dot(normal,V)+.25*C.r);}`;
+// seen through a thermal sight, everybody glows
+export const HOT = {value: 0};
 function skinPatch(tex) {
-  const p = s => { s.uniforms.bt = {value: tex}; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <beginnormal_vertex>', NRM).replace('#include <begin_vertex>', POS + VAR); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#define SOFTSHADE\n#include <common>\n' + FR).replace('#include <color_fragment>', COL).replace('#include <opaque_fragment>', END).replace('* .5 + .5, 0., 1.);', '* .5 + .5, 0., 1.);if(faceA>.5)gl_FragColor.a=mix(.62,gl_FragColor.a,.5);'); }; p.key = 'skin'; return p;
+  const p = s => { s.uniforms.bt = {value: tex}; s.uniforms.hot = HOT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <beginnormal_vertex>', NRM).replace('#include <begin_vertex>', POS + VAR); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#define SOFTSHADE\n#include <common>\n' + FR).replace('#include <color_fragment>', COL).replace('#include <opaque_fragment>', END).replace('* .5 + .5, 0., 1.);', '* .5 + .5, 0., 1.);if(faceA>.5)gl_FragColor.a=mix(.62,gl_FragColor.a,.5);'); }; p.key = 'skin'; return p;
 }
 export class Crowd {
   constructor(scene, max, both) {
