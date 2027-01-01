@@ -1,7 +1,7 @@
 // The wire. One player hosts, everybody else connects straight to them, browser to browser. A public PeerJS server only makes the introduction.
 // Text messages always arrive and in order. Positions go over a second channel that may drop some: a late position is worth nothing.
 export const VER = new URL(import.meta.url).search || 'dev';   // the stamp of this release. Old and new copies would not understand each other
-const AB = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PRE = 'final-drive-game-', ROOM = 20;
+const AB = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PRE = 'odometer-0-game-', ROOM = 20;
 export const newCode = () => Array.from({length: 5}, () => AB[Math.floor(Math.random() * AB.length)]).join('');
 let lib;
 const load = () => lib = lib || new Promise((ok, no) => { if (window.Peer) return ok(window.Peer); const s = document.createElement('script'); s.src = new URL('../vendor/peerjs.min.js', import.meta.url); s.onload = () => ok(window.Peer); s.onerror = () => { lib = null; no(new Error('The connection library did not load')); }; document.head.append(s); });
