@@ -66,7 +66,7 @@ export const CARS = {
 
 // The balance of the layers, 1 is neutral. growl: low uneven throb. bark: how hard the pipe tears. rasp: bright edge. rough: how
 // different each firing is. The rest speak for themselves
-export const FEEL = {growl:1.1, bark:1.9, rasp:1.7, rough:1.5, intake:1.3, turbo:1.2, whine:1.2, pops:1.8, mech:1.4};
+export const FEEL = {growl:1.1, bark:1.9, rasp:1.7, rough:1.5, intake:1.3, turbo:1.2, whine:1.2, pops:0, mech:1.4};
 
 // Band-pass filter with 0 dB at its peak
 class BP {

@@ -8,7 +8,7 @@ export function start() {
   if (c) { c.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
   c = new A(); out = c.createDynamicsCompressor(); out.threshold.value = -14; const m = snd.m = c.createGain(); m.gain.value = snd.vol; out.connect(m).connect(c.destination); dest = out; { const p = c.createPanner(); p.panningModel = 'HRTF'; const g = c.createGain(); g.gain.value = 0; g.connect(p).connect(out); } // the browser fetches its head measurements on first use. Better now than with the first shot
   noise = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  engOut = c.createGain(); engOut.gain.value = .55; engOut.connect(out); eng = new EngineAudio(c, engOut); eng.use('truckv8'); snd.on = true;
+  engOut = c.createGain(); engOut.gain.value = .42; const dull = c.createBiquadFilter(), mine = c.createGain(); dull.type = 'lowpass'; dull.frequency.value = 1350; dull.Q.value = .5; mine.gain.value = .74; engOut.connect(dull).connect(out); mine.connect(engOut); eng = new EngineAudio(c, mine); eng.use('truckv8'); snd.on = true;
   build(); amb = new Ambient(c, out); amb.vol = 0; amb.main.gain.value = 0;
 }
 export const context = () => c;
