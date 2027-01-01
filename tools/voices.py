@@ -26,6 +26,8 @@ def cut(x, lines):
         else: seg.append(list(r))
     n, m = len(lines), len(seg)
     if m < n: return None, f'only {m} pieces of speech for {n} lines'
+    far = sorted(range(m - 1), key=lambda k: seg[k][1] - seg[k + 1][0]); wide = [seg[k + 1][0] - seg[k][1] for k in far] # pauses, longest first. If the longest ones stand apart from all others, they are the ones between the lines
+    if 1 < n <= m and wide[n - 2] > 110 and (m == n or wide[n - 2] > 1.25 * wide[n - 1]): at = sorted(far[:n - 1]); a = [0] + [k + 1 for k in at]; b = at + [m - 1]; return [(seg[p][0], seg[q][1]) for p, q in zip(a, b)], []
     w = np.array([weight(t) for t in lines], float); rate = sum(s[1] - s[0] for s in seg) / w.sum(); gap = [seg[k + 1][0] - seg[k][1] for k in range(m - 1)]; G = sorted(gap)[-(n - 1):] if n > 1 else [0]; ref = np.median(G) if n > 1 else 1; INF = 1e18
     best = [[INF] * (m + 1) for _ in range(n + 1)]; back = [[0] * (m + 1) for _ in range(n + 1)]; best[0][0] = 0
     for a in range(1, n + 1):
@@ -38,6 +40,15 @@ def cut(x, lines):
     for a in range(n, 0, -1): c = back[a][b]; out.append((seg[c][0], seg[b - 1][1])); b = c
     out.reverse(); odd = [k for k, (p, q) in enumerate(out) if not .45 < (q - p) / (w[k] * rate) < 2.3]
     return out, [f'{k + 1}. "{lines[k]}" {(out[k][1] - out[k][0]) / 100:.1f} s' for k in odd]
+def tight(x, most): # nobody waits this long in the middle of a line: takes the middle out of every longer pause
+    e = level(x); on = e > max(np.percentile(e, 8) * 2.2, np.percentile(e, 97) * .028); out = []; i = 0; keep = int(most * 50)
+    while i < len(on):
+        j = i
+        while j < len(on) and on[j] == on[i]: j += 1
+        y = x[i * H:j * H if j < len(on) else len(x)]
+        if not on[i] and j - i > most * 100 and i and j < len(on): a, b = y[:keep * H].copy(), y[-keep * H:].copy(); f = H; a[-f:] *= np.linspace(1, 0, f); b[:f] *= np.linspace(0, 1, f); y = np.concatenate([a, b])
+        out.append(y); i = j
+    return np.concatenate(out)
 def loud(x): # how loud the speech in it is, leaving out the gaps
     e = level(x); return np.sqrt((e[e > e.max() * .12] ** 2).mean())
 def mp3(x):
@@ -59,6 +70,7 @@ def main(src):
             x = read(q); c, say = cut(x, L)
             if c is None: print(f'{k}: {say}. Left out'); continue
             parts = [x[max(0, a - 4) * H:min(len(x), (b + 9) * H)].copy() for a, b in c]
+        parts = [tight(x, .45 if k.endswith('loud') else .7) for x in parts]
         med = np.median([loud(x) for x in parts]); data = b''; l = []; peak = 0
         for x in parts:
             r = loud(x); g = .15 / med * (med / r) ** .55; x = x * g; x = np.tanh(x * .9) / .9 if abs(x).max() > .9 else x; f = int(.012 * SR); x[:f] *= np.linspace(0, 1, f); f = int(.05 * SR); x[-f:] *= np.linspace(1, 0, f); b = mp3(x); l.append([len(data), len(b), round(len(x) / SR, 2)]); data += b

@@ -57,8 +57,8 @@ export const SCRIPT = {
   'twitch-quiet': {v: 'twitch', g: {
     muse: ["Okay. Okay. Nobody's out there. Nobody's ever out there.", "I counted the bullets twice. Then I lost count. So that's great.", "If I don't sleep, nobody can sneak up on me. That's just science.", "Was that tree always there? That tree was not always there.", "Six coffees. Six is fine. Six is normal.", "Left, right, behind. Left, right, behind."],
     ask: ["Hey. Hey. Do you think they can smell us?", "How many did you see? Because I saw, like, forty.", "If we ran, like, right now, how far would we get?"], reply: ["What? No. Why? What did you hear?", "Please don't say that out loud.", "Yeah. Sure. Totally. I don't know."],
-    hear: ["What was that? What was that?", "No, no, no. That was a footstep.", "Did you hear it? Tell me you heard it."], calm: ["Okay. It was the wind. I hate the wind.", "False alarm. Everybody breathe. I'm breathing."],
-    lost: ["Where is he? Where did he go?", "He's behind us. He's definitely behind us.", "I don't see him. That's worse. That's so much worse."], kill: ["I did it? I did it.", "Is he dead? Somebody poke him."], ambush: ["Don't move! Please don't move!"]
+    hear: ["What was that? What was that?", "No, no, no. That was a footstep.", "Did you hear it? Tell me you heard it."], calm: ["False alarm. Everybody breathe out. I'm breathing."],
+    lost: ["Where is he? Where did he go?", "He's behind us. He's definitely behind us.", "That's so much worse."], kill: ["I did it? I did it.", "Is he dead? Somebody poke him."], ambush: ["Don't move!"]
   }},
   'twitch-loud': {v: 'twitch', g: {
     spot: ["There! There, there, there!", "I knew it! I told you! I told everybody!", "He's right there! He's right there!", "Contact! Is that what we say? Contact!"], rv: ["That's an RV! That is a whole RV!", "Why is it so big? Why is it so loud?"],

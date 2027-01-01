@@ -20,7 +20,7 @@ import {strew, bodies, grab} from './loose.js';
 import {HOT} from './rig.js';
 import {gunOf, each, iAm} from './inv.js';
 import {SPECIAL} from './data.js';
-import {track, goal, PARTS, TRADERS} from './econ.js';
+import {track, goal, open, PARTS, LOCAL, TK, TRADERS} from './econ.js';
 import {wear} from './parts.js';
 import {Link} from './coop.js';
 import {Crews} from './bots.js';
@@ -36,7 +36,11 @@ const rnd = (a, b) => a + Math.random() * (b - a), cl = (v, a, b) => Math.max(a,
 const V3 = V;
 const WARM = new THREE.Color('#f0dcc0');
 // one of each machine part, in a different container every time. The seed decides, so everybody in a shared raid finds the same
-function hideParts(W, seed) { const R = rng(seed ^ 0x5e1f), o = {}; for (const id in PARTS) { const [k, kinds] = PARTS[id], q = W.pois.find(q => q.k === k); if (!q) continue; const near = W.boxes.filter(b => !b.part && W.within(q, b.x, b.z)), l = near.filter(b => kinds.includes(b.kind)), b = (l.length ? l : near)[Math.floor(R() * (l.length || near.length))]; if (b) { b.part = id; o[id] = b; } } return o; }
+// and what was locked away out there was locked away for a reason: one box at every small place is worth the trip
+const GOOD = ['safe', 'techcage', 'guncase', 'vestry'];
+// what only one kind of place has, in the boxes that stand there. The same for everybody in the raid
+function hideLocals(W, seed) { const R = rng(seed ^ 0x31c7); for (const q of W.spots) { const l = W.boxes.filter(b => GOOD.includes(b.kind) && Math.hypot(b.x - q.x, b.z - q.z) < (q.r || 25) + 6); if (l.length) l[Math.floor(R() * l.length)].rich = 1; } for (const id in LOCAL) { const [k, kinds, n, m] = LOCAL[id]; for (const q of W.spots.filter(q => q.k === k)) { const near = W.boxes.filter(b => !b.goods && !b.body && !b.pile && Math.hypot(b.x - q.x, b.z - q.z) < (q.r || 25) + 6), l = near.filter(b => kinds.includes(b.kind)), L = l.length ? l : near; for (let i = 0; i < m && L.length; i++) L.splice(Math.floor(R() * L.length), 1)[0].goods = [id, n > 1 && R() < .5 ? n : Math.max(1, n - 1)]; } } }
+function hideParts(W, seed) { const R = rng(seed ^ 0x5e1f), o = {}; for (const id in PARTS) { const [k, kinds] = PARTS[id], q = W.pois.find(q => q.k === k) || W.spots.find(q => q.k === k); if (!q) continue; const near = W.boxes.filter(b => !b.part && (q.gates ? W.within(q, b.x, b.z) : Math.hypot(b.x - q.x, b.z - q.z) < q.r + 6)), l = near.filter(b => kinds.includes(b.kind)), b = (l.length ? l : near)[Math.floor(R() * (l.length || near.length))]; if (b) { b.part = id; o[id] = b; } } return o; }
 export class Raid {
   // mp: the shared raid, if there is one: who is in it, which team has which RV
   constructor(gfx, P, ui, seed, mp) {
@@ -45,7 +49,7 @@ export class Raid {
     const order = spread(W, mp ? Math.max(...mp.teams.map(t => t.i)) + 1 : 1), from = i => order[i], put = (i, v) => { const rv = new RV(this.scene, W, v.fit, v.hull, v.fuel, v.parts), q = W.starts[from(i)]; rv.i = i; rv.own = i + 1; rv.auth = 0; rv.onpart = (p, r) => this.partSaid(rv, p, r); rv.from = from(i); rv.outs = outs(W, rv.from, i); rv.place(q.x, q.z, q.yaw); return rv; }; this.rvs = mp ? mp.teams.map(t => put(t.i, t.rv)) : [put(0, P.rv)]; this.rv = this.rvs.find(q => q.i === this.team - 1); this.outs = (this.rv.outs || outs(W, from(this.team - 1))).map(k => W.exits[k]); const a = [this.rv.x, this.rv.z];
     this.man = new Survivor(this.scene); this.man.wear(P.person); this.H = new Horde(this.scene, W, this.fx, mp ? 220 : 72); this.H.onkill = (o, by, head, who) => { this.killed(o, by, head, who); if (this.N) this.N.died(o, by, head, who); }; this.H.onraise = b => { this.tell({k: 'raise', b: W.breaks.indexOf(b)}); A.at('pry', b.x, b.z, .5, (b.y ?? A.ear.y - 1) + 1); }; this.T = {me: 1, team: this.team};
     this.p = {x: a[0], z: a[1], y: 0, hp: 100, st: 1, vx: 0, vz: 0, r: .34, sel: P.person.slots.primary ? 'primary' : P.person.slots.primary2 ? 'primary2' : P.person.slots.sidearm ? 'sidearm' : 'melee', cd: 0, reload: 0, swing: 0, regen: 0, boost: 0, tough: 0, spread: 0}; this.driving = true;
-    this.yaw = this.rv.yaw; this.pit = -.12; this.t = rnd(0, .1); this.time = 0; this.kills = 0; this.shake = 0; this.hurt = 0; this.exit = 0; this.flow = 0; this.drops = []; this.thrown = []; this.over = null; this.lure = null; this.siren = 0; this.camD = 9; this.start = this.haul(); this.cp = V(); this.cd = V(); this.light = false; this.hist = {looted: 0, dist: 0}; this.shots = 0; this.scan = 0; this.down = null; this.downs = 0; W.parts = hideParts(W, seed); this.lying = strew(W, seed);
+    this.yaw = this.rv.yaw; this.pit = -.12; this.t = rnd(0, .1); this.time = 0; this.kills = 0; this.shake = 0; this.hurt = 0; this.exit = 0; this.flow = 0; this.drops = []; this.thrown = []; this.over = null; this.lure = null; this.siren = 0; this.camD = 9; this.start = this.haul(); this.cp = V(); this.cd = V(); this.light = false; this.hist = {looted: 0, dist: 0}; this.shots = 0; this.scan = 0; this.down = null; this.downs = 0; W.parts = hideParts(W, seed); hideLocals(W, seed); this.lying = strew(W, seed);
     if (mp) { for (const t of mp.teams) this.rvs.find(q => q.i === t.i).auth = t.ai ? 0 : t.ids[0]; this.mineRV = mp.teams[this.rvs.indexOf(this.rv)].owner === mp.me; this.N = new Link(this, mp); this.pass = this.N.seatOf(mp.me, this.rv) > 0; if (mp.host) this.crews = new Crews(this, mp); mp.party.attach(this.N); this.start = this.haul(); } else this.mineRV = true;
     const sp = this.spot = new THREE.SpotLight('#fff0c8', 0, 60, .5, .35, .9); this.scene.add(sp, sp.target); this.populate(); this.life = new Life(this.scene, W); this.tint = new THREE.Color();
     this.barks = new Barks(this); A.primeSiren(); this.guide = new Guide(this); this.marks = [...W.pois.map(q => ({n: q.n, x: q.x, z: q.z, c: '#ffc93c', k: 'poi'})), ...this.outs.map(e => ({n: e.n, x: e.x, z: e.z, c: '#7fe0a8', k: 'exit'}))]; this.hear();
@@ -243,15 +247,17 @@ export class Raid {
   }
   // everything on a body is what they wore and carried
   // which walled place this is in, if any
-  placeAt(x, z) { const q = this.W.pois.find(q => this.W.within(q, x, z, 3)); return q ? q.k : null; }
+  placeAt(x, z) { const q = this.spotAt(x, z); return q ? q.k : null; }
+  // the place you are in: one of the five big ones, or one of those out in the county
+  spotAt(x, z, m = 3) { return this.W.pois.find(q => this.W.within(q, x, z, m)) || this.W.spots.find(q => Math.hypot(q.x - x, q.z - z) < (q.r || 25) + m); }
   // the closest of my ways out
   nearOut() { const q = this.driving ? this.rv : this.p; return this.outs.slice().sort((a, b) => Math.hypot(a.x - q.x, a.z - q.z) - Math.hypot(b.x - q.x, b.z - q.z))[0]; }
   // something your jobs may be counting
   ev(w, e = {}) { track(this.P, w, e, (o, a, b) => { const G = goal(o.j), n = TRADERS[o.t].s, long = w === 'drive' || w === 'hold', q = long ? G / 4 : 1; if (b >= G) { this.ui.say(`Job done: ${o.j.n}. Collect from ${n}`); A.play('craft', .6); } else if (Math.floor(b / q) > Math.floor(a / q)) this.ui.say(`${n}, ${o.j.n}: ${w === 'drive' ? (b / 1000).toFixed(1) + ' of ' + (G / 1000) + ' km' : Math.round(b) + ' of ' + G}`); }); }
   // once a second: distance driven, places reached, the mast
   tally(dt) {
-    if (this.over) return; if (this.driving && !this.pass) this.odo = (this.odo || 0) + Math.abs(this.rv.f) * dt; if ((this.tl = (this.tl || 0) - dt) > 0) return; this.tl = 1; if (this.odo > 1) { this.ev('drive', {m: this.odo}); this.odo = 0; } if (this.driving) return; const p = this.p, q = this.W.pois.find(q => this.W.within(q, p.x, p.z, -2)); if (q) this.ev('visit', {at: q.k}); const m = this.W.mast;
-    if (m && Math.hypot(m.x - p.x, m.z - p.z) < 9) { const on = this.P.jobs && this.P.jobs.t_static && this.P.jobs.t_static.c === 1 && this.P.jobs.t_static.p < 60; if (on) { if (!this.mst) this.ui.say('The mast is live. Stay close'); this.mst = 1; this.ev('hold', {at: 'base', s: 1}); if (this.time - (this.mn || -9) > 7) { this.mn = this.time; A.at('radio', m.x, m.z, 1.2, (m.y ?? A.ear.y - 1) + 1); this.noise(m.x, m.z, 85); } } } else if (this.mst) { this.mst = 0; if (this.P.jobs.t_static.c === 1 && this.P.jobs.t_static.p < 60) this.ui.say('Too far from the mast', 'bad'); }
+    if (this.over) return; if (this.driving && !this.pass) this.odo = (this.odo || 0) + Math.abs(this.rv.f) * dt; if ((this.tl = (this.tl || 0) - dt) > 0) return; this.tl = 1; if (this.odo > 1) { this.ev('drive', {m: this.odo}); this.odo = 0; } if (this.driving) return; const p = this.p, q = this.spotAt(p.x, p.z, -2), still = j => j && j.j.hold && (j.s.p || 0) < j.j.hold, hold = TK.flatMap(t => open(this.P, t)).find(o => still(o) && o.j.at !== 'base' && q && o.j.at === q.k); if (q) this.ev('visit', {at: q.k}); if (hold) { if (this.hl !== hold.j.n) this.ui.say(`${hold.j.n}: stay here for ${hold.j.hold - Math.floor(hold.s.p || 0)} seconds`); this.hl = hold.j.n; this.ev('hold', {at: q.k, s: 1}); } else this.hl = null; const m = this.W.mast, air = () => TK.flatMap(t => open(this.P, t)).some(o => still(o) && o.j.at === 'base');
+    if (m && Math.hypot(m.x - p.x, m.z - p.z) < 9) { const on = this.P.jobs && air(); if (on) { if (!this.mst) this.ui.say('The mast is live. Stay close'); this.mst = 1; this.ev('hold', {at: 'base', s: 1}); if (this.time - (this.mn || -9) > 7) { this.mn = this.time; A.at('radio', m.x, m.z, 1.2, (m.y ?? A.ear.y - 1) + 1); this.noise(m.x, m.z, 85); } } } else if (this.mst) { this.mst = 0; if (air()) this.ui.say('Too far from the mast', 'bad'); }
   }
   // what the scanner picks up: everybody who is not with you, and the other RVs
   blips() { const p = this.driving ? this.rv : this.p, o = [], near = q => Math.hypot(q.x - p.x, q.z - p.z) < 200; for (const a of this.H.l) if (!(a.dead > 0) && !a.gone && a.team !== this.team && near(a)) o.push(a); if (this.N) for (const m of this.N.mates.values()) if (m.team !== this.team && !m.dead && !m.out && m.n && near(m)) o.push(m); for (const v of this.rvs) if (v !== this.rv && !v.out && near(v)) o.push({x: v.x, z: v.z, rv: 1}); return o; }

@@ -8,8 +8,8 @@ export const STASH = [
   {n: 'Floor and shelves', rows: 18, d: 'What you start with.'},
   {n: 'Pallet racking', rows: 26, cash: 2500, need: {scrap: 20, bolts: 24, pipe: 4}, d: 'Three tall shelves along the back wall.'},
   {n: 'Storage cage', rows: 36, cash: 8000, need: {pipe: 10, bolts: 40, plate: 4}, d: 'Fenced off, with a padlock.'},
-  {n: 'Shipping container', rows: 48, cash: 20000, need: {plate: 10, engpart: 2, motor: 1}, d: 'Dragged in beside the garage.'},
-  {n: 'Walk-in vault', rows: 62, cash: 45000, need: {plate: 16, circuit: 8, goldbar: 1}, d: 'From a bank that no longer needs it.'}
+  {n: 'Shipping container', rows: 48, cash: 20000, need: {plate: 10, engpart: 2, l_gear: 1}, d: 'Dragged in beside the garage.'},
+  {n: 'Walk-in vault', rows: 62, cash: 45000, need: {plate: 16, circuit: 8, goldbar: 1, l_coil: 1}, d: 'From a bank that no longer needs it.'}
 ];
 // g: size of its own space, k: how much higher things stack in it, only: what goes in
 export const FIT = {
@@ -27,21 +27,31 @@ export const stores = P => [...holds(P), P.stash, P.rv.store];
 // ---------- workshop ----------
 // g: the machine part each level takes, w: where to look for it, box: the kinds of container it can sit in
 export const STATION = {
-  bench: {n: 'Workbench', d: 'Tools, repairs and the basics', part: [null, 'p_drill', 'p_lathe']},
-  gun: {n: 'Gun bench', d: 'Guns and attachments', part: [null, 'p_vise', 'p_mill']},
-  press: {n: 'Reloading press', d: 'Every kind of round', part: [null, 'p_dies', 'p_feed'], note: {3: 'Every batch of ammo gives half again as much'}},
-  med: {n: 'Med station', d: 'Healing and clean water', part: [null, 'p_ster', 'p_mon']},
-  sew: {n: 'Sewing and armor', d: 'Packs and body armor', part: [null, 'p_roll', 'p_jack']},
-  elec: {n: 'Electronics', d: 'Gadgets, schematics and night vision', part: [null, 'p_scope', 'p_arm']}
+  bench: {n: 'Workbench', d: 'Tools, repairs and the basics', part: [null, 'p_drill', 'p_lathe'], more: [null, {l_saw: 1}, {l_gear: 1}]},
+  gun: {n: 'Gun bench', d: 'Guns and attachments', part: [null, 'p_vise', 'p_mill'], more: [null, {l_hide: 2}, {l_lens: 1}]},
+  press: {n: 'Reloading press', d: 'Every kind of round', part: [null, 'p_dies', 'p_feed'], more: [null, {l_fert: 2}, {l_caps: 2}], note: {3: 'Every batch of ammo gives half again as much'}},
+  med: {n: 'Med station', d: 'Healing and clean water', part: [null, 'p_ster', 'p_mon'], more: [null, {l_still: 1}, {l_cold: 1}]},
+  sew: {n: 'Sewing and armor', d: 'Packs and body armor', part: [null, 'p_roll', 'p_jack'], more: [null, {l_hide: 2}, {l_saw: 1, l_hide: 3}]},
+  elec: {n: 'Electronics', d: 'Gadgets, schematics and night vision', part: [null, 'p_scope', 'p_arm'], more: [null, {l_coil: 1}, {l_marine: 1, l_lens: 1}]}
 };
 export const COST = [{cash: 700, need: {scrap: 8, bolts: 10}}, {cash: 3000, need: {scrap: 14, bolts: 20, plate: 2}}, {cash: 10000, need: {plate: 6, engpart: 1, circuit: 4}}];
+// what level l + 1 of a station takes: the same for all of them, and something only one kind of place has
+export const costOf = (s, l) => COST[l] && {cash: COST[l].cash, need: {...COST[l].need, ...(STATION[s].more[l] || {})}};
+// where things are, in words
+export const PLACE = {town: 'Millbrook', base: 'Fort Harlan', flats: 'Lakeview Flats', resort: 'Silver Pines Resort', depot: 'Tolliver Freight', quarry: 'Harlan Quarry', sawmill: 'Pritchard Sawmill', trailers: 'Sunny Acres', pier: 'Lake Harlan', motel: 'Starlite Motel', junk: 'Pete\'s Salvage', chapel: 'St. Mary Chapel', power: 'County Substation', train: 'The train wreck', farm: 'Any farm', lookout: 'The lookout towers', cabin: 'Cabins in the woods', gas: 'Any gas station'};
+// one of each in the county, every raid. Only two of them are at the base
 export const PARTS = {
-  p_drill: ['depot', ['rackload', 'freight', 'toolbox'], 'Freight depot, on the racks and in the containers'], p_lathe: ['base', ['partshelf', 'bulkrack', 'toolbox', 'milcrate'], 'Army base, motor pool and crates'],
-  p_vise: ['town', ['gunshelf', 'guncase', 'ammobox'], 'Town, gun shop'], p_mill: ['base', ['armory', 'kitrack', 'gunshelf'], 'Army base, armory'],
-  p_dies: ['town', ['gunshelf', 'ammobox', 'toolbox'], 'Town, gun shop and garage'], p_feed: ['base', ['armory', 'milcrate'], 'Army base, armory and crates'],
-  p_ster: ['resort', ['bath', 'frontdesk', 'packshelf'], 'Resort, bathrooms and the spa'], p_mon: ['flats', ['medshelf', 'safe', 'wardrobe'], 'Apartments, pharmacy, safes and wardrobes'],
-  p_roll: ['flats', ['wardrobe', 'dresser', 'toolbox'], 'Apartments, wardrobes and dressers'], p_jack: ['depot', ['rackload', 'freight', 'stockbox'], 'Freight depot, racks and stock boxes'],
-  p_scope: ['base', ['desk', 'files', 'locker'], 'Army base, offices'], p_arm: ['depot', ['safe', 'desk', 'files', 'freight'], 'Freight depot, offices and containers']
+  p_drill: ['depot', ['rackload', 'freight', 'toolbox'], 'Tolliver Freight, on the racks and in the containers'], p_lathe: ['quarry', ['toolbox', 'stockbox', 'freight'], 'Harlan Quarry, in the workshop and the containers'],
+  p_vise: ['town', ['gunshelf', 'guncase', 'ammobox'], 'Millbrook, in the gun shop'], p_mill: ['base', ['armory', 'kitrack', 'gunshelf'], 'Fort Harlan, in the armory'],
+  p_dies: ['town', ['gunshelf', 'ammobox', 'toolbox'], 'Millbrook, in the gun shop and the garage'], p_feed: ['base', ['armory', 'milcrate'], 'Fort Harlan, in the armory and the crates'],
+  p_ster: ['resort', ['bath', 'frontdesk', 'packshelf'], 'Silver Pines Resort, in the bathrooms and the spa'], p_mon: ['flats', ['medshelf', 'safe', 'wardrobe'], 'Lakeview Flats, in the pharmacy, safes and wardrobes'],
+  p_roll: ['flats', ['wardrobe', 'dresser', 'nightstand'], 'Lakeview Flats, in wardrobes and dressers'], p_jack: ['junk', ['toolbox', 'stockbox', 'trunk'], 'Pete\'s Salvage, in toolboxes and car trunks'],
+  p_scope: ['power', ['techcage', 'toolbox', 'stockbox'], 'County Substation, in the control hut'], p_arm: ['depot', ['safe', 'desk', 'files', 'freight'], 'Tolliver Freight, in the offices and containers']
+};
+// what only one kind of place has: [where, in what, how many, in how many boxes]. Places that come several times have it at each of them
+export const LOCAL = {
+  l_saw: ['sawmill', ['toolbox', 'stockbox'], 1, 2], l_caps: ['quarry', ['capbox', 'stockbox'], 2, 2], l_coil: ['power', ['toolbox', 'stockbox'], 1, 2], l_gear: ['junk', ['trunk', 'stockbox', 'toolbox'], 1, 2], l_hide: ['cabin', ['barncrate', 'dresser'], 2, 1], l_still: ['trailers', ['cabinet', 'dresser', 'toolbox'], 1, 2],
+  l_marine: ['pier', ['toolbox', 'tackle'], 1, 2], l_cup: ['chapel', ['vestry'], 1, 1], l_lens: ['lookout', ['footlocker', 'guncase'], 1, 1], l_cold: ['train', ['freight', 'stockbox'], 1, 2], l_fert: ['farm', ['barncrate', 'toolbox'], 1, 2], l_pump: ['gas', ['fuelrack'], 1, 1], l_book: ['motel', ['register', 'dresser'], 1, 1]
 };
 export const lvl = (P, s) => P.up.st[s] || 0, knows = (P, r) => lvl(P, r.s[0]) >= r.s[1], batch = (P, r) => ITEMS[r.out].c === 'ammo' && lvl(P, 'press') > 2 ? Math.round(r.n * 1.5) : r.n;
 export const makes = (s, l) => RECIPES.filter(r => r.s[0] === s && r.s[1] === l);
@@ -75,52 +85,68 @@ const STOCK = {
 };
 // what goes in, what comes out, how many, trust level, a word about it
 export const SWAP = {
-  t_dot: [[{gpu: 1}, 'engpart', 5, 1, 'She wants to play a game'], [{whiskey: 1, coffee: 1}, 'repair', 2, 1, 'A long night ahead'], [{laptop: 1}, 'plate', 6, 2, 'For the invoices'], [{jewel: 2}, 'motor', 5, 2, 'A birthday present'], [{watch: 1, oil: 2}, 'battery', 6, 1, 'Hers stopped']],
-  t_boone: [[{coffee: 2, whiskey: 1}, 'smg', 1, 1, 'He misses real coffee'], [{gpu: 1, optic: 1}, 'carbine', 1, 2, 'His nephew asked for it'], [{plate: 3, police: 1}, 'plates', 1, 2, 'Bring your own steel'], [{pipebomb: 3}, 'a556', 60, 1, 'He wants the bombs gone'], [{watch: 2, circuit: 2}, 'nvg', 1, 3, 'One in stock'], [{silver: 2}, 'shotgun', 1, 1, 'For the officers\' table'], [{watch: 1, silver: 1}, 'sup', 1, 3, 'You never saw it here'], [{goldbar: 1, optic: 2}, 'arctic', 1, 4, 'From the mountain division']],
-  t_winnie: [[{coffee: 1}, 'medkit', 1, 1, 'Thirty hours awake'], [{chem: 6}, 'stim', 1, 2, 'She makes them herself'], [{camera: 1}, 'pills', 6, 1, 'For the records'], [{laptop: 1, chem: 2}, 'surgery', 1, 3, 'Patient files'], [{chips: 4}, 'bandage', 8, 1, 'Dinner']],
-  t_pell: [[{hockey: 1, skull: 1}, 'watch', 1, 1, 'A collector pays well'], [{goldbar: 1}, 'nomad', 1, 3, 'A whole life on two straps'], [{campshirt: 1, shades: 1}, 'whiskey', 2, 1, 'He knows style'], [{jewel: 2}, 'alice', 1, 2, 'Fell off a truck'], [{cowboy: 1}, 'revolver', 1, 1, 'It completes the look']],
-  t_static: [[{phone: 2}, 'scanner', 1, 1, 'He listens to other people\'s calls'], [{console: 1}, 'circuit', 5, 1, 'One was missing'], [{energy: 4}, 'racket', 3, 1, 'Fuel'], [{gpu: 1}, 's_sentry', 1, 2, 'Fair trade'], [{laptop: 2, battery: 1}, 'nvg', 1, 3, 'Slightly used']]
+  t_dot: [[{gpu: 1}, 'engpart', 5, 1, 'She wants to play a game'], [{whiskey: 1, coffee: 1}, 'repair', 2, 1, 'A long night ahead'], [{laptop: 1}, 'plate', 6, 2, 'For the invoices'], [{jewel: 2}, 'motor', 5, 2, 'A birthday present'], [{watch: 1, oil: 2}, 'battery', 6, 1, 'Hers stopped'], [{l_gear: 1}, 'engpart', 4, 1, 'She rebuilds them'], [{l_pump: 2}, 'repair', 4, 1, 'Every RV needs one'], [{l_saw: 1}, 'plate', 4, 1, 'Steel for steel'], [{l_cup: 1}, 'motor', 6, 2, 'She would not say why']],
+  t_boone: [[{coffee: 2, whiskey: 1}, 'smg', 1, 1, 'He misses real coffee'], [{gpu: 1, optic: 1}, 'carbine', 1, 2, 'His nephew asked for it'], [{plate: 3, police: 1}, 'plates', 1, 2, 'Bring your own steel'], [{pipebomb: 3}, 'a556', 60, 1, 'He wants the bombs gone'], [{watch: 2, circuit: 2}, 'nvg', 1, 3, 'One in stock'], [{silver: 2}, 'shotgun', 1, 1, 'For the officers\' table'], [{watch: 1, silver: 1}, 'sup', 1, 3, 'You never saw it here'], [{goldbar: 1, optic: 2}, 'arctic', 1, 4, 'From the mountain division'], [{l_caps: 2}, 'ap556', 60, 1, 'He has a wall to go through'], [{l_hide: 3}, 'harness', 1, 1, 'For the straps'], [{l_lens: 1}, 'scope8', 1, 2, 'Good glass is hard to find'], [{l_cup: 1}, 'arctic', 1, 2, 'For the regiment'], [{l_fert: 2}, 'powder', 12, 1, 'Do not smoke in here']],
+  t_winnie: [[{coffee: 1}, 'medkit', 1, 1, 'Thirty hours awake'], [{chem: 6}, 'stim', 1, 2, 'She makes them herself'], [{camera: 1}, 'pills', 6, 1, 'For the records'], [{laptop: 1, chem: 2}, 'surgery', 1, 3, 'Patient files'], [{chips: 4}, 'bandage', 8, 1, 'Dinner'], [{l_still: 1}, 'stim', 2, 1, 'Clean alcohol, at last'], [{l_cold: 1}, 'surgery', 2, 1, 'It still keeps cold'], [{l_cup: 1}, 'surgery', 4, 2, 'For the chapel, when it opens again']],
+  t_pell: [[{hockey: 1, skull: 1}, 'watch', 1, 1, 'A collector pays well'], [{goldbar: 1}, 'nomad', 1, 3, 'A whole life on two straps'], [{campshirt: 1, shades: 1}, 'whiskey', 2, 1, 'He knows style'], [{jewel: 2}, 'alice', 1, 2, 'Fell off a truck'], [{cowboy: 1}, 'revolver', 1, 1, 'It completes the look'], [{l_cup: 1}, 'bag3', 1, 1, 'He knows a collector'], [{l_book: 1}, 'goldbar', 1, 2, 'One name in it pays well'], [{l_hide: 3}, 'leathers', 1, 1, 'He likes the smell']],
+  t_static: [[{phone: 2}, 'scanner', 1, 1, 'He listens to other people\'s calls'], [{console: 1}, 'circuit', 5, 1, 'One was missing'], [{energy: 4}, 'racket', 3, 1, 'Fuel'], [{gpu: 1}, 's_sentry', 1, 2, 'Fair trade'], [{laptop: 2, battery: 1}, 'nvg', 1, 3, 'Slightly used'], [{l_coil: 1}, 's_arc', 1, 1, 'It hums in the right key'], [{l_lens: 1}, 'holo', 1, 1, 'He only wants the glass'], [{l_marine: 1}, 'scanner', 1, 1, 'His lights went out'], [{l_lens: 2, l_coil: 1}, 'thermal', 1, 3, 'He built two']]
 };
-// jobs in a row, one after the other: give {item: n}, kill, open, out (get out alive), drive, ram, hold (stay by the mast), visit, crack (another crew's RV)
+// jobs in a row, one after the other: give {item: n}, kill, open, out (get out alive), drive, ram, hold (stay in a place, at the base by the mast), visit, crack (another crew's RV), siren (switch one off). at: where it has to be
 export const CHAIN = {
   t_dot: [
     {n: 'Shakedown run', d: 'Put 3 kilometers on the RV out there. Listen for rattles.', drive: 3000, w: 'Any raid', cash: 300, tr: 150, it: ['repair', 1]},
-    {n: 'Spare parts', d: 'Bring me 3 sets of engine parts. The depot has shelves full.', give: {engpart: 3}, w: 'Freight depot', cash: 700, tr: 250},
+    {n: 'Saw teeth', d: 'The Pritchard sawmill left its blades behind. Bring me one. They go on the front, and then you will see.', give: {l_saw: 1}, w: 'Pritchard Sawmill', cash: 650, tr: 250, it: ['plate', 2]},
+    {n: 'Spare parts', d: 'Bring me 3 sets of engine parts. The freight yard has shelves full.', give: {engpart: 3}, w: 'Tolliver Freight', cash: 700, tr: 250},
+    {n: 'Pete owes me', d: 'Go through 4 trunks or boxes at Pete\'s Salvage. Pete won\'t mind. Pete is gone.', open: 4, kinds: ['trunk', 'toolbox', 'stockbox', 'cabinet'], at: 'junk', w: 'Pete\'s Salvage', cash: 700, tr: 300, it: ['motor', 1]},
     {n: 'Not a scratch', d: 'Get out with the hull above 80%. Prove you can drive.', out: 1, hull: .8, w: 'Any raid', cash: 600, tr: 300, it: ['motor', 2]},
+    {n: 'Full tank', d: 'Two fuel pumps. Every gas station has one that nobody looks at.', give: {l_pump: 2}, w: 'Gas stations', cash: 800, tr: 300, it: ['jerry', 2]},
     {n: 'Bumper stickers', d: 'Run down 6 scavs with the RV. I built it for this.', ram: 6, w: 'Any raid', cash: 900, tr: 400, it: ['plate', 4]},
-    {n: 'The good chuck', d: 'There is a lathe chuck in the army motor pool. Bring it to me, or keep it for your own bench.', give: {p_lathe: 1}, w: 'Army base', cash: 3500, tr: 900}],
+    {n: 'The good chuck', d: 'There is a lathe chuck in the workshop at Harlan Quarry. Bring it to me, or keep it for your own bench.', give: {p_lathe: 1}, w: 'Harlan Quarry', cash: 3500, tr: 900}],
   t_boone: [
     {n: 'Show me', d: 'Drop 5 scavs. I need to know who I am selling to.', kill: 5, w: 'Any raid', cash: 250, tr: 150, it: ['a9', 60]},
+    {n: 'Fire in the hole', d: 'The quarry used to blast every Tuesday. Two boxes of caps should still be there.', give: {l_caps: 2}, w: 'Harlan Quarry', cash: 700, tr: 250, it: ['pipebomb', 2]},
     {n: 'Eyes up', d: 'Three head shots. Ammo is not free.', kill: 3, head: 1, w: 'Any raid', cash: 400, tr: 250, it: ['dot', 1]},
-    {n: 'My old unit', d: 'Clear 6 scavs out of the army base. That was my office.', kill: 6, at: 'base', w: 'Army base', cash: 900, tr: 350, it: ['a556', 60]},
+    {n: 'High ground', d: 'Stand watch at one of the lookout towers for 45 seconds. Tell me what you see.', hold: 45, at: 'lookout', w: 'Lookout towers', cash: 800, tr: 300, it: ['optic', 1]},
+    {n: 'My old unit', d: 'Clear 6 scavs out of the army base. That was my office.', kill: 6, at: 'base', w: 'Fort Harlan', cash: 900, tr: 350, it: ['a556', 60]},
+    {n: 'Peace and quiet', d: 'Switch off the siren at 2 walled places. I could never stand that sound.', siren: 2, w: 'Any walled place', cash: 900, tr: 350, it: ['a12', 24]},
     {n: 'Long shot', d: 'Drop one scav from more than 100 meters away.', kill: 1, far: 100, w: 'Any raid', cash: 900, tr: 350, it: ['optic', 1]},
     {n: 'The big man', d: 'Every place has one heavy in charge. Take one down.', kill: 1, role: 'heavy', w: 'Any walled place', cash: 1800, tr: 800, it: ['plates', 1]}],
   t_winnie: [
     {n: 'Clean hands', d: 'I am out of bandages. Six will get me through the week.', give: {bandage: 6}, w: 'Anywhere', cash: 200, tr: 150, it: ['medkit', 1]},
+    {n: 'Shine', d: 'Somebody at Sunny Acres made moonshine. I want the copper coil. For medicine. Mostly.', give: {l_still: 1}, w: 'Sunny Acres', cash: 650, tr: 250, it: ['stim', 1]},
     {n: 'Do no harm', d: 'Get out of a raid without firing a shot. At least 5 minutes, no cheating.', out: 1, quiet: 1, mins: 5, w: 'Any raid', cash: 500, tr: 350, it: ['medic', 1]},
-    {n: 'House call', d: 'Bring me 3 first aid kits. The town pharmacy and the base both keep some.', give: {medkit: 3}, w: 'Town or army base', cash: 900, tr: 300, it: ['stim', 2]},
-    {n: 'The good sterilizer', d: 'The resort spa had a proper sterilizer. Bring it to me, or keep it for your own med station.', give: {p_ster: 1}, w: 'Resort', cash: 2200, tr: 600},
+    {n: 'Cold chain', d: 'That train was carrying medicine when it went off the rails. Find me a cold box.', give: {l_cold: 1}, w: 'The train wreck', cash: 900, tr: 300, it: ['medkit', 2]},
+    {n: 'House call', d: 'Bring me 3 first aid kits. The town pharmacy and the base both keep some.', give: {medkit: 3}, w: 'Millbrook or Fort Harlan', cash: 900, tr: 300, it: ['stim', 2]},
+    {n: 'A minute of silence', d: 'Spend 40 seconds at St. Mary Chapel for me. I promised somebody, and I can\'t get there.', hold: 40, at: 'chapel', w: 'St. Mary Chapel', cash: 600, tr: 350, it: ['pills', 4]},
+    {n: 'The good sterilizer', d: 'The resort spa had a proper sterilizer. Bring it to me, or keep it for your own med station.', give: {p_ster: 1}, w: 'Silver Pines Resort', cash: 2200, tr: 600},
     {n: 'Long shift', d: 'Stay out for 15 minutes and come home alive.', out: 1, mins: 15, w: 'Any raid', cash: 1500, tr: 800, it: ['surgery', 1]}],
   t_pell: [
-    {n: 'First impressions', d: 'Bring me a gold watch. Nobody trusts a man without one.', give: {watch: 1}, w: 'Apartments, safes', cash: 450, tr: 150},
+    {n: 'First impressions', d: 'Bring me a gold watch. Nobody trusts a man without one.', give: {watch: 1}, w: 'Nightstands, safes', cash: 450, tr: 150},
+    {n: 'Checked out', d: 'The guest book of the Starlite Motel. Some people would pay to have their name out of it.', give: {l_book: 1}, w: 'Starlite Motel', cash: 800, tr: 250},
     {n: 'Locked up', d: 'Open 2 safes. What is inside is yours. I only like the sound.', open: 2, kinds: ['safe'], w: 'Anywhere', cash: 500, tr: 250, it: ['lockpick', 4]},
-    {n: 'Room service', d: 'Go through 5 suitcases or minibars at the resort.', open: 5, kinds: ['luggage', 'minibar'], at: 'resort', w: 'Resort', cash: 700, tr: 300, it: ['whiskey', 2]},
-    {n: 'Somebody else\'s RV', d: 'Break into another crew\'s RV. You need a raid with other crews in it.', crack: 1, w: 'Play together', cash: 2000, tr: 600, it: ['prybar', 1]},
+    {n: 'Room service', d: 'Go through 5 suitcases or minibars at the resort.', open: 5, kinds: ['luggage', 'minibar'], at: 'resort', w: 'Silver Pines Resort', cash: 700, tr: 300, it: ['whiskey', 2]},
+    {n: 'Sunday silver', d: 'There is a silver chalice at St. Mary Chapel. Nobody is using it on Sundays anymore.', give: {l_cup: 1}, w: 'St. Mary Chapel', cash: 1500, tr: 400, it: ['alice', 1]},
+    {n: 'Somebody else\'s RV', d: 'Break into another crew\'s RV, wherever you find one.', crack: 1, w: 'Any raid', cash: 2000, tr: 600, it: ['prybar', 1]},
     {n: 'Gold fever', d: 'One gold bar. I will know if it is fake.', give: {goldbar: 1}, w: 'Safes', cash: 2600, tr: 900, it: ['bag3', 1]}],
   t_static: [
     {n: 'Testing, testing', d: 'I need 3 circuit boards. Offices, tech shops, old laptops.', give: {circuit: 3}, w: 'Anywhere', cash: 350, tr: 150, it: ['racket', 2]},
-    {n: 'Dead air', d: 'Stand by the radio mast at the army base for 60 seconds while I log in. It makes noise. They will come.', hold: 60, at: 'base', w: 'Army base, radio mast', cash: 800, tr: 450, it: ['scanner', 1]},
+    {n: 'Power cut', d: 'The county substation still hums. Bring me one of its coils. Touch nothing else.', give: {l_coil: 1}, w: 'County Substation', cash: 750, tr: 300, it: ['battery', 1]},
+    {n: 'Dead air', d: 'Stand by the radio mast at the army base for 60 seconds while I log in. It makes noise. They will come.', hold: 60, at: 'base', w: 'Fort Harlan, radio mast', cash: 800, tr: 450, it: ['scanner', 1]},
+    {n: 'Line of sight', d: 'A lens from one of the lookout towers. I want to see who is listening to me.', give: {l_lens: 1}, w: 'Lookout towers', cash: 900, tr: 300, it: ['holo', 1]},
     {n: 'Night owl', d: 'Get out after dark. Signals carry better at night.', out: 1, night: 1, w: 'Any raid', cash: 800, tr: 350, it: ['optic', 2]},
-    {n: 'Strip and ship', d: 'Two laptops. I don\'t care what is on them. That is a lie.', give: {laptop: 2}, w: 'Offices, town', cash: 1000, tr: 350, it: ['s_sentry', 1]},
+    {n: 'Fish finder', d: 'The boats at Lake Harlan have good batteries. One is enough.', give: {l_marine: 1}, w: 'Lake Harlan', cash: 850, tr: 300, it: ['laser', 1]},
+    {n: 'Strip and ship', d: 'Two laptops. I don\'t care what is on them. That is a lie.', give: {laptop: 2}, w: 'Offices, tech shops', cash: 1000, tr: 350, it: ['s_sentry', 1]},
     {n: 'Full spectrum', d: 'Set foot in all five walled places. As many raids as it takes. I need readings.', visit: ['town', 'base', 'flats', 'resort', 'depot'], w: 'Everywhere', cash: 2000, tr: 900, it: ['nvg', 1]}]
 };
+// the order they had before there were jobs out in the county. Saves from then only know a number
+const BEFORE = {t_dot: ['Shakedown run', 'Spare parts', 'Not a scratch', 'Bumper stickers', 'The good chuck'], t_boone: ['Show me', 'Eyes up', 'My old unit', 'Long shot', 'The big man'], t_winnie: ['Clean hands', 'Do no harm', 'House call', 'The good sterilizer', 'Long shift'], t_pell: ['First impressions', 'Locked up', 'Room service', 'Somebody else\'s RV', 'Gold fever'], t_static: ['Testing, testing', 'Dead air', 'Night owl', 'Strip and ship', 'Full spectrum']};
 // jobs that keep coming
 export const POOL = {
-  t_dot: [{n: 'Dead batteries', d: 'Two car batteries, any condition.', give: {battery: 2}, cash: 260, tr: 90}, {n: 'Scrap run', d: '30 pieces of scrap metal.', give: {scrap: 30}, cash: 330, tr: 90}, {n: 'Loose screws', d: '40 nuts and bolts.', give: {bolts: 40}, cash: 390, tr: 90}, {n: 'Sticky situation', d: '6 rolls of duct tape.', give: {tape: 6}, cash: 160, tr: 80}, {n: 'Inventory check', d: 'Look through 5 toolboxes, parts shelves or freight racks.', open: 5, kinds: ['toolbox', 'partshelf', 'bulkrack', 'rackload'], cash: 280, tr: 110}, {n: 'Sunday drive', d: 'Drive 4 kilometers in raids.', drive: 4000, cash: 260, tr: 110}],
-  t_boone: [{n: 'Pest control', d: 'Drop 8 scavs.', kill: 8, cash: 380, tr: 120}, {n: 'Buckshot', d: 'Drop 4 scavs with any shotgun.', kill: 4, gun: 'shotgun', cash: 320, tr: 120}, {n: 'Sidearm drill', d: 'Drop 4 scavs with any sidearm.', kill: 4, gun: 'sidearm', cash: 320, tr: 120}, {n: 'Up close', d: 'Drop 2 scavs with something heavy or sharp.', kill: 2, gun: 'melee', cash: 340, tr: 130}, {n: 'Dry powder', d: '8 cans of gunpowder.', give: {powder: 8}, cash: 260, tr: 90}, {n: 'Precision', d: '2 head shots.', kill: 2, head: 1, cash: 260, tr: 100}],
-  t_winnie: [{n: 'Clean water', d: 'Eight bottles of water.', give: {water: 8}, cash: 190, tr: 90}, {n: 'Soup kitchen', d: 'Six cans of beans.', give: {beans: 6}, cash: 170, tr: 90}, {n: 'Night ward', d: 'Three boxes of painkillers.', give: {pills: 3}, cash: 270, tr: 100}, {n: 'Medicine run', d: 'Look through 4 medicine cabinets or pharmacy shelves.', open: 4, kinds: ['medcase', 'medshelf', 'bath'], cash: 280, tr: 110}, {n: 'Cleaning day', d: 'Six bottles of chemicals.', give: {chem: 6}, cash: 220, tr: 90}, {n: 'Come home', d: 'Get out of a raid alive after at least 8 minutes.', out: 1, mins: 8, cash: 320, tr: 120}],
-  t_pell: [{n: 'Shiny things', d: 'Three pieces of jewelry.', give: {jewel: 3}, cash: 900, tr: 110}, {n: 'The good set', d: 'Two sets of silverware.', give: {silver: 2}, cash: 280, tr: 90}, {n: 'A quiet drink', d: 'Two bottles of old whiskey.', give: {whiskey: 2}, cash: 420, tr: 100}, {n: 'Petty cash', d: 'Open 3 cash registers.', open: 3, kinds: ['register'], cash: 300, tr: 110}, {n: 'Say cheese', d: 'Two cameras.', give: {camera: 2}, cash: 540, tr: 100}, {n: 'Combination', d: 'Open a safe.', open: 1, kinds: ['safe'], cash: 320, tr: 120}],
-  t_static: [{n: 'Copper', d: '12 lengths of wiring.', give: {wire: 12}, cash: 240, tr: 90}, {n: 'Wrong number', d: 'Two smartphones.', give: {phone: 2}, cash: 310, tr: 100}, {n: 'Paper trail', d: 'Go through 5 desks or file cabinets.', open: 5, kinds: ['desk', 'files'], cash: 300, tr: 110}, {n: 'Field readings', d: 'Set foot in two different walled places.', visits: 2, cash: 340, tr: 120}, {n: 'Glass', d: 'Two sets of optics.', give: {optic: 2}, cash: 260, tr: 100}, {n: 'Power bank', d: 'Two car batteries.', give: {battery: 2}, cash: 240, tr: 90}]
+  t_dot: [{n: 'Dead batteries', d: 'Two car batteries, any condition.', give: {battery: 2}, cash: 260, tr: 90}, {n: 'Scrap run', d: '30 pieces of scrap metal.', give: {scrap: 30}, cash: 330, tr: 90}, {n: 'Loose screws', d: '40 nuts and bolts.', give: {bolts: 40}, cash: 390, tr: 90}, {n: 'Sticky situation', d: '6 rolls of duct tape.', give: {tape: 6}, cash: 160, tr: 80}, {n: 'Inventory check', d: 'Look through 5 toolboxes, parts shelves or freight racks.', open: 5, kinds: ['toolbox', 'partshelf', 'bulkrack', 'rackload'], cash: 280, tr: 110}, {n: 'Sunday drive', d: 'Drive 4 kilometers in raids.', drive: 4000, cash: 260, tr: 110}, {n: 'Gearhead', d: 'A truck gearbox from Pete\'s Salvage. Bring a strong back.', give: {l_gear: 1}, w: 'Pete\'s Salvage', cash: 900, tr: 150}, {n: 'County roads', d: 'Set foot in two of these: the quarry, the sawmill, the salvage yard, the substation.', visits: 2, visit: ['quarry', 'sawmill', 'junk', 'power'], w: 'The outskirts', cash: 480, tr: 150}],
+  t_boone: [{n: 'Pest control', d: 'Drop 8 scavs.', kill: 8, cash: 380, tr: 120}, {n: 'Buckshot', d: 'Drop 4 scavs with any shotgun.', kill: 4, gun: 'shotgun', cash: 320, tr: 120}, {n: 'Sidearm drill', d: 'Drop 4 scavs with any sidearm.', kill: 4, gun: 'sidearm', cash: 320, tr: 120}, {n: 'Up close', d: 'Drop 2 scavs with something heavy or sharp.', kill: 2, gun: 'melee', cash: 340, tr: 130}, {n: 'Dry powder', d: '8 cans of gunpowder.', give: {powder: 8}, cash: 260, tr: 90}, {n: 'Precision', d: '2 head shots.', kill: 2, head: 1, cash: 260, tr: 100}, {n: 'Harvest time', d: 'Scavs took over the farms. Drop 3 of them there.', kill: 3, at: 'farm', w: 'Any farm', cash: 480, tr: 150}, {n: 'Good leather', d: 'Three tanned hides. Hunters kept them in their cabins.', give: {l_hide: 3}, w: 'Cabins in the woods', cash: 620, tr: 150}, {n: 'Lights out', d: 'Switch off a siren.', siren: 1, w: 'Any walled place', cash: 420, tr: 130}],
+  t_winnie: [{n: 'Clean water', d: 'Eight bottles of water.', give: {water: 8}, cash: 190, tr: 90}, {n: 'Soup kitchen', d: 'Six cans of beans.', give: {beans: 6}, cash: 170, tr: 90}, {n: 'Night ward', d: 'Three boxes of painkillers.', give: {pills: 3}, cash: 270, tr: 100}, {n: 'Medicine run', d: 'Look through 4 medicine cabinets or pharmacy shelves.', open: 4, kinds: ['medcase', 'medshelf', 'bath'], cash: 280, tr: 110}, {n: 'Cleaning day', d: 'Six bottles of chemicals.', give: {chem: 6}, cash: 220, tr: 90}, {n: 'Come home', d: 'Get out of a raid alive after at least 8 minutes.', out: 1, mins: 8, cash: 320, tr: 120}, {n: 'Country doctor', d: 'Look in on two of these: the trailer park, the motel, the chapel, a farm.', visits: 2, visit: ['trailers', 'motel', 'chapel', 'farm'], w: 'The outskirts', cash: 460, tr: 150}, {n: 'Something for the garden', d: 'Two sacks of fertilizer. I grow my own.', give: {l_fert: 2}, w: 'Any farm', cash: 420, tr: 130}],
+  t_pell: [{n: 'Shiny things', d: 'Three pieces of jewelry.', give: {jewel: 3}, cash: 900, tr: 110}, {n: 'The good set', d: 'Two sets of silverware.', give: {silver: 2}, cash: 280, tr: 90}, {n: 'A quiet drink', d: 'Two bottles of old whiskey.', give: {whiskey: 2}, cash: 420, tr: 100}, {n: 'Petty cash', d: 'Open 3 cash registers.', open: 3, kinds: ['register'], cash: 300, tr: 110}, {n: 'Say cheese', d: 'Two cameras.', give: {camera: 2}, cash: 540, tr: 100}, {n: 'Combination', d: 'Open a safe.', open: 1, kinds: ['safe'], cash: 320, tr: 120}, {n: 'Estate sale', d: 'Go through 4 dressers, nightstands or cabinets at the trailer park.', open: 4, kinds: ['dresser', 'nightstand', 'cabinet', 'fridge'], at: 'trailers', w: 'Sunny Acres', cash: 520, tr: 150}, {n: 'Do not disturb', d: 'Go through 3 rooms\' worth of drawers and bags at the Starlite Motel.', open: 3, kinds: ['dresser', 'nightstand', 'luggage', 'bath'], at: 'motel', w: 'Starlite Motel', cash: 480, tr: 150}],
+  t_static: [{n: 'Copper', d: '12 lengths of wiring.', give: {wire: 12}, cash: 240, tr: 90}, {n: 'Wrong number', d: 'Two smartphones.', give: {phone: 2}, cash: 310, tr: 100}, {n: 'Paper trail', d: 'Go through 5 desks or file cabinets.', open: 5, kinds: ['desk', 'files'], cash: 300, tr: 110}, {n: 'Field readings', d: 'Set foot in two different walled places.', visits: 2, cash: 340, tr: 120}, {n: 'Glass', d: 'Two sets of optics.', give: {optic: 2}, cash: 260, tr: 100}, {n: 'Power bank', d: 'Two car batteries.', give: {battery: 2}, cash: 240, tr: 90}, {n: 'Numbers station', d: 'Stand by at a lookout tower for 30 seconds. Count the beeps.', hold: 30, at: 'lookout', w: 'Lookout towers', cash: 520, tr: 150}, {n: 'Derailed', d: 'Open 3 boxes or containers at the train wreck. Tell me what was on board.', open: 3, kinds: ['freight', 'stockbox'], at: 'train', w: 'The train wreck', cash: 520, tr: 150}]
 };
 const RUM = {
   part: {v: 600, t: o => `I know where the ${ITEMS[o.id].n.toLowerCase()} is.`, d: 'Marks the exact container on your next map'},
@@ -133,7 +159,7 @@ export const rumor = o => ({v: RUM[o.k].v, t: RUM[o.k].t(o), d: RUM[o.k].d});
 
 // ---------- after every raid ----------
 export function restock(P) {
-  P.shop = {}; P.swap = {}; P.sold = {}; for (const t of TK) { P.shop[t] = STOCK[t].filter(q => Math.random() < q[4]).map(([id, a, b, l]) => ({id, n: roll(a, b), l})).sort((a, b) => a.l - b.l); P.swap[t] = some(SWAP[t].map((_, i) => i), 3).sort((a, b) => SWAP[t][a][3] - SWAP[t][b][3]); const J = P.jobs[t] = P.jobs[t] || {c: 0, p: 0, l: []}; J.l = J.l.filter(q => !q.done); while (J.l.length < 2) { const free = POOL[t].map((_, i) => i).filter(i => !J.l.some(q => q.i === i)); J.l.push({i: pick(free), p: 0}); } }
+  P.shop = {}; P.swap = {}; P.sold = {}; for (const t of TK) { P.shop[t] = STOCK[t].filter(q => Math.random() < q[4]).map(([id, a, b, l]) => ({id, n: roll(a, b), l})).sort((a, b) => a.l - b.l); P.swap[t] = some(SWAP[t].map((_, i) => i), 3).sort((a, b) => SWAP[t][a][3] - SWAP[t][b][3]); const J = P.jobs[t] = P.jobs[t] || {d: [], p: 0, l: []}; J.l = J.l.filter(q => !q.done); while (J.l.length < 2) { const free = POOL[t].map((_, i) => i).filter(i => !J.l.some(q => q.i === i)); J.l.push({i: pick(free), p: 0}); } }
   const want = Object.entries(STATION).flatMap(([s, S]) => { const l = P.up.st[s] || 0, id = S.part[l]; return id && l && !count(stores(P), id) ? [id] : []; }); P.rum = []; if (want.length) P.rum.push({k: 'part', id: pick(want)}); P.rum.push(...some(['safe', 'guns', 'heavy', 'crews'], 3 - P.rum.length).map(k => ({k})));
   P.back = (P.back || []).filter(b => --b.left > 0);
   for (const g of [...stores(P), P.person.pock, ...Object.values(P.person.slots).filter(i => i && i.g).map(i => i.g)]) for (const i of g.items) if (ITEMS[i.id].gas) delete i.left; // bottles are filled at home
@@ -143,8 +169,8 @@ export function salvageLost(P, items) { for (const it of some(items.filter(i => 
 
 // ---------- jobs ----------
 // every job on offer: {t: trader, j: the job, s: its place in the save, chain}
-export function open(P, t) { const J = P.jobs[t]; if (!J) return []; const o = []; if (CHAIN[t][J.c]) o.push({t, j: CHAIN[t][J.c], s: J, chain: 1}); for (const q of J.l) if (!q.done) o.push({t, j: POOL[t][q.i], s: q}); return o; }
-export const goal = j => j.kill || j.open || j.out || j.ram || j.hold || j.crack || j.drive || j.visits || (j.visit ? j.visit.length : 0) || 0;
+export function open(P, t) { const J = P.jobs[t]; if (!J) return []; const o = [], j = CHAIN[t].find(j => !(J.d || []).includes(j.n)); if (j) o.push({t, j, s: J, chain: 1}); for (const q of J.l) if (!q.done) o.push({t, j: POOL[t][q.i], s: q}); return o; }
+export const goal = j => j.visits || j.siren || j.kill || j.open || j.out || j.ram || j.hold || j.crack || j.drive || (j.visit ? j.visit.length : 0) || 0;
 export const have = (P, j) => Math.min(...Object.entries(j.give).map(([k, n]) => count([...stores(P)], k) / n));
 export const ready = (P, o) => o.j.give ? have(P, o.j) >= 1 : (o.s.p || 0) >= goal(o.j);
 // something happened out there. Calls tell(o, before, after) for every job it moves
@@ -152,7 +178,7 @@ export function track(P, what, e, tell) {
   if (!P.jobs) return; for (const t of TK) for (const o of open(P, t)) {
     const j = o.j, G = goal(j), a = o.s.p || 0; if (j.give || a >= G) continue; let n = 0;
     if (what === 'kill' && j.kill) n = (!j.head || e.head) && (!j.at || e.at === j.at) && (!j.far || e.far >= j.far) && (!j.role || e.role === j.role) && (!j.gun || e.gun === j.gun || j.gun === 'shotgun' && GUNS[e.gun] && GUNS[e.gun].ammo === 'a12' || j.gun === 'sidearm' && e.side || j.gun === 'melee' && e.melee) && !e.rv ? 1 : 0;
-    else if (what === 'kill' && j.ram) n = e.rv ? 1 : 0; else if (what === 'open' && j.open) n = j.kinds.includes(e.kind) && (!j.at || e.at === j.at) ? 1 : 0; else if (what === 'crack' && j.crack) n = 1; else if (what === 'drive' && j.drive) n = e.m;
+    else if (what === 'kill' && j.ram) n = e.rv ? 1 : 0; else if (what === 'open' && j.open) n = j.kinds.includes(e.kind) && (!j.at || e.at === j.at) ? 1 : 0; else if (what === 'crack' && j.crack) n = 1; else if (what === 'drive' && j.drive) n = e.m; else if (what === 'siren' && j.siren) n = 1;
     else if (what === 'hold' && j.hold && e.at === j.at) n = e.s; else if (what === 'visit' && (j.visit || j.visits)) { const L = o.s.v = o.s.v || []; if ((!j.visit || j.visit.includes(e.at)) && !L.includes(e.at)) { L.push(e.at); n = 1; } }
     else if (what === 'out' && j.out) n = (!j.quiet || !e.shots) && (!j.mins || e.time >= j.mins * 60) && (!j.night || e.night) && (!j.hull || e.hull >= j.hull) ? 1 : 0;
     if (n) { o.s.p = Math.min(G, a + n); tell && tell(o, a, o.s.p); }
@@ -160,7 +186,7 @@ export function track(P, what, e, tell) {
 }
 // hand over the goods and take the pay. Returns what came of it, or null if there is no room
 export function settle(P, o) {
-  const j = o.j; if (!ready(P, o)) return null; const it = j.it && make(...j.it); if (it && ITEMS[it.id].gun) it.mag = 0; if (it && !addAny(stores(P), it)) return null; if (j.give) for (const k in j.give) take(stores(P), k, j.give[k]); P.cash += j.cash || 0; const up = gain(P, o.t, j.tr); if (o.chain) { o.s.c++; o.s.p = 0; delete o.s.v; } else o.s.done = 1; return {up, j};
+  const j = o.j; if (!ready(P, o)) return null; const it = j.it && make(...j.it); if (it && ITEMS[it.id].gun) it.mag = 0; if (it && !addAny(stores(P), it)) return null; if (j.give) for (const k in j.give) take(stores(P), k, j.give[k]); P.cash += j.cash || 0; const up = gain(P, o.t, j.tr); if (o.chain) { o.s.d = [...(o.s.d || []), j.n]; o.s.p = 0; delete o.s.v; } else o.s.done = 1; return {up, j};
 }
 
 // ---------- outfits ----------
@@ -175,6 +201,7 @@ export function dressUp(P, k) {
 
 // ---------- saves ----------
 export function upgrade(P) {
+  for (const t of TK) { const J = (P.jobs || {})[t]; if (J && !J.d) J.d = BEFORE[t].slice(0, J.c || 0); }
   P.up = P.up || {stash: 1, st: {bench: 1}}; P.hold = P.hold || {}; P.tr = P.tr || {}; P.jobs = P.jobs || {}; P.back = P.back || []; P.sold = P.sold || {}; P.rumor = P.rumor || []; P.fits = P.fits || [null, null, null]; P.stash.h = Math.max(P.stash.h, STASH[P.up.stash - 1].rows); P.track = P.track || {j: [], u: null}; P.lent = P.lent || grid(8, 8); for (const i of P.lent.items.splice(0)) keep(P, i); if (!P.shop) restock(P); delete P.stock; if (!P.v || P.v < 3) { P.v = 3; const W = Object.values(P.person.slots); remake([P.stash, ...Object.values(P.hold), P.rv.store, P.person.pock, ...W.filter(i => i && i.g).map(i => i.g)], W, i => keep(P, i)); } return P;
 }
 // put away at home. What finds no room waits in the lost and found, for nothing

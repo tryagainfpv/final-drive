@@ -159,12 +159,12 @@ export class World {
       // rooms: living and dining in front, bedroom and bath behind, kitchen in the corner
       const c = s.in, B = -D / 2 + .25, w = (x0, z0, x1, z1, y0 = 0, y1 = H - .1) => { const X = (x0 + x1) / 2, Z = (z0 + z1) / 2, a = Math.abs(x1 - x0), b = Math.abs(z1 - z0), al = a > b; s.box(X, y0, Z, al ? a : .14, y1 - y0, al ? .14 : b, c, 1, 'soft'); if (!y0) s.box(X, .05, Z, al ? a : .17, .12, al ? .17 : b, '#f3ead6', 0, 'soft'); }, zp = -1.1;
       w(-m * 5.25, zp, -m * 1.1, zp); w(m * .1, zp, m * .9, zp); w(m * 2.1, zp, m * 2.42, zp); w(m * .4, B, m * .4, zp - .07); w(m * 2.35, B, m * 2.35, zp - .07); for (const x of [-m * .5, m * 1.5]) { w(x - .6, zp, x + .6, zp, 2.05); s.prop('doorFrame', x, zp, 0, .05, 1.2, 2.0, .14); s.prop('doorLeaf', x - .56, zp - .08, x === m * 1.5 ? 1.7 : 1.85, .06, 1.1, 1.98, '#cdc4ae'); }
-      s.chest(m * 3.55, -4.27, 'cabinet', 'kitchen'); s.fridge(m * 4.92, -2.7, 'fridge', 0, -m);
-      s.prop('bed', -m * 2.9, -3.5, 0, 0, ['#b8493c', '#4a7a9a', '#5f8a5a', '#8a6a9a'][Math.floor(R() * 4)]); s.solidBox(-m * 2.9, -3.5, 1.6, 2.1, .55); if (R() < .6) s.chest(-m * 5.0, -3.5, 'dresser', 'dresser', m); if (R() < .75) s.chest(-m * .02, -3.6, 'wardrobe', 'wardrobe', -m); s.prop('rug', -m * 2.9, -1.9, 0, .06, '#6a7a86');
-      s.prop('tub', m * 1.37, -4.2); s.solidBox(m * 1.37, -4.2, 1.6, .72, .55); s.prop('toilet', m * 1.86, -3.2, -m * PI2); s.solidBox(m * 1.88, -3.2, .6, .45, .5); if (R() < .6) s.chest(m * .74, -2.1, 'bath', 'medCabinet', m); s.box(m * 1.37, .055, -2.86, 1.8, .012, 3.4, '#dfe5e2', 0, 'tile');
+      const T = [[2, v => s.chest(m * 3.55, -4.27, v ? 'cabinet' : null, 'kitchen')], [1.3, v => s.fridge(m * 4.92, -2.7, v ? 'fridge' : null, 0, -m)], [2.6, v => s.chest(-m * 1.72, -4.38, v ? 'nightstand' : null, 'nightstand')]];
+      s.prop('bed', -m * 2.9, -3.5, 0, 0, ['#b8493c', '#4a7a9a', '#5f8a5a', '#8a6a9a'][Math.floor(R() * 4)]); s.solidBox(-m * 2.9, -3.5, 1.6, 2.1, .55); if (R() < .6) T.push([1.5, v => s.chest(-m * 5.0, -3.5, v ? 'dresser' : null, v ? 'dresser' : 'dresserOpen', m)]); if (R() < .6) T.push([1, v => s.chest(-m * .02, -3.6, v ? 'wardrobe' : null, v ? 'wardrobe' : 'wardrobeOpen', -m)]); s.prop('rug', -m * 2.9, -1.9, 0, .06, '#6a7a86');
+      s.prop('tub', m * 1.37, -4.2); s.solidBox(m * 1.37, -4.2, 1.6, .72, .55); s.prop('toilet', m * 1.86, -3.2, -m * PI2); s.solidBox(m * 1.88, -3.2, .6, .45, .5); if (R() < .6) T.push([1.3, v => s.chest(m * .74, -2.1, v ? 'bath' : null, 'medCabinet', m)]); s.box(m * 1.37, .055, -2.86, 1.8, .012, 3.4, '#dfe5e2', 0, 'tile');
       const sx = -m * 3.1; s.prop('sofa', sx, 3.72, Math.PI, 0, ['#6f7f9a', '#9a6a4a', '#6a8a72'][Math.floor(R() * 3)]); s.solidBox(sx, 3.72, 2.2, .9, .8); s.prop('rug', sx, 1.7, 0, .06, ['#8a4438', '#3f5a6a', '#6a6a44'][Math.floor(R() * 3)]); s.prop('tv', sx, -.72); s.solidBox(sx, -.72, 1.3, .5, 1);
       s.prop('table', m * 3.7, 2.2); s.solidBox(m * 3.7, 2.2, 1.5, .9, .78); s.prop('chair', m * 3.7, 1.35, 0); s.prop('chair', m * 3.3, 3.1, Math.PI + .3); s.goods(m * 3.7, .79, 2.2, 1.1, .5, ['beans', 'coffee', 'water', 'whiskey'], .4);
-      if (R() < .4) s.chest(-m * 4.95, 1.75, 'toolbox', 'toolChest', m); if (R() < .16) s.chest(-m * 4.95, -1.7, 'safe', 'safe', m);
+      s.some(R() < .5 ? 2 : 3, T); if (R() < .14) s.chest(-m * 4.95, -1.7, 'safe', 'safe', m);
       s.mess(W - 2, D - 2, 10, 'home'); for (const [x, z, a] of [[-m * 4.6, zp + .08, 0], [m * (W / 2 - .29), 3.0, -m * PI2], [-m * (W / 2 - .29), -2.4, m * PI2]]) if (R() < .7) s.prop('picture', x, z, a, 1.75, Math.floor(R() * 4)); if (R() < .75) this.inside.push(s.w(-m * 3, 1.5)); if (R() < .4) this.inside.push(s.w(m * 3.5, -1.6)); if (R() < .3) this.inside.push(s.w(-m * 1.2, -1.9));
     }
     s.done();
@@ -175,7 +175,7 @@ export class World {
     for (const q of this.wrecks) if (Math.hypot(q.x - x, q.z - z) < 5.6) return;
     const m = this.carMesh(), y = this.h(x, z); m.position.set(x, y, z); m.rotation.y = yaw; m.visible = false; this.scene.add(m);
     const w = {x, z, yaw, m, vx: 0, vz: 0, s: [this.round(x, z, 1.25, y, y + 1.5, {wreck: 1})]}; w.s[0].w = w; this.wrecks.push(w); this.placeWreck(w);
-    if (this.R() < .75) { w.box = this.addBox('trunk', x - Math.sin(yaw) * 2.6, y, z - Math.cos(yaw) * 2.6, .8); }
+    if (this.R() < .5) { w.box = this.addBox('trunk', x - Math.sin(yaw) * 2.6, y, z - Math.cos(yaw) * 2.6, .8); }
   }
   carMesh() { const C = this.cars = this.cars || []; if (C.length < 14) { const k = new Kit(); PR.car(k, this.R); C.push(k.geo(1)); } const m = new THREE.Mesh(C.length < 14 ? C[C.length - 1] : C[Math.floor(this.R() * 14)], paint); m.castShadow = m.receiveShadow = true; return m; }
   placeWreck(w) { // two circles, front and back
@@ -189,7 +189,7 @@ export class World {
   flower(x, z) { const t = this.bio.image, n = t.width, i = Math.floor((x + HALF) / SIZE * n), j = Math.floor((z + HALF) / SIZE * n); return i < 0 || j < 0 || i >= n || j >= n ? 0 : t.data[(j * n + i) * 4 + 3] / 255; }
   // 1 at the base in the middle of the county, 0 out at the edge: what is worth having lies closer to the trouble
   heat(x, z) { return Math.max(0, Math.min(1, 1 - (Math.hypot(x, z) - 230) / 1050)); }
-  open(b) { if (!b.g) { b.g = b.fill ? b.fill() : rollBox(b.kind, Math.random, this.heat(b.x, b.z)); if (b.part) { const it = make(b.part); if (!add(b.g, it)) { b.g.h += 2; b.g.w = Math.max(b.g.w, 2); add(b.g, it); } } for (const i of b.g.items) i.hid = 1; } return b.g; }
+  open(b) { if (!b.g) { b.g = b.fill ? b.fill() : rollBox(b.kind, Math.random, b.rich ? Math.max(.85, this.heat(b.x, b.z)) : this.heat(b.x, b.z)); if (b.part) { const it = make(b.part); if (!add(b.g, it)) { b.g.h += 2; b.g.w = Math.max(b.g.w, 2); add(b.g, it); } } if (b.goods) { const it = make(...b.goods); if (!add(b.g, it)) { b.g.h += 2; b.g.w = Math.max(b.g.w, 3); add(b.g, it); } } for (const i of b.g.items) i.hid = 1; } return b.g; }
   // ---------- trees, rocks, poles ----------
   nature() {
     const R = this.R, p = this.pal, col = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3();

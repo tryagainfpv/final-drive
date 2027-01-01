@@ -117,6 +117,20 @@ export const ITEMS = {
   p_jack:   I('Hydraulic jack', 'part', 2, 2, 9, 1500, 1, 4, 'For the sewing bench, level 3.'),
   p_scope:  I('Oscilloscope', 'part', 2, 2, 5, 700, 1, 3, 'For the electronics bench, level 2.'),
   p_arm:    I('Robot arm', 'part', 2, 2, 6, 1500, 1, 4, 'For the electronics bench, level 3.'),
+  // what only one kind of place has. Nobody sells it
+  l_saw:    I('Circular saw blade', 'mat', 2, 2, 3, 190, 1, 2, 'Only at Pritchard Sawmill. For the workbench, the saw ram and the wheel scythes.'),
+  l_caps:   I('Blasting caps', 'mat', 1, 1, .4, 240, 3, 2, 'Only at Harlan Quarry. For the reloading press and the pipe bomb mortar.'),
+  l_coil:   I('Transformer coil', 'mat', 2, 2, 6, 340, 1, 2, 'Only at the County Substation. For the electronics bench, the arc coil and the electric skin.'),
+  l_gear:   I('Truck gearbox', 'mat', 3, 2, 16, 460, 1, 2, 'Only at Pete\'s Salvage. For the workbench and the bigger engines.'),
+  l_hide:   I('Tanned hide', 'mat', 2, 1, 1.5, 130, 3, 1, 'Only in the cabins in the woods. For the gun bench and the sewing bench.'),
+  l_still:  I('Copper still coil', 'mat', 2, 2, 2, 220, 1, 2, 'Only at Sunny Acres. For the med station.'),
+  l_marine: I('Marine battery', 'mat', 2, 2, 11, 360, 1, 2, 'Only at the pier on Lake Harlan. For the electronics bench, the sentry brain and the floodlights.'),
+  l_cup:    I('Silver chalice', 'val', 1, 2, .8, 900, 1, 3, 'Only at St. Mary Chapel. Traders give their best things for it.'),
+  l_lens:   I('Lookout lens', 'mat', 1, 1, .6, 380, 1, 2, 'Only in the lookout towers. For the gun bench and good optics.'),
+  l_cold:   I('Medical cold box', 'mat', 2, 2, 4, 400, 1, 2, 'Only at the train wreck. For the med station and the med bay.'),
+  l_fert:   I('Fertilizer', 'mat', 1, 2, 8, 90, 1, 1, 'Only on farms. For the reloading press, and a cheap way to gunpowder.'),
+  l_pump:   I('Fuel pump', 'mat', 1, 2, 3, 170, 1, 1, 'Only at gas stations. For the fuel tank, the flamethrower and the nitro.'),
+  l_book:   I('Motel guest book', 'val', 1, 1, .5, 420, 1, 2, 'Only at the Starlite Motel. Pell knows some of the names in it.'),
   // materials
   scrap:    I('Scrap metal', 'mat', 1, 1, .8, 8, 10, 0, 'The base of nearly everything.'),
   bolts:    I('Nuts and bolts', 'mat', 1, 1, .3, 7, 20, 0, 'Holds the RV together. Literally.'),
@@ -352,6 +366,11 @@ const T = {
   safe:     [['cash', 26, 150, 480], ['watch', 13, 1, 1], ['jewel', 15, 1, 2], ['goldbar', 2.2, 1, 1], ['revolver', 5, 1, 1], ['s_saw', 3, 1, 1], ['s_comp', 3, 1, 1], ['s_sentry', 2, 1, 1], ['a556', 5, 8, 18]],
   kitchen:  [['beans', 18, 1, 2], ['chips', 10, 1, 1], ['chem', 12, 1, 2], ['silver', 6, 1, 1], ['coffee', 6, 1, 1], ['whiskey', 4, 1, 1], ['water', 12, 1, 2], ['cloth', 8, 1, 2]],
   bedroom:  [['cloth', 22, 2, 4], ['jewel', 4, 1, 1], ['watch', 2.5, 1, 1], ['cash', 11, 10, 60], ['tee', 4, 1, 1], ['jeans', 4, 1, 1], ['hoodie', 3, 1, 1], ['shades', 2, 1, 1], ['phone', 6, 1, 1], ['a9', 8, 6, 20], ['a45', 3, 6, 14], ['pistol', 1.5, 1, 1], ['p45', .7, 1, 1], ['camera', 2, 1, 1]],
+  // where people put what they want close to them
+  nightstand: [['watch', 12, 1, 1], ['jewel', 15, 1, 2], ['cash', 24, 30, 160], ['phone', 9, 1, 1], ['pills', 9, 1, 1], ['shades', 3, 1, 1], ['camera', 4, 1, 1], ['whiskey', 4, 1, 1], ['pistol', 3, 1, 1], ['revolver', 1.6, 1, 1], ['a9', 9, 8, 20], ['goldbar', .5, 1, 1], ['lockpick', 3, 1, 1]],
+  blast:    [['powder', 20, 3, 8], ['pipebomb', 10, 1, 2], ['wire', 8, 2, 5], ['tape', 6, 1, 2], ['hardhat', 4, 1, 1], ['hivis', 3, 1, 1], ['propane', 4, 1, 1]],
+  vestry:   [['silver', 16, 1, 2], ['cash', 14, 20, 120], ['whiskey', 10, 1, 2], ['cloth', 10, 2, 5], ['jewel', 5, 1, 1], ['goldbar', .8, 1, 1]],
+  tackle:   [['hose', 9, 1, 2], ['oil', 8, 1, 1], ['jerry', 9, 1, 1], ['tape', 7, 1, 2], ['machete', 3, 1, 1], ['whiskey', 5, 1, 1], ['water', 7, 1, 2], ['raincoat', 3, 1, 1], ['spring', 5, 1, 2], ['motor', 4, 1, 1], ['a12', 5, 4, 10], ['lever', .8, 1, 1]],
   bath:     [['bandage', 22, 1, 2], ['pills', 13, 1, 1], ['chem', 10, 1, 1], ['cloth', 9, 1, 2], ['medkit', 3.5, 1, 1]],
   trunk:    [['tape', 10, 1, 1], ['jerry', 8, 1, 1], ['bandage', 7, 1, 1], ['scrap', 12, 1, 4], ['crowbar', 5, 1, 1], ['battery', 5, 1, 1], ['a9', 8, 6, 18], ['bat', 3, 1, 1], ['beans', 5, 1, 1], ['hose', 5, 1, 1], ['duffel', 2, 1, 1], ['hivis', 3, 1, 1], ['moto', 1.5, 1, 1], ['a12', 4, 3, 8]],
   scav:     [['cash', 20, 3, 35], ['bandage', 9, 1, 2], ['beans', 7, 1, 1], ['chips', 5, 1, 1], ['energy', 5, 1, 1], ['water', 5, 1, 1], ['phone', 3, 1, 1], ['lockpick', 3, 1, 1], ['pills', 4, 1, 1], ['molotov', 2, 1, 1], ['tape', 5, 1, 1], ['cloth', 5, 1, 2], ['scrap', 5, 1, 3], ['bolts', 4, 2, 6], ['whiskey', 2, 1, 1], ['watch', .7, 1, 1], ['jewel', .7, 1, 1]],
@@ -383,7 +402,7 @@ const FAR = [1.15, 1, .5, .2, .1], MID = [.75, 1.05, 1.4, 1.2, 1], OWN = new Set
 export const weigh = (r, h) => FAR[r] + (MID[r] - FAR[r]) * h, plain = t => OWN.has(t);
 // the one thing in a raid nobody would believe. It can lie in any box a grown man would hide something in
 export const GEMS = [['plates', 4, 1, 1], ['bag3', 4, 1, 1], ['nvg', 3, 1, 1], ['surgery', 4, 1, 1], ['gpu', 4, 1, 1], ['pauto', 3, 1, 1], ['scope8', 3, 1, 1], ['drum', 2.5, 1, 1], ['pdw', 2, 1, 1], ['combat', 2, 1, 1], ['ssnip', 2, 1, 1], ['brake50', 2, 1, 1], ['aug', 1.6, 1, 1], ['battle', 1.5, 1, 1], ['recon', 1.2, 1, 1], ['goldbar', 1.6, 1, 1], ['ap556', 2, 8, 20], ['assault', .5, 1, 1], ['nomad', .5, 1, 1], ['thermal', .4, 1, 1], ['vector', .3, 1, 1], ['autosg', .3, 1, 1], ['proto', .15, 1, 1], ['fifty', .15, 1, 1]];
-export const HIDES = new Set(['toolbox', 'guncase', 'gunshelf', 'dresser', 'wardrobe', 'trunk', 'luggage', 'safe', 'locker', 'footlocker', 'desk', 'packshelf', 'barncrate', 'freight', 'rackload', 'milcrate', 'stockbox', 'ammobox', 'techcage', 'armory', 'kitrack', 'partshelf', 'pack', 'rack']);
+export const HIDES = new Set(['toolbox', 'guncase', 'gunshelf', 'dresser', 'wardrobe', 'trunk', 'luggage', 'safe', 'nightstand', 'locker', 'footlocker', 'desk', 'packshelf', 'barncrate', 'freight', 'rackload', 'milcrate', 'stockbox', 'ammobox', 'techcage', 'armory', 'kitrack', 'partshelf', 'pack', 'rack']);
 // n label, g grid, rolls min..max, t table (or list of tables, one picked per roll), lock needs a crowbar or lockpick, see search seconds per item
 export const BOXES = {
   toolbox:  {n: 'Toolbox', g: [5, 3], rolls: [2, 4], t: ['tools']},
@@ -404,6 +423,10 @@ export const BOXES = {
   safe:     {n: 'Safe', g: [4, 3], rolls: [2, 4], t: ['safe'], lock: 1},
   cabinet:  {n: 'Kitchen cabinet', g: [5, 3], rolls: [1, 3], t: ['kitchen']},
   dresser:  {n: 'Dresser', g: [5, 3], rolls: [1, 3], t: ['bedroom']},
+  nightstand:{n: 'Nightstand', g: [4, 2], rolls: [1, 2], t: ['nightstand']},
+  capbox:   {n: 'Explosives crate', g: [5, 3], rolls: [2, 3], t: ['blast'], lock: 1},
+  vestry:   {n: 'Vestry cabinet', g: [5, 3], rolls: [1, 2], t: ['vestry'], lock: 1},
+  tackle:   {n: 'Boat locker', g: [6, 3], rolls: [2, 3], t: ['tackle']},
   bath:     {n: 'Medicine cabinet', g: [3, 3], rolls: [1, 2], t: ['bath']},
   trunk:    {n: 'Car trunk', g: [6, 3], rolls: [1, 3], t: ['trunk']},
   wardrobe: {n: 'Wardrobe', g: [6, 4], rolls: [2, 4], t: ['closet']},
@@ -434,6 +457,10 @@ export const BOXES = {
 export const RECIPES = [
   {out: 'a9', n: 30, need: {powder: 1, scrap: 1}, s: ['bench', 1]},
   {out: 'bandage', n: 2, need: {cloth: 2}, s: ['bench', 1]},
+  {out: 'powder', n: 8, need: {l_fert: 1, chem: 1}, s: ['press', 1]},
+  {out: 'pipebomb', n: 4, need: {l_caps: 1, pipe: 4, powder: 2}, s: ['press', 2]},
+  {out: 'scope8', n: 1, need: {l_lens: 1, optic: 2, circuit: 1, pipe: 1}, s: ['gun', 3]},
+  {out: 'tacgloves', n: 1, need: {l_hide: 1, cloth: 1}, s: ['sew', 1]},
   {out: 'welder', n: 1, need: {propane: 1, pipe: 2, hose: 1, wire: 3}, s: ['bench', 2]},
   {out: 'repair', n: 1, need: {scrap: 4, bolts: 6, tape: 1}, s: ['bench', 1]},
   {out: 'crowbar', n: 1, need: {pipe: 1, scrap: 2}, s: ['bench', 1]},
@@ -522,31 +549,31 @@ export const MODS = {
   bullbar:  {n: 'Bull bar', s: 'ram', cash: 0, need: {pipe: 2, bolts: 6}, d: 'Ram damage up 60%. Halves the damage you take from hitting things.', fx: {ram: 1.6, self: .5}},
   plow:     {n: 'Wedge plow', s: 'ram', cash: 250, need: {plate: 2, pipe: 2, bolts: 12}, d: 'Throws bodies aside, shoves wrecks and snaps trees. Barely slows down.', fx: {ram: 2.2, self: .22, hordeSlow: .35}, smash: 1},
   spikes:   {n: 'Spike ram', s: 'ram', cash: 300, need: {plate: 1, pipe: 4, scrap: 8, bolts: 12}, d: 'Triple ram damage. Kills at a crawl.', fx: {ram: 3.4, self: .35, hordeSlow: .8}},
-  sawram:   {n: 'Saw ram', s: 'ram', cash: 700, sch: 's_saw', need: {plate: 2, motor: 2, battery: 1, engpart: 1, bolts: 16}, d: 'Spinning blades. Shreds anything touching the front, even when parked.', fx: {ram: 4, self: .2, hordeSlow: .4}, smash: 1, saw: 1},
+  sawram:   {n: 'Saw ram', s: 'ram', cash: 700, sch: 's_saw', need: {plate: 2, motor: 2, battery: 1, engpart: 1, bolts: 16, l_saw: 2}, d: 'Spinning blades. Shreds anything touching the front, even when parked.', fx: {ram: 4, self: .2, hordeSlow: .4}, smash: 1, saw: 1},
   bars:     {n: 'Door bars', s: 'doors', cash: 400, st: ['bench', 3], need: {pipe: 4, plate: 2, bolts: 16}, d: 'Breaking into your RV takes twice as long, and it is loud whatever they use.', fx: {hold: 9}},
   sheet:    {n: 'Scrap sheeting', s: 'armor', cash: 0, need: {scrap: 14, bolts: 10}, d: 'Hull 400. Blocks 15%.', fx: {hull: 100, armor: .15}},
   steel:    {n: 'Steel plating', s: 'armor', cash: 400, need: {plate: 4, bolts: 20, scrap: 6}, d: 'Hull 550. Blocks 30%. A little slower.', fx: {hull: 250, armor: .3, top: -1}},
   comp:     {n: 'Composite armor', s: 'armor', cash: 1100, sch: 's_comp', need: {plate: 8, bolts: 40, tape: 6, chem: 6}, d: 'Hull 800. Blocks 48%.', fx: {hull: 500, armor: .48, top: -1.5}},
   barbs:    {n: 'Barbed sides', s: 'sides', cash: 80, need: {wire: 6, pipe: 2, scrap: 4}, d: 'Hurts anything clawing at the walls.', fx: {}, thorns: 14},
-  scythes:  {n: 'Wheel scythes', s: 'sides', cash: 260, need: {plate: 1, scrap: 8, bolts: 8, spring: 2}, d: 'Cuts down whatever you drive past, 1.5 m each side.', fx: {}, scythe: 60, thorns: 8},
-  zapper:   {n: 'Electric skin', s: 'sides', cash: 500, need: {battery: 2, wire: 10, circuit: 2}, d: 'Shocks and stuns everything touching the RV.', fx: {}, thorns: 34, stun: 1},
+  scythes:  {n: 'Wheel scythes', s: 'sides', cash: 260, need: {plate: 1, scrap: 8, bolts: 8, spring: 2, l_saw: 1}, d: 'Cuts down whatever you drive past, 1.5 m each side.', fx: {}, scythe: 60, thorns: 8},
+  zapper:   {n: 'Electric skin', s: 'sides', cash: 500, need: {battery: 2, wire: 10, circuit: 2, l_coil: 1}, d: 'Shocks and stuns everything touching the RV.', fx: {}, thorns: 34, stun: 1},
   mg:       {n: 'Machine gun turret', s: 'roof', cash: 350, need: {pipe: 2, spring: 2, motor: 1, plate: 1, bolts: 8}, d: 'Fires rifle rounds from RV storage.', gun: {ammo: 'a556', dmg: 40, rate: .11, spread: .018, range: 90, noise: 60, snd: 'mg'}},
   scatter:  {n: 'Scattergun turret', s: 'roof', cash: 200, need: {pipe: 2, spring: 2, motor: 1, scrap: 6}, d: 'Fires 12 gauge shells from RV storage. Brutal up close.', gun: {ammo: 'a12', dmg: 26, pellets: 9, rate: .55, spread: .08, range: 32, noise: 60, push: 6, snd: 'scatter'}},
-  flamer:   {n: 'Flamethrower', s: 'roof', cash: 300, need: {propane: 1, hose: 3, pipe: 1, motor: 1}, d: 'Burns fuel from the RV tank. Sets crowds alight.', gun: {fuel: .05, dmg: 9, rate: .06, spread: .09, range: 17, noise: 20, flame: 1, snd: 'flame'}},
-  mortar:   {n: 'Pipe bomb mortar', s: 'roof', cash: 450, need: {pipe: 3, spring: 4, plate: 1, hose: 1}, d: 'Lobs pipe bombs from RV storage.', gun: {ammo: 'pipebomb', rate: 1.2, range: 70, noise: 30, lob: 1, snd: 'thump'}},
-  arc:      {n: 'Arc coil', s: 'roof', cash: 800, sch: 's_arc', need: {battery: 2, wire: 12, circuit: 4, motor: 1}, d: 'Lightning that jumps between four targets. Never needs ammo.', gun: {dmg: 75, rate: .9, range: 26, noise: 25, arc: 4, snd: 'zap'}},
+  flamer:   {n: 'Flamethrower', s: 'roof', cash: 300, need: {propane: 1, hose: 3, pipe: 1, motor: 1, l_pump: 1}, d: 'Burns fuel from the RV tank. Sets crowds alight.', gun: {fuel: .05, dmg: 9, rate: .06, spread: .09, range: 17, noise: 20, flame: 1, snd: 'flame'}},
+  mortar:   {n: 'Pipe bomb mortar', s: 'roof', cash: 450, need: {pipe: 3, spring: 4, plate: 1, hose: 1, l_caps: 1}, d: 'Lobs pipe bombs from RV storage.', gun: {ammo: 'pipebomb', rate: 1.2, range: 70, noise: 30, lob: 1, snd: 'thump'}},
+  arc:      {n: 'Arc coil', s: 'roof', cash: 800, sch: 's_arc', need: {battery: 2, wire: 12, circuit: 4, motor: 1, l_coil: 1}, d: 'Lightning that jumps between four targets. Never needs ammo.', gun: {dmg: 75, rate: .9, range: 26, noise: 25, arc: 4, snd: 'zap'}},
   cargo:    {n: 'Cargo section', s: 'sec', cash: 150, need: {plate: 2, scrap: 12, bolts: 14}, d: 'A whole extra room. Adds 8 x 6 storage.', fx: {rows: 6, hull: 40, acc: -.4}},
-  medbay:   {n: 'Med bay section', s: 'sec', cash: 350, need: {plate: 1, scrap: 8, medkit: 1, cloth: 8, bolts: 10}, d: 'Heals you while you sit in the RV.', fx: {hull: 40, acc: -.4}, heal: 3},
+  medbay:   {n: 'Med bay section', s: 'sec', cash: 350, need: {plate: 1, scrap: 8, medkit: 1, cloth: 8, bolts: 10, l_cold: 1}, d: 'Heals you while you sit in the RV.', fx: {hull: 40, acc: -.4}, heal: 3},
   workshop: {n: 'Workshop section', s: 'sec', cash: 400, need: {plate: 1, scrap: 10, motor: 1, wire: 4, bolts: 14}, d: 'Craft in the field and slowly self-repair the hull.', fx: {hull: 40, acc: -.4}, bench: 1, mend: 1.2},
   tuned:    {n: 'Tuned engine', s: 'engine', cash: 200, need: {engpart: 1, oil: 2, bolts: 6}, d: 'Top speed 51 mph and stronger pull.', fx: {top: 3.8, acc: 1.8}},
-  turbo:    {n: 'Turbo diesel', s: 'engine', cash: 750, need: {engpart: 3, oil: 3, hose: 3, plate: 1}, d: 'Top speed 63 mph, and shrugs off extra weight.', fx: {top: 9, acc: 4, use: .001}},
+  turbo:    {n: 'Turbo diesel', s: 'engine', cash: 750, need: {engpart: 3, oil: 3, hose: 3, plate: 1, l_gear: 1}, d: 'Top speed 63 mph, and shrugs off extra weight.', fx: {top: 9, acc: 4, use: .001}},
   mud:      {n: 'All-terrain tires', s: 'tires', cash: 150, need: {hose: 4, spring: 2, scrap: 6}, d: 'Keeps most of your speed off the road.', fx: {offroad: .85}},
   monster:  {n: 'Studded monster tires', s: 'tires', cash: 480, need: {hose: 6, spring: 4, bolts: 24, plate: 1}, d: 'Full speed anywhere, and better grip.', fx: {offroad: 1, ram: .3}},
-  tank2:    {n: 'Long-range tank', s: 'tank', cash: 120, need: {plate: 1, hose: 2, tape: 1}, d: 'Holds 80 litres.', fx: {tank: 40}},
-  sentry:   {n: 'Sentry brain', s: 'util', cash: 600, sch: 's_sentry', need: {circuit: 5, optic: 2, wire: 6, motor: 1}, d: 'Roof weapons fire on their own while you are out looting.', sentry: 1},
+  tank2:    {n: 'Long-range tank', s: 'tank', cash: 120, need: {plate: 1, hose: 2, tape: 1, l_pump: 1}, d: 'Holds 80 litres.', fx: {tank: 40}},
+  sentry:   {n: 'Sentry brain', s: 'util', cash: 600, sch: 's_sentry', need: {circuit: 5, optic: 2, wire: 6, motor: 1, l_marine: 1}, d: 'Roof weapons fire on their own while you are out looting.', sentry: 1},
   siren:    {n: 'Decoy siren', s: 'util', cash: 120, need: {battery: 1, wire: 4, circuit: 1}, d: 'Press Q beside or inside the RV: it wails for 15 seconds and draws every scav in earshot.', siren: 1},
-  floods:   {n: 'Floodlights', s: 'util', cash: 90, need: {battery: 1, wire: 4, optic: 1}, d: 'Lights up everything around the RV at night.', floods: 1},
-  nitro:    {n: 'Nitro bottles', s: 'util', cash: 380, need: {propane: 2, hose: 2, engpart: 1}, d: 'Hold Shift while driving for a big shove. Refills over time.', nitro: 1}
+  floods:   {n: 'Floodlights', s: 'util', cash: 90, need: {l_marine: 1, wire: 4, optic: 1}, d: 'Lights up everything around the RV at night.', floods: 1},
+  nitro:    {n: 'Nitro bottles', s: 'util', cash: 380, need: {propane: 2, hose: 2, engpart: 1, l_pump: 1}, d: 'Hold Shift while driving for a big shove. Refills over time.', nitro: 1}
 };
 
 // Things the parts dealer may have. [item, weight, min, max]
