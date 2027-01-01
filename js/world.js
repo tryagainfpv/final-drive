@@ -87,19 +87,19 @@ export class World {
     }
     return t;
   }
-  // distance along a ray to the first solid or ground
-  ray(o, d, max, ground = true) {
+  // distance along a ray to the first solid or ground. Eyes and bullets go through wire fence (see), hands and bombs do not (hard)
+  ray(o, d, max, ground = true, hard = false) {
     let best = max; const m = ++this.mark || (this.mark = 1), L = Math.hypot(d.x, d.z), step = 6 / Math.max(L, .05);
     for (let t = 0; t <= best + step; t += Math.min(step, max / 2 + .5)) {
       const i = Math.floor((o.x + d.x * t) / 8), j = Math.floor((o.z + d.z * t) / 8);
-      for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const c = this.hash.get((i + a) * 4096 + j + b); if (!c) continue; for (const s of c) { if (s.m === m || s.off) continue; s.m = m; const q = slab(o, d, s); if (q >= 0 && q < best) best = q; } }
+      for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const c = this.hash.get((i + a) * 4096 + j + b); if (!c) continue; for (const s of c) { if (s.m === m || s.off || s.see && !hard) continue; s.m = m; const q = slab(o, d, s); if (q >= 0 && q < best) best = q; } }
       if (L < .05) break;
     }
     if (ground) { const st = 1.5; for (let t = st; t < best + st; t += st) { const u = Math.min(t, best); if (o.y + d.y * u < this.h(o.x + d.x * u, o.z + d.z * u)) { let a = Math.max(0, u - st), b = u; for (let k = 0; k < 6; k++) { const c = (a + b) / 2; if (o.y + d.y * c < this.h(o.x + d.x * c, o.z + d.z * c)) b = c; else a = c; } best = Math.min(best, b); break; } if (u >= best) break; } }
     return best;
   }
   // nobody sees through a hill either
-  sees(ax, ay, az, bx, by, bz) { const dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.hypot(dx, dy, dz) || 1; if (l > 7) for (let t = 3; t < l - 2; t += 3) { const k = t / l; if (ay + dy * k < this.h(ax + dx * k, az + dz * k) - .05) return false; } return this.ray({x: ax, y: ay, z: az}, {x: dx / l, y: dy / l, z: dz / l}, l, false) >= l - .05; }
+  sees(ax, ay, az, bx, by, bz, hard = false) { const dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.hypot(dx, dy, dz) || 1; if (l > 7) for (let t = 3; t < l - 2; t += 3) { const k = t / l; if (ay + dy * k < this.h(ax + dx * k, az + dz * k) - .05) return false; } return this.ray({x: ax, y: ay, z: az}, {x: dx / l, y: dy / l, z: dz / l}, l, false, hard) >= l - .05; }
   round(x, z, r, y0, y1, extra) { return this.solid(x - r, y0, z - r, x + r, y1, z + r, {r, cx: x, cz: z, ...extra}); }
   lamp(k, x, y, z, a = 0) { k.push(x, y, z, 0, a, 0); PR.lampPost(k); k.pop().as('plain'); this.round(x, z, .16, y, y + 5); this.lamps.push([x + Math.cos(a) * .95, y + 5.68, z - Math.sin(a) * .95]); }
   // ---------- buildings, drawn facing +z ----------

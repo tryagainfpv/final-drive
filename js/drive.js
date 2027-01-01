@@ -17,7 +17,7 @@ export class Drive {
     const zf = o.wheels.filter(w => w.st)[0].z, rs = o.wheels.filter(w => !w.st), zr = rs.reduce((s, w) => s + w.z, 0) / rs.length, wf = 2 * Math.min(.4, .5 - .05 * (rs.length / 2)); this.zf = zf; this.zc = zf * wf + zr * (1 - wf); this.base = zf - zr;
     const L = o.front - o.rear; this.I = new V(o.m * (L * L + 7) / 12 * .8, o.m * (L * L + 7) / 12 * .85, o.m * 14 / 12);
     this.ws = o.wheels.map((w, i) => { const F0 = o.m * G * (w.st ? wf / 2 : (1 - wf) / rs.length), mc = F0 / G; return {...w, i, dz: w.z - this.zc, F0, K: mc * 88, C: mc * 7.4, u: 0, om: 0, rot: 0, sx: 0, sy: 0, slip: 0, sl: 0, on: true, Fz: F0, s: new Array(6).fill(0), st1: 0, wx: 0, wy: 0, wz: 0, off: 0}; });
-    this.ws.forEach(w => w.o = this.ws.find(q => q !== w && q.z === w.z)); this.steer = 0; this.th = 0; this.br = 0; this.gear = 1; this.rpm = 700; this.sh = 0; this.air = 0; this.tip = 0; this.still = 0;
+    this.ws.forEach(w => w.o = this.ws.find(q => q !== w && q.z === w.z)); this.steer = 0; this.th = 0; this.br = 0; this.gear = 1; this.rpm = 700; this.sh = 0; this.air = 0; this.tip = 0; this.still = 0; this.slick = 0; // slick: the back was knocked loose and slides for that long
     // corners of the body that can touch the ground
     this.hull = []; for (const x of [-1.2, 1.2]) this.hull.push([x, .62, o.front - .1], [x, .66, o.rear + .1], [x * .95, 3.1, o.front - .9], [x * .95, 3.1, o.rear + .1], [x * .95, 3.1, (o.front + o.rear) / 2]);
   }
@@ -34,7 +34,7 @@ export class Drive {
     a.set(1, 0, 0).applyQuaternion(this.q); const beta = vf > 3 ? Math.atan2(a.dot(this.v) + this.w.y * (this.zf - this.zc), vf) : 0, lim = lerp(.62, .2, ss(3, 27, sp)), want = cl(beta * .45 * ss(3, 10, vf) + i.s * lim, -.66, .66), rt = 2.6 * dt; this.steer += cl(want - this.steer, -rt, rt);
     // pedals. The other pedal brakes first, then pulls away the other way
     let th = 0, br = 0, dir = this.dir || 1; if (i.t > .05) { if (vf < -.7) br = i.t; else { dir = 1; th = i.t; } } else if (i.t < -.05) { if (vf > .7) br = -i.t; else { dir = -1; th = -i.t; } } this.dir = dir; const hand = i.brake ? 1 : 0, park = !i.t && Math.abs(vf) < .7 ? 1 : 0; if (i.brake) { br = Math.max(br, .45); th *= .3; }
-    this.th += (th - this.th) * Math.min(1, dt * 7); this.br = br;
+    this.th += (th - this.th) * Math.min(1, dt * 7); this.br = br; this.slick = Math.max(0, this.slick - dt);
     // gears are for the ear and for the short gap in the pull when they change
     { const k = Math.max(0, vf) / this.top; if (dir < 0) this.gear = -1; else { if (this.gear < 1) this.gear = 1; if (this.sh <= 0) { const g = shift(this.gear, k); if (g > this.gear) this.sh = .26; this.gear = g; } } this.sh -= dt; const span = dir < 0 ? 7 : STE[this.gear - 1] * this.top; let om = 0; for (const w of this.ws) om += Math.abs(w.om * w.R); om /= this.ws.length; const e = cl(om / span, 0, 1.06), wr = Math.max(620 + this.th * (480 + 350 * (1 - e)), (om > .5 ? IDLE : 0) + e * PULL); this.rpm += ((this.sh > 0 ? wr * .8 : wr) - this.rpm) * Math.min(1, dt * 7); }
     const pull = power * Math.max(0, 1 - Math.pow(Math.max(0, vf * dir) / (dir > 0 ? top : 7), 1.7)) * (this.sh > 0 && dir > 0 ? .25 : 1) * (dir < 0 ? .7 : 1), N = Math.max(1, Math.ceil(dt / .0042)), h = dt / N; this.wade = this.W.tide ? cl(this.W.tide(this.p.x, this.p.z) - this.W.h(this.p.x, this.p.z), 0, 1.2) : 0;
@@ -57,7 +57,7 @@ export class Drive {
       if (w.on) {
         this.ground(hx, hz, n.y, S); t.addScaledVector(n, -t.dot(n)).normalize(); l.crossVectors(n, t); const vx = vc.dot(t), vy = vc.dot(l), sig = .32; w.vx = vx; w.vy = vy;
         w.sx = cl((w.sx + h * (w.om * R - vx) / sig) / (1 + h * Math.abs(vx) / sig), -3, 3); w.sy = cl((w.sy - h * vy / sig) / (1 + h * Math.abs(vx) / sig), -2, 2);
-        const kx = w.sx / S[1], ky = w.sy / S[2], sl = Math.hypot(kx, ky) + 1e-6, load = cl(1.1 - .1 * Fz / w.F0, .62, 1.1), Fm = S[0] * load * Fz * curve(sl, S[3]) * (w.st ? 1 : 1.06) * (w.flat ? .55 : 1); Fx = Fm * kx / sl; Fy = Fm * ky / sl; const vs = Math.hypot(w.om * R - vx, vy); w.sl = sl; w.slip = vs;
+        const kx = w.sx / S[1], ky = w.sy / S[2], sl = Math.hypot(kx, ky) + 1e-6, load = cl(1.1 - .1 * Fz / w.F0, .62, 1.1), Fm = S[0] * load * Fz * curve(sl, S[3]) * (w.st ? 1 : 1.06 * (1 - .86 * cl(this.slick * 1.6, 0, 1))) * (w.flat ? .55 : 1); Fx = Fm * kx / sl; Fy = Fm * ky / sl; const vs = Math.hypot(w.om * R - vx, vy); w.sl = sl; w.slip = vs;
         if (S[5] > 0 && vs > .1 && sl > 1.1) Fy -= S[5] * .25 * Fz * ss(1.1, 3.5, sl) * Math.min(1, Math.abs(vy) / 5) * vy / vs;   // a sliding wheel ploughs into soft ground
         const low = 1 - ss(.3, 2.2, Math.abs(vx) + Math.abs(vy)); Fy -= low * cl(vy * w.F0 * 1.1, -Fz * .45, Fz * .45); if (low > 0 && (park || hand)) Fx -= low * cl(vx * w.F0 * 1.1, -Fz * .4, Fz * .4);
         const drag = Fz * cl(vx, -1, 1) * (.012 + (w.flat ? .1 : 0) + S[4] * (.045 + .011 * Math.min(18, Math.abs(vx)))); F.addScaledVector(n, Fz).addScaledVector(t, Fx - drag).addScaledVector(l, Fy);
@@ -76,6 +76,10 @@ export class Drive {
     r.copy(p).sub(this.p); vc.crossVectors(this.w, r).add(this.v); const vn = vc.dot(k); if (vn >= 0) return 0; const inv = d => { l.crossVectors(r, d).applyQuaternion(q0.copy(this.q).invert()); return 1 / this.m + l.x * l.x / this.I.x + l.y * l.y / this.I.y + l.z * l.z / this.I.z; };
     const j = -(1 + bounce) * vn / inv(k); this.kick(r, k, j); t.copy(vc).addScaledVector(k, -vn); const tl = t.length(); if (tl > .01) { t.multiplyScalar(-1 / tl); this.kick(r, t, Math.min(mu * j, tl / inv(t))); } return -vn;
   }
+  // how easily a point of it gives way along d, and how fast that point moves
+  give(p, d) { r.copy(p).sub(this.p); l.crossVectors(r, d).applyQuaternion(q0.copy(this.q).invert()); return 1 / this.m + l.x * l.x / this.I.x + l.y * l.y / this.I.y + l.z * l.z / this.I.z; }
+  vel(p, out) { r.copy(p).sub(this.p); return out.crossVectors(this.w, r).add(this.v); }
+  push(p, d, j) { r.copy(p).sub(this.p); this.kick(r, d, j); this.still = 0; }
   kick(p, d, j) { this.v.addScaledVector(d, j / this.m); l.crossVectors(p, d).multiplyScalar(j).applyQuaternion(q0.copy(this.q).invert()); l.x /= this.I.x; l.y /= this.I.y; l.z /= this.I.z; this.w.add(l.applyQuaternion(this.q)); }
 }
 // a turned rectangle A {x, z, yaw, hx, hz} against an upright box or a circle. Gives depth, the way out for A, and where they touch

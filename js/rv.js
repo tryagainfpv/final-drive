@@ -217,8 +217,8 @@ export class RV {
   show(id) { showPart(this.v, this.parts[id]); }
   // the nearest door somebody could reach from here
   door(x, z, r = 1.5) { let b = r, n = -1; DOORS.forEach((q, i) => { const [a, c] = this.at(q.x, q.z), d = Math.hypot(a - x, c - z); if (d < b) { b = d; n = i; } }); return n; }
-  // the body as a row of round posts, for other RVs to bump into
-  posts() { const l = this.ps = this.ps || Array.from({length: 4}, () => ({r: 1.3, rv: this})), a = this.v.rear + 1.2, b = this.v.front - 1.2; l.forEach((q, i) => { [q.cx, q.cz] = this.at(0, a + (b - a) * i / 3); q.y0 = this.y; q.y1 = this.y + 3; }); return l; }
+  // the body as a turned box, for other RVs to run into
+  box() { const b = this.bx = this.bx || {rv: this, o: {}}, o = b.o, [x, z] = this.at(0, this.mid); o.x = x; o.z = z; o.a = 1.27; o.b = this.len / 2; o.yaw = this.yaw; o.c = Math.cos(this.yaw); o.s = Math.sin(this.yaw); b.y0 = this.y; b.y1 = this.y + 3; return b; }
   get speed() { return this.f; }
   // in: t throttle -1..1, s steer -1..1, brake, boost. on: callbacks for hits
   step(dt, i, on) {
@@ -227,8 +227,8 @@ export class RV {
     this.read(); const sp = Math.hypot(d.v.x, d.v.z); if (!this.dead) this.fuel = Math.max(0, this.fuel - sp * dt * s.use * (nit ? 2 : 1)); this.thr = d.th; this.nit = nit; this.rpm = d.rpm; this.gear = d.gear;
     if (d.still < .6) { // walls, trees, wrecks
       const A = {x: 0, z: 0, yaw: this.yaw, hx: 1.27, hz: this.len / 2}; for (let pass = 0; pass < 2; pass++) { [A.x, A.z] = this.at(0, this.mid); let any = 0;
-        for (const q of [...W.near(A.x, A.z, this.len / 2 + 1.4), ...(W.cars || []).filter(q => q.rv !== this && Math.hypot(q.cx - A.x, q.cz - A.z) < this.len / 2 + 3)]) {
-          if (q.off || q.y1 < this.y + .42 || q.y0 > this.y + 3.1) continue; const h = touch(A, q, hitQ); if (!h) continue; const px = h.px, pz = h.pz; if (on.solid(q, sp, px, pz)) continue; any = 1; nq.set(h.nx, 0, h.nz); pq.set(px, d.p.y - .1, pz); const dep = Math.min(h.d, 1.2); d.p.x += h.nx * dep; d.p.z += h.nz * dep; A.x += h.nx * dep; A.z += h.nz * dep; d.still = 0;
+        for (const q of [...W.near(A.x, A.z, this.len / 2 + 1.4), ...(W.rigs || []).filter(r => r !== this && !r.out && Math.hypot(r.x - A.x, r.z - A.z) < this.len / 2 + r.len / 2 + 3).map(r => r.box())]) {
+          if (q.off || q.y1 < this.y + .42 || q.y0 > this.y + 3.1) continue; const h = touch(A, q, hitQ); if (!h) continue; const px = h.px, pz = h.pz; if (q.rv) { if (on.rig) on.rig(q.rv, h, pass); [A.x, A.z] = this.at(0, this.mid); any = 1; continue; } if (on.solid(q, sp, px, pz)) continue; any = 1; nq.set(h.nx, 0, h.nz); pq.set(px, d.p.y - .1, pz); const dep = Math.min(h.d, 1.2); d.p.x += h.nx * dep; d.p.z += h.nz * dep; A.x += h.nx * dep; A.z += h.nz * dep; d.still = 0;
           const v = d.hit(pq, nq, .12, .28); if (v > 3 && !pass) on.crash(v, px, pz);
         } if (!any) break; }
       const e = W.lim, p = d.p; if (Math.abs(p.x) > e) { p.x = Math.sign(p.x) * e; if (p.x * d.v.x > 0) d.v.x *= -.2; } if (Math.abs(p.z) > e) { p.z = Math.sign(p.z) * e; if (p.z * d.v.z > 0) d.v.z *= -.2; } this.read();

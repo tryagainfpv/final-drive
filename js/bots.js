@@ -38,6 +38,8 @@ export class Crews {
   robbed(i) { const c = this.l.find(c => c.rv.i === i); if (!c || c.st === 'over') return; const r = c.rv; c.st = 'stray'; c.goal = null; c.goals = []; c.welder = null; c.rv = {i, x: r.x, z: r.z, y: r.y, yaw: r.yaw, v: {front: r.v.front, rear: r.v.rear, turrets: []}, parts: {}, hull: 1, st: {hull: 1}, d: r.d, at: r.at, local: r.local, gap: r.gap, out: 1, gone: 1}; c.kit = []; for (const o of c.up) if (o.st === 'seek') o.st = 'idle'; }
   // somebody is breaking into one of their RVs
   alarm(i) { const c = this.l.find(c => c.rv.i === i); if (!c || c.st === 'over' || c.st === 'stray') return; if (c.st === 'wait' || c.st === 'drive' && c.v < .6) { c.out(); c.st = 'stand'; c.tm = 0; c.aim(c.rv.x, c.rv.z, c.rv.y); } c.eject(); c.rush(); }
+  // another RV ran into theirs
+  rammed(rv, by, v) { const c = this.l.find(c => c.rv === rv); if (c && c.st !== 'over' && c.st !== 'stray') c.rammed(by, v); }
   step(dt) { if (this.R.N.waiting) return; for (const c of this.l) if (c.st !== 'over') c.step(dt); }
 }
 class Crew {
@@ -60,13 +62,13 @@ class Crew {
   on(s) { const L = this.L, P = this.path; let lo = 0, hi = L.length - 1; s = cl(s, 0, L[hi]); while (hi - lo > 1) { const m = lo + hi >> 1; if (L[m] <= s) lo = m; else hi = m; } const u = (s - L[lo]) / (L[hi] - L[lo] || 1); return [P[lo][0] + (P[hi][0] - P[lo][0]) * u, P[lo][1] + (P[hi][1] - P[lo][1]) * u]; }
   dir(s) { const E = this.L[this.L.length - 1], a = this.on(Math.max(0, Math.min(E - 7, s - 3))), b = this.on(Math.min(E, Math.max(7, s + 4))); return Math.atan2(b[0] - a[0], b[1] - a[1]); }
   roll(dt) {
-    const rv = this.rv, left = this.L[this.L.length - 1] - this.s, y0 = this.dir(this.s), bend = Math.max(...[8, 16, 26].map(d => Math.abs(wrap(this.dir(this.s + d) - y0)) / (d + 6))); let top = Math.min(rv.st.top * .8, 16, Math.sqrt(3.4 / Math.max(.004, bend))); top = Math.min(top, Math.sqrt(Math.max(0, left - .5) * 5)); if (rv.dead || rv.fuel <= 0) top = 0;
-    for (const o of this.R.rvs) if (o !== rv && !o.out) { const [x, z] = rv.local(o.x, o.z); if (z > 0 && z < 17 && Math.abs(x) < 2.9) { top = 0; if (this.v < 1) this.jam = (this.jam || 0) + dt; } } if (this.jam > 1.5 && left < 80 && !this.leaving) { this.jam = 0; return true; } if (this.jam > 2.5) { top = 6; this.side = 5.2; if (this.jam < 3) this.jam = 3; this.jam += dt; if (this.jam > 11) { this.jam = 0; this.side = 0; } } this.v += cl(top - this.v, -7 * dt, 3.6 * dt); if (this.v < .05 && top <= .3) this.v = 0;
+    const rv = this.rv, left = this.L[this.L.length - 1] - this.s, y0 = this.dir(this.s), bend = Math.max(...[8, 16, 26].map(d => Math.abs(wrap(this.dir(this.s + d) - y0)) / (d + 6))); const run = this.flee > this.R.time; let top = Math.min(rv.st.top * (run ? .95 : .8), run ? 22 : 16, Math.sqrt((run ? 4.6 : 3.4) / Math.max(.004, bend))); top = Math.min(top, Math.sqrt(Math.max(0, left - .5) * 5)); if (rv.dead || rv.fuel <= 0) top = 0;
+    for (const o of this.R.rvs) if (o !== rv && !o.out) { const [x, z] = rv.local(o.x, o.z); if (z > 0 && z < 17 && Math.abs(x) < 2.9) { top = 0; if (this.v < 1) this.jam = (this.jam || 0) + dt; } } if (run && this.jam > 1.3) { this.jam = 0; this.stop(); return false; } if (this.jam > 1.5 && left < 80 && !this.leaving) { this.jam = 0; return true; } if (this.jam > 2.5) { top = 6; this.side = 5.2; if (this.jam < 3) this.jam = 3; this.jam += dt; if (this.jam > 11) { this.jam = 0; this.side = 0; } } this.v += cl(top - this.v, -7 * dt, 3.6 * dt); if (this.v < .05 && top <= .3) this.v = 0;
     this.s += this.v * dt; const f = Math.exp(-this.v * dt / 7), p = this.on(this.s); this.off = this.off.map(v => v * f); this.turnIn *= f; this.sd = (this.sd || 0) + cl((this.side || 0) - (this.sd || 0), -2.2 * dt, 2.2 * dt); const yaw = this.dir(this.s) + this.turnIn, y = rv.d.p.y; q0.copy(rv.d.q); rv.d.steer = cl(wrap(this.dir(this.s + 6) - yaw), -.5, .5); this.set(p[0] + this.off[0] - Math.cos(yaw) * this.sd, p[1] + this.off[1] + Math.sin(yaw) * this.sd, yaw, q0, y, dt); rv.fuel = Math.max(1, rv.fuel - this.v * dt * rv.st.use * .5); return left < 1;
   }
   set(x, z, yaw, q, y, dt) { const rv = this.rv, d = rv.d; d.place(x, z, yaw); if (q) { d.q.copy(q.slerp(d.q, Math.min(1, dt * 7))); d.p.y = y + (d.p.y - y) * Math.min(1, dt * 9); } d.v.set(Math.sin(yaw) * this.v, 0, Math.cos(yaw) * this.v); d.still = 0; for (const w of d.ws) { w.rot += this.v * dt / w.R; if (w.st) w.st1 = d.steer; } rv.read(); rv.thr = this.v > .5 ? .45 : 0; [this.gr, rv.rpm] = revs(this.gr || 1, this.v / 21); rv.pose(); if (this.v > 4) this.R.H.noise(rv.x, rv.z, 34); }
-  out() {
-    const H = this.R.H, rv = this.rv, n = this.kit.length; this.v = 0; this.set(rv.x, rv.z, rv.yaw, null, 0, 0);
+  out(as = 0) {
+    const H = this.R.H, rv = this.rv, n = this.kit.length; this.v = 0; if (!as) this.set(rv.x, rv.z, rv.yaw, null, 0, 0); else if (!(rv.loose > 0)) rv.loose = .6;
     // who stays: one inside if there is a gun on the roof that still works, and one or two outside to watch the RV
     const gun = rv.v.turrets.some(t => !t.out) && (n > 2 || n === 2 && R() < .5) ? 1 : 0, kit = this.kit; this.kit = gun ? kit.splice(R() * n | 0, 1) : []; rv.crew = this.kit.length; const k = kit.length, keep = k > 3 && R() < .45 ? 2 : k > 2 || gun && k > 1 && R() < .35 ? 1 : 0; kit.forEach((q, i) => this.step_out(q, i, i >= k - keep));
   }
@@ -86,8 +88,27 @@ class Crew {
     const W = this.R.W, p = this.place, L = W.boxes.filter(b => !b.body && b.kind !== 'drop' && !b.loose && !b.gone && !b.lock && (p.road ? Math.hypot(b.x - p.x, b.z - p.z) < p.r + 5 : W.within(p, b.x, b.z))), o = []; let at = this.gate && !p.road ? {x: this.gate.x - this.gate.nx * 14, z: this.gate.z - this.gate.nz * 14} : this.rv; if (this.gate && !p.road) o.push({x: at.x, z: at.z, y: W.h(at.x, at.z), pass: 1});
     for (let n = p.road ? 3 : 7 + Math.floor(R() * 6); n > 0 && L.length; n--) { L.sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z)); const b = L.splice(Math.floor(R() * Math.min(L.length, 7)), 1)[0]; o.push({b, x: b.x, z: b.z, y: W.floor(b.x, b.z, b.y - .4)}); at = b; } if (this.gate && !p.road) o.push({...o[0]}); this.goals = o;
   }
+  // ---------- hit by another RV. On the move they fight the wheel and try to get away. Spun round or stopped, they get out and shoot ----------
+  rammed(by, v) {
+    const rv = this.rv, R = this.R; if (v < .9) { rv.loose = Math.max(rv.loose || 0, .25); return; } this.foe = by; this.foeT = R.time; rv.loose = Math.max(rv.loose || 0, Math.min(2, .7 + v * .12));
+    if (this.st === 'drive') { if (!this.halt) this.flee = R.time + 22; } else if (this.st === 'wait') { this.v = 0; this.stop(); } else if (v > 1.6) { this.rush(); this.angry(26); }
+  }
+  // everybody near hears where that came from
+  angry(r) { const f = this.foe; if (!f || this.R.time - this.foeT > 12) return; for (const o of this.up) if (o.st !== 'fight' && Math.hypot(o.x - f.x, o.z - f.z) < r + 30) { o.st = 'seek'; o.tx = f.x + rnd(-2, 2); o.tz = f.z + rnd(-2, 2); o.think = rnd(8, 14); o.stun = Math.max(o.stun || 0, rnd(.1, .5)); } }
+  stop() { const rv = this.rv; this.halt = this.sting = this.spun = this.turning = 0; this.v = 0; this.out(1); this.st = 'stand'; this.tm = 0; this.aim(rv.x, rv.z, rv.y); this.angry(40); }
+  // back on the rails from wherever it stands now
+  rejoin(s = this.nearS(160)) { const rv = this.rv, a = this.on(s); this.s = s; this.off = [rv.x - a[0], rv.z - a[1]]; this.spun = 0; this.turnIn = wrap(rv.yaw - this.dir(s)); this.v = Math.max(0, rv.f); this.sd = this.side = 0; return [Math.hypot(...this.off), Math.abs(this.turnIn)]; }
+  nearS(r) { const E = this.L[this.L.length - 1]; let b = 1e9, k = this.s; for (let s = Math.max(0, this.s - r); s <= Math.min(E, this.s + r); s += 2) { const a = this.on(s), d = Math.hypot(a[0] - this.rv.x, a[1] - this.rv.z); if (d < b) { b = d; k = s; } } return k; }
+  // off the rails: real wheels, and somebody at the wheel who tries to get it straight again. False: it goes nowhere any more
+  slide(dt) {
+    const rv = this.rv, s = this.nearS(40), e = wrap(rv.yaw - this.dir(s)), a = this.on(s), off = Math.hypot(rv.x - a[0], rv.z - a[1]), [tx, tz] = this.on(s + (this.turning ? 13 : 11)), [lx, lz] = rv.local(tx, tz), aim = Math.atan2(lx, lz), d = rv.d, sp = Math.hypot(d.v.x, d.v.z), T = this.turning; this.s = s; this.v = Math.max(0, rv.f); rv.loose = Math.max(0, rv.loose - dt); this.lt = (this.lt || 0) + dt;
+    if (!T && (Math.abs(e) > 1 || off > 12)) this.spun = 1; let t = 1, st = d.slick > 0 ? cl(aim * .6, -.3, .3) : cl(aim * 1.7, -1, 1), br = 0; /* caught out, he steers too late */ if (T) { this.turning -= dt; t = Math.abs(aim) > .9 ? .55 : .8; this.bk = this.bk > 0 ? this.bk - dt : 0; this.stk = sp < .5 ? (this.stk || 0) + dt : 0; if (this.stk > 1.1) { this.bk = 1.9; this.stk = -.6; } if (this.bk > 0) { t = -.7; st = -Math.sign(aim || 1); } } else if (this.spun) { t = 0; br = 1; }
+    rv.step(dt, {t: rv.dead ? 0 : t, s: st, brake: br}, this.R.hits(rv)); if (Math.abs(rv.f) > 3) this.R.H.noise(rv.x, rv.z, 34);
+    if (T) { if (Math.abs(e) < .3 && off < 4.5 || this.turning <= 0) { this.turning = 0; this.rejoin(s); } return !rv.dead; }
+    if (this.spun) return !(sp < 2 || this.lt > 6); if (sp < 1.1 && rv.loose <= 0) return false; if (rv.loose <= 0) { if (Math.abs(e) < .35 && Math.abs(d.w.y) < .45 && off < 8) { this.rejoin(s); this.lt = 0; } else if (this.lt > 7) return false; else rv.loose = .2; } return true;
+  }
   step(dt) {
-    const rv = this.rv, H = this.R.H; this.men = this.men.filter(o => H.l.includes(o)); const alive = this.up, hurt = this.men.filter(o => o.down > 0 && !o.dead), team = alive.filter(o => !o.keep), hot = alive.some(o => o.st === 'fight'), busy = team.some(o => o.st === 'fight'); this.tm += dt;
+    const rv = this.rv, H = this.R.H; if (rv.loose > 0 && this.st !== 'drive' && this.st !== 'stray') { rv.step(dt, {t: 0, s: 0, brake: 1}, this.R.hits(rv)); if (rv.d.v.length() < .12) rv.loose = Math.max(0, rv.loose - dt); } this.men = this.men.filter(o => H.l.includes(o)); const alive = this.up, hurt = this.men.filter(o => o.down > 0 && !o.dead), team = alive.filter(o => !o.keep), hot = alive.some(o => o.st === 'fight'), busy = team.some(o => o.st === 'fight'); this.tm += dt;
     if (!alive.length && hurt.length) { if (this.kit.length) this.eject(); else for (const o of hurt) o.down = Math.min(o.down, .01); }
     if (!alive.length && !hurt.length && !this.kit.length) { this.st = 'over'; if (!rv.gone) { rv.bot = 0; rv.crew = 0; rv.d.v.set(0, 0, 0); } return; } if (this.st === 'stray') { this.aid(dt, alive, hurt); return; }
     // only the one at the roof gun is left: he waits a little, then drives home alone
@@ -97,10 +118,11 @@ class Crew {
     else if (this.st === 'drive') {
       // shot at: once may be a stray bullet. More than that, and they stop and get out, unless they are on their way home and the RV still runs
       const hit = rv.hurtT && this.R.time - rv.hurtT < .5; this.sting = Math.max(0, (this.sting || 0) + (hit ? dt : -dt * .25)); const lame = Object.values(rv.parts).filter(p => p.id[0] === 'w' && p.off).length > 1 || rv.parts.engine && rv.parts.engine.off;
+      if (!this.halt && (rv.loose > 0 || this.turning > 0 || this.spun)) { if (!this.slide(dt)) this.stop(); return; } this.lt = 0;
       if (rv.dead || this.halt || this.sting > 1.3 && (!this.leaving || lame)) { this.halt = 1; this.v = Math.max(0, this.v - dt * 9); this.set(rv.x, rv.z, rv.yaw, null, 0, dt); if (this.v <= .1) { this.halt = this.sting = 0; this.out(); this.st = 'stand'; this.tm = 0; this.aim(rv.x, rv.z, rv.y); } return; }
       if (this.roll(dt)) { this.v = 0; if (this.leaving) { this.st = 'over'; rv.bot = 0; this.R.N.on_leave({i: rv.i}, this.R.me); return; } this.out(); this.plan(); this.st = 'loot'; this.since = this.R.time; this.turn(); }
     } else if (this.st === 'stand') { // the RV was stopped by somebody. See him off first, mend what is broken, then carry on
-      if (hot || hurt.length) this.tm = 0; if (this.tm > 14 && !(this.broken() && this.tm < 60)) { if (rv.dead) this.R.tend(rv, 'patch', 0); if (alive.every(o => Math.hypot(o.x - rv.x, o.z - rv.z) < 9) || this.tm > 75) { this.back(); if (this.path) this.st = 'drive'; else this.next(); } }
+      if (hot || hurt.length) this.tm = 0; if (this.tm > 14 && !(this.broken() && this.tm < 60)) { if (rv.dead) this.R.tend(rv, 'patch', 0); if (alive.every(o => Math.hypot(o.x - rv.x, o.z - rv.z) < 9) || this.tm > 75) { this.back(); if (this.path) { this.st = 'drive'; const [o, e] = this.rejoin(); if (o > 3 || e > .5) this.turning = 15; } else this.next(); } }
     } else if (this.st === 'loot') {
       if (this.R.time - this.since > 280 && !busy && !hurt.length) { this.since = 1e9; this.turn(1); return; } this.unseen(dt); if (rv.hurtT && this.R.time - rv.hurtT < 1) this.rush(); const L = this.lead, g = this.goal; if (this.st !== 'loot') return; if (!team.length) { if (!hurt.length) this.turn(1); return; } if (!g) return; if (busy || g.aid) { this.tm = Math.max(0, this.tm - dt); this.was = busy; return; } if (this.was) { this.was = 0; this.spoils(L); return; }
       const d = Math.hypot(L.x - g.x, L.z - g.z), here = d < (g.pass ? 5 : 1.9) && Math.abs(L.y - g.y) < 1.8; if (here && g.pass) return this.turn(); if (here) { this.dig += dt; if (g.b) L.busy = .2; if (this.dig > (g.b && g.b.body ? 4 : 6) + (g.b ? g.b.n.length % 3 : 0)) { this.take(L, g.b); this.turn(); } } else if (this.tm > 55) this.turn();

@@ -61,6 +61,7 @@ Press **Go**, start a lobby and send the invite link or the five-letter code. Up
 - Hold V to talk. In the lobby only your team hears you. Out there everybody within about 60 meters does, quieter the further away they are, unless you switch to your team with T. The lobby also has a text chat for everybody.
 - While somebody of your team is still up, you go down instead of dying, and they can get you back up. Every time you have less time.
 - Another crew's empty RV can be broken into with a crowbar. It takes 9 seconds and it is loud. That gets you its storage. To drive it away you need a hot-wiring kit at the driver's door: 12 seconds, loud, one use. Look for one in tool and electronics loot, buy it from Pell or Static, or build it at the bench. A crew can only keep one RV running, so the moment you take another, your old one stops for good. Get the new one out and it belongs to whoever brought your team's RV.
+- RVs shove each other around. Hit one behind its back wheels while it is moving and it spins. A computer crew tries to get away when you bump it. Spun out, stopped or hit while parked, it gets out and fights.
 - What somebody packed goes back to him, whoever brings it out. What you found is split evenly once everybody has said OK. Click what you do not want.
 
 The host's computer runs the raid, so the host should stay until everybody is done. Players connect straight to each other, and the free public PeerJS server only introduces them. Some strict networks, such as schools and offices, block that.
