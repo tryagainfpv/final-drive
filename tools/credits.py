@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+"""credits.py SRC: writes SOUNDS.md from the list of recordings that tools/sounds.py really used"""
+import json, os, re, sys, glob, collections
+H = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); R = sys.argv[1] if len(sys.argv) > 1 else '/home/claude'; U = sorted(set(x for l in json.load(open(H + '/tools/sounds_used.json')).values() for x in l))
+by, free, packs = collections.OrderedDict(), collections.OrderedDict(), collections.Counter(); bad = []
+def cc(p):
+    d = os.path.dirname(R + '/' + p)
+    while d.startswith(R + '/fris0uman'):
+        for c in glob.glob(d + '/credits.md'):
+            for l in open(c, encoding='utf8'):
+                q = [x.strip().strip('*') for x in l.split('|')]
+                if len(q) > 4 and q[1].rstrip() == os.path.basename(p): return q[2], q[3].strip('* '), q[4]
+        d = os.path.dirname(d)
+for p in U:
+    if p.startswith('fris0uman'):
+        q = cc(p)
+        if not q: bad.append(p); continue
+        a, l, u = q; (free if 'CC0' in l or 'CC 0' in l else by if 'CC BY' in l or 'CC-BY' in l else bad.append(p) or free).setdefault((a, l), []).append((os.path.basename(p), u))
+    elif 'restrained-firearms' in p: by.setdefault(('Restrained Firearms Soundpack / https://envalid.com', 'CC BY 4.0'), []).append((os.path.basename(p).replace('Restrained Freedom - ', ''), ''))
+    elif 'sidekick' in p: packs['gun'] += 1
+    elif 'lavender' in p: packs[p.split('/')[2]] += 1
+    elif 'opengameart' in p: packs['oga:' + p.split('/')[2]] += 1
+    elif 'synth' not in p: bad.append(p)
+if bad: raise SystemExit('no licence found: ' + ', '.join(bad))
+o = ['# Where the sounds come from', '', 'Every recording in `assets/snd` was cut, cleaned, mixed and levelled for this game by `tools/sounds.py`. The gunshots are real shots mixed with a computed one. The RV engines are computed while you play.', '', '## Used under Creative Commons Attribution', '', 'These need to be named, and stay under their own licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) or [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). All of them were changed: cut, mixed and levelled.', '']
+for (a, l), f in by.items():
+    L = []; [L.append(u) for _, u in f if u.startswith('http') and u not in L]; o.append(f"- **{a}** ({l.replace('CC-BY', 'CC BY')}): {', '.join(sorted(set(re.sub(r'[-_ ]*[0-9]+(?=[.]|$)', '', n).rsplit('.', 1)[0].replace('_', ' ') for n, _ in f)))}" + (' — ' + ' '.join(L) if L else ''))
+o += ['', '## Free of any conditions (CC0)', '', 'Nobody has to be named here. Thank you all the same.', '', '- [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) by Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney: every gunshot', '- [Kenney](https://kenney.nl): ' + ', '.join(k.replace('kenney_', '') for k in packs if k.startswith('kenney')), '- Sound packs by bb: ' + ', '.join(k for k in packs if k[:2].lower() == 'bb' or k.startswith('Micro'))]
+for (a, l), f in free.items(): L = []; [L.append(u) for _, u in f if u.startswith('http') and u not in L]; o.append(f'- {a}: ' + ' '.join(L[:12]))
+o += ['- From OpenGameArt: ' + ', '.join(f"[{k[4:].replace('-', ' ')}](https://opengameart.org/content/{k[4:]})" for k in sorted(packs) if k.startswith('oga:')), '', 'Many of the Freesound recordings were found through the [CC-Sounds](https://github.com/Fris0uman/CDDA-Soundpacks) collection.', '']
+open(H + '/SOUNDS.md', 'w').write('\n'.join(o)); print('\n'.join(o)[:6000])

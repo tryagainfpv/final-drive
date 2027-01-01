@@ -27,6 +27,7 @@ export const GUNS = {
   cqb:      {blast: .5, low: .6, sub: [180, 72, 56, .68], barrel: .25, ring: .6, gas: [1.3, 14, 84], bright: 9800, crack: .7, act: [18, 50, .22, 1.08], drive: 3.4, as: 'carbine', lv: .96},
   battle:   {blast: .64, low: 1.0, sub: [142, 48, 98, 1.02], barrel: .4, ring: .62, gas: [1.2, 17, 110], bright: 8600, crack: .95, act: [26, 70, .28, .78], drive: 3.8, as: 'rifle', lv: 1.08},
   proto:    {blast: .34, low: .9, sub: [320, 60, 120, 1.1], barrel: .3, ring: .74, gas: [.6, 8, 60], bright: 11000, crack: 1.3, act: [10, 26, .3, 1.9], drive: 3, as: 'carbine', lv: .88},
+  hushs:     {blast: .26, low: .22, sub: [150, 62, 28, .3], barrel: .24, ring: .22, gas: [1.0, 15, 46], bright: 1900, crack: 0, act: [15, 41, .55, 1.05], drive: 1.5, tail: [.07, .4], lv: .34},
   hushr:    {blast: .34, low: .34, sub: [140, 54, 40, .42], barrel: .34, ring: .24, gas: [1.05, 18, 60], bright: 2300, crack: .5, act: [20, 56, .4, .9], drive: 1.7, tail: [.12, .6], lv: .42},
   scatter:  {blast: 1.2, low: 1.55, sub: [102, 34, 175, 1.5], barrel: .5, ring: .66, gas: [1.2, 34, 180], bright: 4400, crack: 0, act: [40, 120, .3, .5], drive: 4, tail: [.6, 2.2], lv: 1.15}
 };

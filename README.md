@@ -82,4 +82,6 @@ Built with [three.js](https://threejs.org) (MIT license).
 
 The siren is a recording of a real one: [siren_low.wav](https://freesound.org/people/UncleSigmund/sounds/117118/) by UncleSigmund on Freesound (public domain, CC0).
 
+Nearly every other sound is a recording too: real guns, reloads, footsteps, birds, food. Who made which one, with links and licenses, is in [SOUNDS.md](SOUNDS.md).
+
 People walk, run and sneak with recorded movement from the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), which is free to use. The database was created with funding from NSF EIA-0196217.

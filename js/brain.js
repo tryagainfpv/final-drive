@@ -1,5 +1,6 @@
 // How they fight. Each of them looks for something to stand behind, shoots from there and comes out only for a reason. A squad shares what it knows:
 // some keep your head down while one of them moves, closer or round your side. Scavs do a bit of this, soldiers most of it, other crews all of it and fast.
+import {kindOf} from './sfx.js';
 import {rect} from './geo.js';
 import {at as sndAt} from './audio.js';
 const cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, rnd = (a, b) => a + Math.random() * (b - a), hyp = Math.hypot, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -74,7 +75,7 @@ export class Brain {
     const b = o.bn; if (age < .7) { b.st = 'new'; b.c = null; return; } const P = b.path, i = b.pi || 0; if (!P || i >= P.length || this.t > b.till) { g.clear = this.t; b.st = 'new'; b.c = null; return; } const q = P[i], dx = q[0] - o.x, dz = q[1] - o.z, d = hyp(dx, dz); if (d < .8) b.pi = i + 1; out.mx = dx / (d || 1); out.mz = dz / (d || 1); out.sp = 2.7; o.aiming = true; out.face = D < 14 || i >= P.length - 2 ? aim : Math.atan2(dx, dz); if (o.los) { b.st = 'new'; b.c = null; }
     if ((b.pt = (b.pt || .9) - dt) < 0) { b.pt = .9; if (b.px !== undefined && hyp(o.x - b.px, o.z - b.pz) < .3) { b.st = 'new'; b.c = null; } b.px = o.x; b.pz = o.z; }
   }
-  load(o) { o.rel = o.gun.reload * (1.35 - skill(o) * .12); o.mag = o.gun.mag; o.burst = 0; sndAt('reload', o.x, o.z, .8, o.y + 1.3); }
+  load(o) { o.rel = o.gun.reload * (1.35 - skill(o) * .12); o.mag = o.gun.mag; o.burst = 0; sndAt('reload_' + kindOf(o.gun), o.x, o.z, .8, o.y + 1.3); }
   // pulls the trigger when the gun is on him. In bursts: long ones close by, single shots far off
   shoot(o, T, dt, c, K, loose = 1) {
     o.aiming = true; if (o.rel > 0) return 0; if (o.mag <= 0) { this.load(o); return 0; } const face = Math.atan2(T.x - o.x, T.z - o.z), d = hyp(T.x - o.x, T.z - o.z); o.aimT += dt; if (o.cd > 0 || o.stun > 0 || Math.cos(face - o.yaw) < .97) return 0; const G = o.gun; if (o.burst <= 0) o.burst = G.pellets || G.rate > .8 ? 1 : G.auto ? Math.round((d < 11 ? rnd(5, 9) : d < 28 ? rnd(3, 6) : rnd(2, 4)) * K.burst) : Math.floor(rnd(1, 4)); o.burst--; o.mag--; const hot = 1 + Math.min(1, Math.max(0, (T.hot || 0) - 1) * .13);

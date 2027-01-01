@@ -271,3 +271,4 @@ kbd,#prompt kbd,#map kbd,.hint kbd{font:800 13px/1 Saira,Arial;background:#d9d4c
 @media(max-height:780px){.coach,.coach:not(#x){height:76px}.win,.win:hover{height:44px;font-size:19px}.goer,.goer:hover{height:54px;font-size:29px}.odo9 i{height:30px;width:19px;font-size:21px}}
 @media(max-width:1150px){.win,.win:hover{min-width:0;padding:2px 16px 0}.goer,.goer:hover{min-width:130px}}
 .inv .stat b{white-space:nowrap}.crew{padding:16px}
+.cred9{font-size:14px;line-height:1.5;opacity:.72;max-width:68ch;margin:6px 0 0}
