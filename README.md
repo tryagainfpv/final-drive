@@ -18,7 +18,7 @@ This is a prototype. Progress is saved in your browser.
 - An RV you can lengthen, armor and arm between raids
 - Grid inventory, crafting, trading, and 12 each of backpacks and armor
 - Scavs who guard their ground. How many goes by how many of you there are in a crew: alone you meet 5 to 10 at a big place, four friends meet 11 to 20. The other crews are as large as the largest crew of players. Shoot, and somebody runs for the siren on its post at the gate, which brings them all out. Stop him, or switch it off at the box. A couple stay inside and wait for you
-- Robot dogs with a machine gun on their back. They sweep the ground with a wide laser. Whoever it falls on sees it close to a single line, and then they fire a few rounds and have to find you again. Get behind something before the line is thin
+- Robot dogs with a laser: their bodies bounce bullets, so shoot the orange joints until they hobble, or the red eye to blind them for a moment. Scanner drones that lose a propeller first and then come looking for you. A powered suit with red tanks, and a big guy who soaks up bullets
 - Scanner drones that circle the outside of the walled places. Stay out of the square of light, or shoot them down. If they see you, the siren goes off and they follow you
 - A powered suit at the army base and the freight depot. When the alarm sounds, somebody climbs in. A tank on an arm takes out its machine gun or its flamethrower, one on a leg makes it limp, all four shut it down, and the big one on its back blows it up
 - Army gear at the army base and the helicopter crashes, and hardly ever anywhere else
