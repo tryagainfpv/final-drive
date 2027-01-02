@@ -119,3 +119,5 @@ Nearly every other sound is a recording too: real guns, reloads, footsteps, bird
 The lettering on the signs is Rye, Alfa Slab One, Black Ops One, Lobster, Monoton, Bungee, Staatliches and Righteous (SIL Open Font License) and Permanent Marker (Apache License 2.0). The licenses lie next to the fonts in `vendor/fonts`.
 
 People walk, run and sneak with recorded movement from the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), which is free to use. The database was created with funding from NSF EIA-0196217.
+
+The sprint comes from the [Microsoft Rocketbox library](https://github.com/microsoft/Microsoft-Rocketbox) (MIT license, see `vendor/Microsoft-Rocketbox.LICENSE.txt`).
