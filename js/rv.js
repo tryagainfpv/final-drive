@@ -1,6 +1,6 @@
 // The RV: a model built from what is bolted on, and arcade driving over real ground.
 import {body, warm} from './skin.js';
-import {THREE, Kit, paint, glow, circ, rrect} from './gfx.js';
+import {sooty, THREE, Kit, paint, glow, circ, rrect} from './gfx.js';
 import {MODS, ITEMS} from './data.js';
 import {rvStats} from './inv.js';
 import {Drive, touch} from './drive.js';
@@ -197,6 +197,8 @@ export class RV {
     this.d = new Drive({W, m: 5400 + n * 1500 + Math.max(0, s.hull - 300) * 2.2, front: this.v.front, rear: this.v.rear, w: 1.3, acc: s.acc, top: s.top, off: Math.max(0, Math.min(1, (s.offroad - .55) / .45)), wheels: this.v.wheels.map(w => ({x: w.h.position.x, z: w.h.position.z, R: w.R, st: w.st}))}); this.redo();
   }
   get vx() { return this.d.v.x; } set vx(v) { this.d.v.x = v; this.d.still = 0; } get vz() { return this.d.v.z; } set vz(v) { this.d.v.z = v; this.d.still = 0; }
+  // how burnt it looks, 0 to 1
+  scorch(k) { if (k <= 0) { if (this.soot9) { const q = this.soot9; this.v.g.traverse(m => { if (m.material === q) m.material = paint; else if (m.material === glow) m.visible = true; }); q.dispose(); this.soot9 = null; } return; } if (!this.soot9) { const q = this.soot9 = sooty(1); this.v.g.traverse(m => { if (m.isMesh && m.material === paint) m.material = q; }); } this.v.g.traverse(m => { if (m.material === glow) m.visible = k < .2 || !this.dead; }); this.soot9.k9.value.x = k; }
   place(x, z, yaw) { this.d.place(x, z, yaw); this.read(); this.pose(); }
   at(lx, lz) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); return [this.x + lx * c + lz * s, this.z - lx * s + lz * c]; }
   local(x, z) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw), dx = x - this.x, dz = z - this.z; return [dx * c - dz * s, dx * s + dz * c]; }

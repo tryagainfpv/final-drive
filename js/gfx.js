@@ -37,10 +37,11 @@ export function toon(o = {}, ink = 1, patch) {
 }
 // Surface codes: 1 plain, .9 painted wall or cloth, .8 gloss, .6 bare metal, .5 worn paint, .4 leather or wood, .33 old white body paint, .2 glass
 export const SURF = {plain: 1, paper: .988, siding: .985, brick: .975, shingle: .965, tile: .955, planks: .9515, leaf: .93, soft: .9, gloss: .8, metal: .6, worn: .5, wood: .4, body: .33, coach: .31, glass: .2};
-const surf = s => {
+const CLEAN9 = {value: new THREE.Vector2()}; const surf = s => {
+  s.uniforms.char9 = CLEAN9;
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-  varying vec3 vO;float hs(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
+  varying vec3 vO;uniform vec2 char9;float hs(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
   .replace('#include <color_fragment>', `float sf=1.;
   #ifdef USE_COLOR_ALPHA
   sf=vColor.a;diffuseColor.rgb*=vColor.rgb;
@@ -72,6 +73,7 @@ const surf = s => {
     else if(sf>.3){float low=smoothstep(1.5,.6,vO.y);C=mix(C,C*vec3(.95,.905,.82),smoothstep(.55,.57,n+low*.06));C=mix(C,C*vec3(.90,.80,.64),smoothstep(.68,.70,m+low*.12+n*.1-.045));C=mix(C,C*vec3(.74,.57,.42),smoothstep(.79,.80,m+low*.10+n*.08-.045));}
     else{float g=fract((vO.y*.8+vO.z*.55+vO.x*.55)*.9);C=mix(C,C*1.45+.03,step(.55,g)*step(g,.72)+step(.78,g)*step(g,.83));C*=.92;}
   }
+  if(char9.x>0.){ /* it has been on fire: soot creeps over it in patches, and where the paint burnt off it rusts */ float z=ns(vO*1.15+3.)*.62+ns(vO*4.1)*.38,c9=char9.x*mix(1.,smoothstep(1.1,2.9,vO.z+(z-.5)*.9),char9.y),e=smoothstep(z-.02,z+.02,c9*1.1),b=smoothstep(.57,.59,ns(vO*2.3+9.)*.6+ns(vO*6.7)*.4);C=mix(C*mix(1.,.62,min(1.,c9*1.5)),mix(vec3(.026,.022,.026)+C*.05,vec3(.105,.05,.032)+C*.05,b),e);}
   diffuseColor.rgb=C;`)
   .replace('#include <opaque_fragment>', `#include <opaque_fragment>
   #if NUM_DIR_LIGHTS>0
@@ -79,6 +81,8 @@ const surf = s => {
   #endif`);
 }; surf.key = 'surf';
 export const paint = toon({vertexColors: true, shadowSide: THREE.DoubleSide}, 1, surf); export const paint2 = toon({vertexColors: true, side: THREE.DoubleSide}, 1, surf);
+// the same paint for one thing that burns: k.value.x goes from 0, clean, to 1, burnt out. front: only its nose gets black
+export const sooty = front => { const k = {value: new THREE.Vector2(0, front ? 1 : 0)}, p = s => { surf(s); s.uniforms.char9 = k; }; p.key = surf.key; const m = toon({vertexColors: true, shadowSide: THREE.DoubleSide}, 1, p); m.k9 = k; return m; };
 // anything green that moves in the wind, without ink
 export const SLIM = {on: 0}; // slow computers see less far into the small things
 // what the weather does to everything that is drawn: how wet, how much rain, how hard the wind, the color of the sky
