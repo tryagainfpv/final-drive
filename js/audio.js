@@ -153,7 +153,7 @@ export function listen() {
 const LONG = {siren: 3, shout: 2, mutter: 2.5, reload: 3.4, ring: 2, radio: 2, pop: 2, boom: 3.6, crows: 2.6, door: 1.8, lid: 1.6};
 // make a sound somewhere. Walls and hills in between make it duller and quieter, and so does sitting in the RV
 // in the garage nothing of what goes on out there is heard
-export const away = on => { snd.away = on ? 1 : 0; if (on) { sirens([], 1); hums([], 1); engines([], .1); } };
+export const away = on => { snd.away = on ? 1 : 0; if (on) { /* nothing of the county is heard at home: no rain, no wind, no engine, no echo of its rooms */ sirens([], 1); hums([], 1); engines([], .1); ambience(); engine({rpm: 700, red: 3800, throttle: 0, level: 0}, .1); setRoom(false); } };
 export function at(n, x, z, v = 1, y = ear.y) {
   if (snd.away) return;
   if (!c || c.state !== 'running') return; const d = Math.hypot(x - ear.x, y - ear.y, z - ear.z), g = SHOTS[n] && bank[n] && (has('g_' + n) || bank[n].dry.length), w = g ? v : v / (1 + d * .09); if (w < .01 || going.length > 60) return; if (d < .5) return play(n, w, 0, d);

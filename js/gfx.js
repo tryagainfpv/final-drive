@@ -199,19 +199,19 @@ export class Gfx {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping;
     this.cam = new THREE.PerspectiveCamera(62, 1, .15, 2200); this.scale = 1; this.quality = 1;
     r.setClearColor(0, 0); this.rt = new THREE.WebGLRenderTarget(4, 4, {type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4)}); this.rt.depthTexture.type = THREE.UnsignedIntType;
-    this.u = {t: {value: this.rt.texture}, d: {value: this.rt.depthTexture}, px: {value: new THREE.Vector2()}, near: {value: .15}, far: {value: 1400}, hurt: {value: 0}, ink: {value: 1}, sat: {value: 1}, cut: {value: 0}, heat: {value: 0}, mist: MIST};
+    this.u = {t: {value: this.rt.texture}, d: {value: this.rt.depthTexture}, px: {value: new THREE.Vector2()}, near: {value: .15}, far: {value: 1400}, hurt: {value: 0}, ink: {value: 1}, sat: {value: 1}, cut: {value: 0}, heat: {value: 0}, mist: MIST, zm: {value: 1}};
     const mat = new THREE.ShaderMaterial({
       uniforms: this.u, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader: `varying vec2 v;uniform sampler2D t,d;uniform vec2 px;uniform float near,far,hurt,ink,sat,cut,heat;uniform vec2 mist;
+      fragmentShader: `varying vec2 v;uniform sampler2D t,d;uniform vec2 px;uniform float near,far,hurt,ink,sat,cut,heat,zm;uniform vec2 mist;
       float iz(vec2 p){float z=texture2D(d,p).x*2.-1.;return (far+near-z*(far-near))/(2.*near*far);}
-      void main(){vec4 c=texture2D(t,v);float w=iz(v),dist=1./w;vec2 o=px*ink*mix(1.5,.9,smoothstep(8.,70.,dist));
+      void main(){vec4 c=texture2D(t,v);float w=iz(v),dist=1./w;vec2 o=px*ink*mix(1.5,.9,smoothstep(8.,70.,dist/zm));
         vec2 a=vec2(o.x,0.),b=vec2(0.,o.y);
         float e=max(2.*w-iz(v+a)-iz(v-a),2.*w-iz(v+b)-iz(v-b))/w;
         float k=smoothstep(.02,.07,e);
         float n0=texture2D(t,v+a).a,n1=texture2D(t,v-a).a,n2=texture2D(t,v+b).a,n3=texture2D(t,v-b).a;
         float s=step(.1,min(min(n0,n1),min(n2,n3)));
-        s*=1.-step(1.03,max(max(n0,n1),max(n2,n3)));k=max(k,s*smoothstep(.09,.2,abs(n0-n1)+abs(n2-n3))*(1.-smoothstep(35.,90.,dist))*.8);
-        k*=step(.1,c.a)*(1.-step(1.03,c.a))*(1.-smoothstep(120.,420.,dist))*(1.-.96*pow(clamp((dist-mist.x)/(mist.y-mist.x),0.,1.),.7));
+        s*=1.-step(1.03,max(max(n0,n1),max(n2,n3)));k=max(k,s*smoothstep(.09,.2,abs(n0-n1)+abs(n2-n3))*(1.-smoothstep(35.,90.,dist/zm))*.8);
+        k*=step(.1,c.a)*(1.-step(1.03,c.a))*(1.-smoothstep(120.,420.,dist/zm))*(1.-.96*pow(clamp((dist-mist.x)/(mist.y-mist.x),0.,1.),.7));
         if(heat>.5){float hg=dot(c.rgb,vec3(.3,.59,.11)),hq=smoothstep(1.6,2.6,hg);c.rgb=mix(vec3(.012,.02,.035)+vec3(.16,.2,.24)*sqrt(clamp(hg,0.,1.)),vec3(1.,.9,.72)*clamp(hg*.36,.7,1.1),hq);}
         vec3 col=mix(c.rgb,c.rgb*.12+vec3(.012,.008,.02),k);
         float g=dot(col,vec3(.3,.59,.11));col=mix(vec3(g),col,sat);
@@ -222,6 +222,13 @@ export class Gfx {
       }`
     });
     this.post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); this.post.frustumCulled = false; this.ps = new THREE.Scene(); this.ps.add(this.post); this.pc = new THREE.Camera();
+    // the glass of a scope: the same finish, cut out round, dark where the eye is off its axis
+    const lu = this.lu = {...this.u, t: {value: null}, d: {value: null}, px: {value: new THREE.Vector2()}, near: {value: .3}, far: {value: 2200}, ink: {value: 1}, heat: {value: 0}, zm: {value: 4}, k: {value: 1}, shy: {value: new THREE.Vector2()}, fl: {value: 1}, lum: {value: new THREE.Color(1, 1, 1)}}; const lf = mat.fragmentShader.replace('uniform vec2 mist;', 'uniform vec2 mist,shy;uniform float k9,fl;uniform vec3 lum;').replace('vec4 c=texture2D(t,v);', 'vec2 lq=(v-.5)*2.52,v=clamp(lq*.5+.5,0.,1.);vec4 c=texture2D(t,v);').replace('gl_FragColor=vec4(col*al,al);', `float lr=length(lq),sd=length(lq-shy),an=atan(lq.y,lq.x),f1=fl*1.26;col*=1.-.97*smoothstep(.84,1.03,sd);col*=1.-.9*smoothstep(.95,.985,lr);
+        // the ring round the glass, in the flat tones of everything else: a rubber lip, a bright bevel where the sky falls on it, grooves, and an ink line outside
+        float up=sin(an)*.8+cos(an)*-.35,ro=(lr-1.)/.2;vec3 rg=mix(vec3(.022,.024,.032),vec3(.05,.055,.07),step(-.25,up));rg=mix(rg,vec3(.115,.125,.15),step(.42,up)*step(.34,ro)*step(ro,.86));rg=mix(rg,vec3(.2,.215,.25),step(.66,up)*step(.56,ro)*step(ro,.72));
+        rg*=1.-.55*step(ro,.2);rg*=1.-.4*step(.72,ro)*step(.5,fract(an*11.1408));rg=mix(rg,vec3(.008,.007,.012),max(1.-smoothstep(0.,f1,abs(lr-1.)-.006),smoothstep(.0,f1,lr-1.185)));rg*=lum;
+        col=mix(col,rg,smoothstep(1.-f1,1.,lr));al=(1.-smoothstep(1.215-f1,1.215,lr))*k9;gl_FragColor=vec4(col*al,al);`); lu.k9 = lu.k;
+    const lm = this.lm = new THREE.ShaderMaterial({uniforms: lu, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, vertexShader: mat.vertexShader, fragmentShader: lf}), lq = new THREE.Mesh(this.post.geometry, lm); lq.frustumCulled = false; this.ls = new THREE.Scene(); this.ls.add(lq); this.cz = new THREE.PerspectiveCamera(10, 1, .3, 2200); this.lens = null;
     this.size();
   }
   size() {
@@ -230,9 +237,17 @@ export class Gfx {
     this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
   }
   low(on) { this.quality = on ? 0 : 1; SLIM.on = on ? 1 : 0; this.rt.samples = on ? 0 : 4; this.rt.dispose(); this.size(); }
+  // What the scope shows, drawn into its glass. l: {x, y: its middle on the screen from -1 to 1, s: how much of the height it fills, zoom, k, heat, sh, before(), after()}
+  glass(scene, l) {
+    const r = this.r, H = this.rt.height, N = Math.max(64, Math.ceil(H * .58)), u = this.lu, c = this.cz; if (!this.rz || this.rz.width !== N || this.rz.samples !== this.rt.samples) { if (this.rz) { this.rz.depthTexture.dispose(); this.rz.dispose(); } this.rz = new THREE.WebGLRenderTarget(N, N, {type: THREE.HalfFloatType, samples: this.rt.samples, depthTexture: new THREE.DepthTexture(N, N)}); this.rz.depthTexture.type = THREE.UnsignedIntType; }
+    c.position.copy(this.cam.position); c.quaternion.copy(this.cam.quaternion); c.fov = 2 * Math.atan(l.s * Math.tan(.541) / l.zoom) * 57.2958; c.updateProjectionMatrix(); c.updateMatrixWorld();
+    l.before(); r.setRenderTarget(this.rz); r.render(scene, c); l.after(); r.setRenderTarget(null);
+    const w = innerWidth, h = innerHeight, D = l.s * h * 1.26; u.t.value = this.rz.texture; u.d.value = this.rz.depthTexture; u.px.value.set(1 / N, 1 / N); u.near.value = c.near; u.far.value = c.far; u.ink.value = Math.max(1, H / 900) * N / (l.s * H); u.zm.value = l.zoom; u.heat.value = l.heat ? 1 : 0; u.k.value = l.k; u.shy.value.set(l.sh[0], l.sh[1]); u.fl.value = Math.min(.5, 3 / (l.s * H)); u.lum.value.copy(l.lum);
+    const a = r.autoClear; r.autoClear = false; r.setViewport((l.x + 1) / 2 * w - D / 2, (l.y + 1) / 2 * h - D / 2, D, D); r.render(this.ls, this.pc); r.setViewport(0, 0, w, h); r.autoClear = a;
+  }
   render(scene) {
     this.u.near.value = this.cam.near; this.u.far.value = this.cam.far;
-    this.r.setRenderTarget(this.rt); this.r.render(scene, this.cam); this.r.setRenderTarget(null); this.r.render(this.ps, this.pc); if (this.glow && this.glow.R.scene === scene) this.glow.draw(this.r, this.cam);
+    this.r.setRenderTarget(this.rt); this.r.render(scene, this.cam); this.r.setRenderTarget(null); this.r.render(this.ps, this.pc); if (this.glow && this.glow.R.scene === scene) this.glow.draw(this.r, this.cam); const l = this.lens; if (l && l.scene === scene && l.k > .01) this.glass(scene, l);
   }
 }
 // Sun, sky light, sky dome and fog for a scene
@@ -266,6 +281,9 @@ export class Air {
     }));
     this.dome.frustumCulled = false; this.dome.renderOrder = -1; scene.add(this.dome); this.az = .7; this.want = 19; this.sx = 1e9; this.sz = 1e9; this.dir = new THREE.Vector3();
   }
+  // the fine shadows somewhere else for one picture, wide enough for what a scope sees. back() puts them where they were
+  lend(x, y, z, span) { const f = this.fine, c = f.shadow.camera; this.was9 = [f.position.clone(), f.target.position.clone()]; c.left = c.bottom = -span; c.right = c.top = span; c.updateProjectionMatrix(); const g = span * 2 / 2048 * 8; f.target.position.set(Math.round(x / g) * g, y, Math.round(z / g) * g); f.position.copy(this.dir).multiplyScalar(150).add(f.target.position); f.updateMatrixWorld(); f.target.updateMatrixWorld(); }
+  back() { if (!this.was9) return; const f = this.fine, c = f.shadow.camera; f.position.copy(this.was9[0]); f.target.position.copy(this.was9[1]); c.left = c.bottom = -this.span; c.right = c.top = this.span; c.updateProjectionMatrix(); this.was9 = null; }
   // fx, fz: how far ahead of the camera the fine map should sit
   set(t, x, y, z, time = 0, fx = 0, fz = 0) {
     const l = lightAt(t); this.sun.color.copy(l.sun); this.sun.intensity = l.si; this.hemi.color.copy(l.sky); this.hemi.groundColor.copy(l.gr); this.hemi.intensity = l.hi;
