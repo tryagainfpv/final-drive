@@ -154,7 +154,7 @@ export const ITEMS = {
   chem:     I('Chemicals', 'mat', 1, 1, .5, 18, 6, 0, 'From under the sink. Do not sniff.'),
   propane:  I('Propane tank', 'mat', 2, 2, 8, 90, 1, 1, 'Flamethrower fuel cell.'),
   // valuables
-  cash:     I('Cash', 'cash', 1, 1, 0, 1, 999, 0, 'Banked as soon as you get home.'),
+  cash:     I('Cash', 'cash', 1, 1, 0, 1, 200000, 0, 'Banked as soon as you get home.'),
   phone:    I('Smartphone', 'val', 1, 1, .2, 110, 1, 1, 'No signal. Sells anyway.'),
   watch:    I('Gold watch', 'val', 1, 1, .1, 320, 1, 2, 'Still ticking.'),
   jewel:    I('Jewelry', 'val', 1, 1, .1, 240, 3, 2, 'Rings and a chain.'),
@@ -478,7 +478,7 @@ export const BOXES = {
 // out item, n how many, need materials. Everything comes from your stash, RV storage and pockets together.
 // s: station and the level it takes
 export const RECIPES = [
-  {out: 'a9', n: 30, need: {powder: 1, scrap: 1}, s: ['bench', 1]},
+  {out: 'a9', n: 50, need: {powder: 1, scrap: 1}, s: ['bench', 1]},
   {out: 'bandage', n: 2, need: {cloth: 2}, s: ['bench', 1]},
   {out: 'powder', n: 8, need: {l_fert: 1, chem: 1}, s: ['press', 1]},
   {out: 'pipebomb', n: 4, need: {l_caps: 1, pipe: 4, powder: 2}, s: ['press', 2]},
@@ -486,13 +486,13 @@ export const RECIPES = [
   {out: 'tacgloves', n: 1, need: {l_hide: 1, cloth: 1}, s: ['sew', 1]},
   {out: 'welder', n: 1, need: {propane: 1, pipe: 2, hose: 1, wire: 3}, s: ['bench', 2]},
   {out: 'repair', n: 1, need: {scrap: 4, bolts: 6, tape: 1}, s: ['bench', 1]},
-  {out: 'hotwire', n: 1, need: {circuit: 3, wire: 6, phone: 1, battery: 1}, s: ['bench', 2]},
+  {out: 'hotwire', n: 1, need: {circuit: 3, wire: 6, phone: 1, battery: 1, laptop: 1, engpart: 1}, s: ['bench', 2]},
   {out: 'crowbar', n: 1, need: {pipe: 1, scrap: 2}, s: ['bench', 1]},
   {out: 'bat', n: 1, need: {pipe: 1, bolts: 6, tape: 1}, s: ['bench', 1]},
   {out: 'plate', n: 1, need: {scrap: 6}, s: ['bench', 1]},
   {out: 'molotov', n: 1, need: {chem: 2, cloth: 1}, s: ['bench', 1]},
-  {out: 'sack', n: 1, need: {cloth: 4}, s: ['bench', 1]},
-  {out: 'books', n: 1, need: {cloth: 3, tape: 3}, s: ['bench', 1]},
+  {out: 'sack', n: 1, need: {cloth: 3}, s: ['bench', 1]},
+  {out: 'books', n: 1, need: {cloth: 3, tape: 2}, s: ['bench', 1]},
   {out: 'lockpick', n: 2, need: {spring: 1, wire: 1}, s: ['bench', 2]},
   {out: 'motor', n: 1, need: {wire: 4, scrap: 2, bolts: 2}, s: ['bench', 2]},
   {out: 'machete', n: 1, need: {plate: 1, tape: 1}, s: ['bench', 2]},
@@ -504,11 +504,11 @@ export const RECIPES = [
   {out: 'mac', n: 1, need: {pistol: 1, pipe: 1, spring: 3, scrap: 5}, s: ['gun', 1]},
   {out: 'gripkit', n: 1, need: {hose: 2, tape: 2}, s: ['gun', 1]},
   {out: 'swire', n: 1, need: {pipe: 1, scrap: 2, bolts: 3}, s: ['gun', 1]},
-  {out: 'light', n: 1, need: {circuit: 1, battery: 1, optic: 1}, s: ['gun', 1]},
+  {out: 'light', n: 1, need: {circuit: 1, battery: 1}, s: ['gun', 1]},
   {out: 'saddle', n: 1, need: {cloth: 3, bolts: 2}, s: ['gun', 1]},
   {out: 'grip', n: 1, need: {hose: 1, scrap: 2, bolts: 4}, s: ['gun', 1]},
-  {out: 'dot', n: 1, need: {optic: 1, circuit: 1, battery: 1}, s: ['gun', 2]},
-  {out: 'xmag', n: 1, need: {plate: 1, spring: 2, tape: 1}, s: ['gun', 2]},
+  {out: 'dot', n: 1, need: {optic: 1, tape: 1}, s: ['gun', 2]},
+  {out: 'xmag', n: 1, need: {spring: 2, scrap: 2, tape: 1}, s: ['gun', 2]},
   {out: 'magar', n: 1, need: {plate: 1, spring: 2, wire: 2}, s: ['gun', 2]},
   {out: 'choke', n: 1, need: {pipe: 1, scrap: 2}, s: ['gun', 2]},
   {out: 'comp', n: 1, need: {pipe: 1, plate: 1}, s: ['gun', 2]},
@@ -519,9 +519,9 @@ export const RECIPES = [
   {out: 'supr', n: 1, need: {pipe: 2, plate: 1, oil: 2, cloth: 4}, s: ['gun', 3]},
   {out: 'bipod', n: 1, need: {pipe: 3, spring: 4, plate: 1, bolts: 8}, s: ['gun', 3]},
   {out: 'drum', n: 1, need: {plate: 4, spring: 7, bolts: 12}, s: ['gun', 3]},
-  {out: 'a12', n: 10, need: {powder: 2, scrap: 1}, s: ['press', 1]},
-  {out: 'a45', n: 24, need: {powder: 2, scrap: 2}, s: ['press', 1]},
-  {out: 'a556', n: 20, need: {powder: 2, scrap: 2}, s: ['press', 1]},
+  {out: 'a12', n: 16, need: {powder: 2, scrap: 1}, s: ['press', 1]},
+  {out: 'a45', n: 36, need: {powder: 2, scrap: 2}, s: ['press', 1]},
+  {out: 'a556', n: 30, need: {powder: 2, scrap: 2}, s: ['press', 1]},
   {out: 'hp9', n: 30, need: {powder: 2, scrap: 2}, s: ['press', 2]},
   {out: 'slug12', n: 10, need: {powder: 2, scrap: 3}, s: ['press', 2]},
   {out: 'a50', n: 5, need: {powder: 4, scrap: 4}, s: ['press', 3]},
@@ -535,7 +535,7 @@ export const RECIPES = [
   {out: 'tirevest', n: 1, need: {hose: 4, tape: 2, bolts: 6}, s: ['sew', 1]},
   {out: 'bag2', n: 1, need: {bag1: 1, cloth: 10, tape: 2}, s: ['sew', 2]},
   {out: 'crate', n: 1, need: {pipe: 3, scrap: 4, bolts: 8, cloth: 4}, s: ['sew', 2]},
-  {out: 'scraparmor', n: 1, need: {scrap: 8, bolts: 8, hose: 1, tape: 1}, s: ['sew', 2]},
+  {out: 'scraparmor', n: 1, need: {scrap: 8, bolts: 4, hose: 1}, s: ['sew', 2]},
   {out: 'greaves', n: 1, need: {jeans: 1, scrap: 6, bolts: 6, tape: 1}, s: ['sew', 2]},
   {out: 'riot', n: 1, need: {pads: 1, plate: 1, tape: 2}, s: ['sew', 2]},
   {out: 'bag3', n: 1, need: {bag2: 1, cloth: 16, tape: 4, spring: 2}, s: ['sew', 3]},
@@ -613,3 +613,16 @@ export const FREEKIT = {gear: [['a9', 60], ['a9', 60], ['bandage', 5]], top: ['t
 // with attachments on it a gun gets its own picture, see gunpic.js
 export const PICS = {};
 export const icon = (id, r, it) => { const d = ITEMS[id], f = it && it.f && d.fold, [iw, ih] = f || [d.w, d.h], k = it && it.att && d.gun ? id + '|' + Object.keys(it.att).sort().join() : '', a = `alt="" draggable="false" ${k ? `data-gp="${k}" ` : ''}src="${k && PICS[k] || `img/${id}${f ? '_f' : ''}.webp`}"`; return r ? `<img ${a} class="r" style="width:${iw / ih * 100}%;height:${ih / iw * 100}%">` : `<img ${a}>`; };
+
+// ---------- prices ----------
+// The v in the lists above is what a thing is worth next to the others, and v0 keeps it: chance, habits and the kits of the other crews go by that.
+// What it costs is that times a factor for how rare it is, so that the best things are worth a fortune. Guns and the tools of a thief have a price of their own
+export const RARER = [30, 50, 110, 250, 450], CASH = 65, MEND9 = 32, PART9 = 36, GAS9 = 120, /* dollars for a point of hull, a point of a part, a litre */ PRICES = {dot: 15000, light: 12000, tacgloves: 11000, tirevest: 5500, books: 2400, sack: 900, pistol: 6700, p45: 10000, revolver: 22000, ptac: 33000, pauto: 70000, mac: 15000, smg: 33000, tommy: 52000, pdw: 110000, vector: 670000, sawn: 8900, shotgun: 19000, trench: 27000, combat: 67000, autosg: 740000, lever: 16000, rifle: 22000, dmr: 70000, arctic: 140000, recon: 210000, fifty: 1900000, ak: 22000, cqb: 56000, carbine: 74000, arc: 89000, bull: 100000, aug: 150000, battle: 190000, proto: 1500000, bat: 3700, fireaxe: 11000, machete: 5200, wrench: 3000, a50: 5000, lockpick: 20000, crowbar: 30000, hotwire: 850000, prybar: 450000, scanner: 180000, racket: 12000};
+// two digits that count, the rest zeros
+export const round2 = v => { if (v < 10) return Math.max(1, Math.round(v)); const p = 10 ** (Math.floor(Math.log10(v)) - 1); return Math.round(v / p) * p; };
+for (const k in ITEMS) { const d = ITEMS[k]; d.v0 = d.v; if (k !== 'cash') d.v = PRICES[k] || round2(d.v * RARER[d.r]); }
+for (const k in MODS) { MODS[k].cash0 = MODS[k].cash; MODS[k].cash = MODS[k].cash && round2(MODS[k].cash * CASH); }
+for (const t of Object.values(TABLES)) for (const e of t) if (e[0] === 'cash') { e[2] = round2(e[2] * CASH); e[3] = round2(e[3] * CASH); }
+// what the parts of a thing are worth, if you can make it: that is all the traders give for home-made ones
+const MADE = {}; for (const r of RECIPES) { const v = Object.entries(r.need).reduce((a, [k, n]) => a + ITEMS[k].v * n, 0) / r.n; MADE[r.out] = Math.min(MADE[r.out] ?? 1e12, v); }
+export const partsOf9 = id => MADE[id];

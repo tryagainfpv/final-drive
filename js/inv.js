@@ -9,6 +9,8 @@ export const grid = (w, h) => ({w, h, items: []});
 let me_ = 0; export const iAm = n => { me_ = n; };
 export const mix = (g, o, it) => { const a = o.by || 0, b = it.by || 0; return a === b || !g.sh && (!a || a === me_) && (!b || b === me_); };
 export const blend = (o, it) => { if ((o.by || 0) !== (it.by || 0)) o.by = me_; };
+// hm: how many in this stack you made yourself. They travel with it
+const made9 = (o, it, k) => { if (!it.hm) return; const q = Math.min(it.hm, k); o.hm = (o.hm || 0) + q; it.hm -= q; if (!it.hm) delete it.hm; };
 // what somebody else has put in the same hold. You see it, and it is in your way, but it is not yours to touch. Never saved
 export const ghosts = (g, l) => { Object.defineProperty(g, 'ghosts', {value: l, writable: true, enumerable: false, configurable: true}); return g; };
 // everything somebody has on him, what is inside other things included: f(item, the grid it is in or null, the slot it is worn in or null)
@@ -56,15 +58,15 @@ export const remove = (g, it) => { const i = g.items.indexOf(it); if (i >= 0) g.
 // Put an item in a grid, topping up stacks first. Returns true if all of it went in; otherwise it.n is what is left over
 export function add(g, it) {
   if (!lets(g, it)) return false; const st = cap(g, it.id);
-  if (st > 1) for (const o of g.items) if (o !== it && o.id === it.id && o.n < st && mix(g, o, it)) { const k = Math.min(st - o.n, it.n); blend(o, it); o.n += k; it.n -= k; if (!it.n) return true; }
-  while (it.n > st) { const part = make(it.id, st), s = spot(g, part); if (!s) return false; if (it.by) part.by = it.by; Object.assign(part, s); g.items.push(part); it.n -= st; }
+  if (st > 1) for (const o of g.items) if (o !== it && o.id === it.id && o.n < st && mix(g, o, it)) { const k = Math.min(st - o.n, it.n); blend(o, it); made9(o, it, k); o.n += k; it.n -= k; if (!it.n) return true; }
+  while (it.n > st) { const part = make(it.id, st), s = spot(g, part); if (!s) return false; if (it.by) part.by = it.by; made9(part, it, st); Object.assign(part, s); g.items.push(part); it.n -= st; }
   const k = folds(g, it); if (k) it.f = 1; const s = spot(g, it); if (!s) { if (k) delete it.f; return false; }
   Object.assign(it, s); g.items.push(it); return true;
 }
 export const addAny = (gs, it) => { for (const g of gs) if (g && add(g, it)) return true; return false; };
 export const count = (gs, id) => { let n = 0; for (const g of gs) if (g) for (const o of g.items) if (o.id === id) n += o.n; return n; };
 export function take(gs, id, n) {
-  for (const g of gs) if (g) for (const o of [...g.items].sort((a, b) => a.n - b.n)) if (o.id === id && n > 0 && !(o.g && o.g.items.length)) { const k = Math.min(n, o.n); o.n -= k; n -= k; if (!o.n) remove(g, o); }
+  for (const g of gs) if (g) for (const o of [...g.items].sort((a, b) => a.n - b.n)) if (o.id === id && n > 0 && !(o.g && o.g.items.length)) { const k = Math.min(n, o.n); o.n -= k; n -= k; if (o.hm && (o.hm -= k) <= 0) delete o.hm; if (!o.n) remove(g, o); }
   return n <= 0;
 }
 const ORDER = ['weapon', 'mod', 'part', 'gear', 'ammo', 'thrown', 'med', 'tool', 'food', 'val', 'sch', 'cash', 'mat'];
@@ -72,7 +74,7 @@ export function sort(g) {
   const old = g.items.map(o => ({o, x: o.x, y: o.y, r: o.r, n: o.n})), list = [];
   for (const o of g.items) {                                           // merge stacks
     const st = cap(g, o.id);
-    if (st > 1) for (const p of list) if (p.id === o.id && p.n < st && o.n && mix(g, p, o)) { const k = Math.min(st - p.n, o.n); blend(p, o); p.n += k; o.n -= k; }
+    if (st > 1) for (const p of list) if (p.id === o.id && p.n < st && o.n && mix(g, p, o)) { const k = Math.min(st - p.n, o.n); blend(p, o); made9(p, o, k); p.n += k; o.n -= k; }
     if (o.n) list.push(o);
   }
   const sq = i => { const [w, h] = size(i, 0); return w * h; }; list.sort((a, b) => { const A = ITEMS[a.id], B = ITEMS[b.id]; return sq(b) - sq(a) || ORDER.indexOf(A.c) - ORDER.indexOf(B.c) || a.id.localeCompare(b.id) || b.n - a.n; });
@@ -198,3 +200,6 @@ export function rvStats(fit) {
   }
   s.top = Math.max(12, s.top); return s;
 }
+
+// how a stack is written in its slot, and behind its name. Cash is the only one that runs into thousands
+export const nOf9 = i => i.id !== 'cash' || i.n < 1000 ? String(i.n) : i.n < 1e4 ? Math.floor(i.n / 100) / 10 + 'K' : i.n < 1e6 ? Math.floor(i.n / 1000) + 'K' : Math.floor(i.n / 1e5) / 10 + 'M', xOf9 = i => i.id === 'cash' ? ', $' + i.n.toLocaleString('en-US') : i.n > 1 ? ' x' + i.n : '';

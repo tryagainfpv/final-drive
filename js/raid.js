@@ -17,7 +17,7 @@ import {Survivor, Horde} from './actors.js';
 import {FX, Tracks} from './fx.js';
 import * as A from './audio.js';
 import {ITEMS, GUNS, MELEE, MODS} from './data.js';
-import {bags, count, take, make, add, addAny, armor, kg, grid, value, remove, stat, has, bodyOf, bare, GRIDS, cell as pocket, isBag, packed} from './inv.js';
+import {xOf9, bags, count, take, make, add, addAny, armor, kg, grid, value, remove, stat, has, bodyOf, bare, GRIDS, cell as pocket, isBag, packed} from './inv.js';
 import {itemMesh} from './items3d.js';
 import {foldedMesh} from './folded.js';
 import {hang, pane, panes, ease, inside} from './lean.js';
@@ -187,13 +187,17 @@ export class Raid {
   wake(dt) {
     const l = [], E = A.ear; for (const q of this.W.keep) if (q.wail) { l.push({key: q.k, x: q.horn.x, y: q.horn.y, z: q.horn.z, d: Math.hypot(q.horn.x - E.x, q.horn.z - E.z)}); if (!q.lamp) { q.lamp = new THREE.Mesh(new THREE.SphereGeometry(.17, 10, 8), new THREE.MeshBasicMaterial({color: '#ff3a2a'})); q.lamp.position.set(q.horn.x, q.horn.y + .37, q.horn.z); this.scene.add(q.lamp); } q.lamp.visible = this.time % .9 < .5; } else if (q.lamp) q.lamp.visible = false; A.sirens(this.over && (!this.N || this.solo) ? [] : l.sort((a, b) => a.d - b.d));
     if (this.N && !this.N.host || (this.wk = (this.wk || 0) - dt) > 0) return; this.wk = .3; for (const q of this.W.keep) { if (q.wave) this.gar.watch(q);
-      if (!q.on && !(q.up > 0)) continue; const men = q.on ? this.H.l.filter(o => o.place === q && !o.dead) : [], war = men.filter(o => o.st === 'fight' && o.los && o.tg); if (men.length) this.bodies9(men, q); if (war.length) { const t = war[0].tg; q.at = [t.x, t.z]; }
-      if (!(q.up > 0)) { if (q.due ? this.time > q.due : war.some(o => !o.hide) && (q.fuse = (q.fuse || 0) + .3) > 2.4) { if (q.horn && !q.blown && (q.tries || 0) < 4) this.fetch9(q); else if (men.some(o => !o.hide && !(o.stun > .5))) this.rouse(q); else q.due = 0; } else if (!war.length) q.fuse = 0; if (q.wail && this.time - q.wt > 240) { this.blare(q, 0); this.tell({k: 'horn', i: this.W.keep.indexOf(q), on: 0}); } continue; }
-      q.up -= .3; if (war.length) q.up = Math.max(q.up, 24); else if (!men.some(o => !o.hide) && q.on) q.up = Math.min(q.up, 9); if (q.up <= 0) { q.up = 0; q.fuse = -20; this.gar.ease(q, men); for (const o of men) if (o.st === 'seek') this.H.home(o); continue; }
+      if (!q.on && !(q.up > 0)) continue; const men = q.on ? this.H.l.filter(o => o.place === q && !o.dead) : [], war = men.filter(o => o.st === 'fight' && o.los && o.tg); if (men.length) this.bodies9(men, q); if (war.length) { const t = war[0].tg; q.at = [t.x, t.z]; } this.foes9(q, war);
+      if (!(q.up > 0)) { if (q.due ? this.time > q.due : war.some(o => !o.hide) && (q.fuse = (q.fuse || 0) + .3) > 2.4) { if (q.horn && !q.blown && (q.tries || 0) < 4) this.fetch9(q); else if (men.some(o => !o.hide && !(o.stun > .5))) this.rouse(q); else q.due = 0; } else if (!war.length) q.fuse = 0; if (q.blown && !q.cut && !q.wail && q.re9 && this.time > q.re9) { q.blown = 0; q.tries = 0; q.re9 = 0; } if (q.wail && this.time - q.wt > 240) { this.blare(q, 0); this.tell({k: 'horn', i: this.W.keep.indexOf(q), on: 0}); } continue; }
+      q.up -= .3; if (war.length) q.up = Math.max(q.up, 24); else if (q.won9 || !men.some(o => !o.hide) && q.on) q.up = Math.min(q.up, q.won9 ? 13 : 9); if (q.up <= 0) { q.up = 0; q.fuse = -20; if (q.won9) { /* all quiet again, and somebody switches it off */ q.won9 = 0; if (q.wail) { this.blare(q, 0); this.tell({k: 'horn', i: this.W.keep.indexOf(q), on: 0}); } q.wave = null; q.re9 = this.time + 90; } this.gar.ease(q, men); for (const o of men) if (o.st === 'seek') this.H.home(o); continue; }
       // one map for all of them, of the way to where the trouble is
       if (q.w > 60 && q.at && (!q.nav || !q.nf || Math.hypot(q.nf[0] - q.at[0], q.nf[1] - q.at[1]) > 7 && this.time > q.nt)) { if (!q.nav) { q.nav = new Nav(this.W); this.W.navs.push(q.nav); } q.nf = [...q.at]; q.nt = this.time + 2; q.nav.flow(q.at[0], q.at[1], this.W.h(...q.at), [q.x, q.z, 900]); }
-      for (const o of men) { if (o.hide || o.sta || o.task || o.post && o.post.tower || o.st === 'fight' || o.st === 'seek' && o.think > 4 || !q.at) continue; if (Math.hypot(q.at[0] - q.x, q.at[1] - q.z) > q.r * 1.42 + 90) continue; o.st = 'seek'; o.tx = q.at[0] + rnd(-5, 5); o.tz = q.at[1] + rnd(-5, 5); o.think = 14; }
+      if (!q.won9) for (const o of men) { if (o.hide || o.sta || o.task || o.post && o.post.tower || o.st === 'fight' || o.st === 'seek' && o.think > 4 || !q.at) continue; if (Math.hypot(q.at[0] - q.x, q.at[1] - q.z) > q.r * 1.42 + 90) continue; o.st = 'seek'; o.tx = q.at[0] + rnd(-5, 5); o.tz = q.at[1] + rnd(-5, 5); o.think = 14; }
     }
+  }
+  // who this place has to do with. When the last of them is dead, they only look round for a moment. Whoever just ran is looked for as long as before
+  foes9(q, war) {
+    const F = q.foe9 = q.foe9 || new Map(), t = this.time; for (const o of war) { F.set(o.tg, t); q.won9 = 0; } if (!F.size) return; let fell = 0; for (const [f, s] of F) { if (f.dead || f.out) { fell = 1; F.delete(f); } else if (t - s > 45) F.delete(f); } if (fell && !F.size && !war.length) { q.won9 = 1; q.wave = null; }
   }
   get gun() { const i = this.P.person.slots[this.p.sel]; return i && ITEMS[i.id].gun ? gunOf(i) : null; }
   // the power range of whatever glass sits on this gun, or null
@@ -526,7 +530,7 @@ export class Raid {
   find() {
     const p = this.p, W = this.W, fx = Math.sin(this.yaw), fz = Math.cos(this.yaw); let b = null;
     if (this.N) for (const m of this.N.crew) if (m.hp < 0 && !m.dead && !m.out && Math.hypot(m.x - p.x, m.z - p.z) < 1.8 && Math.abs(m.y - p.y) < 1.2) { const med = count(this.carry, 'surgery') || stat(this.P.person, 'hand') > 1.2; return {t: `Get ${m.name} back up`, k: 'F', hold: med ? 2.6 : 4.5, mate: m, tick: () => this.N.to(m.id, {k: 'helping'}), go: () => this.N.to(m.id, {k: 'revive', by: this.N.myName})}; } b = this.glow.pick(); let rv = this.rv; for (const q of this.rvs) if (!q.out && q !== rv && q.gap(p.x, p.z) < rv.gap(p.x, p.z)) rv = q; const gap = rv.out ? 99 : rv.gap(p.x, p.z), mine = !this.N || rv.own === this.team;
-    if (b && b.loose) { const i = b.g.items[0]; return {b, t: `Pick up ${ITEMS[i.id].n.toLowerCase()}${i.n > 1 ? ` x${i.n}` : ''}`, k: 'F', go: () => grab(this, b)}; }
+    if (b && b.loose) { const i = b.g.items[0]; return {b, t: `Pick up ${ITEMS[i.id].n.toLowerCase()}${xOf9(i)}`, k: 'F', go: () => grab(this, b)}; }
     if (b) { if (b.lock) { const l = count(this.carry, 'lockpick'), q2 = this.bar('prybar'), c = q2 || this.bar('crowbar'); return {b, t: q2 ? 'Pry it open without a sound' : l ? 'Pick the lock' : c ? 'Pry it open (loud)' : `${b.n} is locked. You need a crowbar or lockpicks`, k: l || c ? 'F' : '', hold: q2 ? 2.4 : l ? 2.6 : c ? 3.6 : 0, loud: !l && !q2, no: !l && !c, go: () => { if (l && !q2) take(this.carry, 'lockpick', 1); b.lock = 0; this.tell({k: 'unlock', c: b.c}); this.ui.openBox(b); }}; } return {b, t: b.g && !b.g.items.length || b.per && bare(b.per) ? `${b.own ? 'Your own body' : b.n} (empty)` : b.own ? 'Search your own body' : b.o && b.o.mate ? `Search ${b.n}` : `Search ${b.n.toLowerCase()}`, k: 'F', go: () => this.ui.openBox(b)}; }
     { const l = this.ladderAt(); if (l && !(gap < 1.7 && l.far)) return l; }
     for (const q of W.keep) if (q.horn && !q.cut && (q.wail || !q.blown) && Math.min(Math.hypot(q.horn.x - p.x, q.horn.z - p.z), Math.hypot(q.horn.bx - p.x, q.horn.bz - p.z)) < 1.5 && Math.abs(q.horn.y - 6.6 - p.y) < 1.4) return {t: q.wail ? 'Switch off the siren' : 'Disable the siren', k: 'F', hold: q.wail ? 1.2 : 3, go: () => this.cutHorn(q)};

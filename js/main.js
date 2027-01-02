@@ -30,7 +30,7 @@ const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e)
 
 function starter(P) { const p = P.person, s = p.slots; if (!s.sidearm) { s.sidearm = make('pistol'); s.sidearm.mag = 15; } if (!s.melee) s.melee = make('crowbar'); if (!s.bag) s.bag = make('bag1'); if (!s.top) s.top = make('tee'); if (!s.pants) s.pants = make('jeans'); for (const [i, n] of [['a9', 120], ['bandage', 3], ['water', 1], ['beans', 1]]) addAny([s.bag.g, p.pock, P.stash], make(i, n)); }
 function fresh() {
-  const P = {v: 2, cash: 300, stash: grid(10, 18), person: newPerson(), rv: {fit: {}, hull: 300, fuel: 40, store: grid(8, 8)}, mods: [], know: [], stock: [], raids: 0, outs: 0, kills: 0}; starter(P);
+  const P = {v: 2, ec9: 1, cash: 20000, stash: grid(10, 18), person: newPerson(), rv: {fit: {}, hull: 300, fuel: 40, store: grid(8, 8)}, mods: [], know: [], stock: [], raids: 0, outs: 0, kills: 0}; starter(P);
   for (const [i, n] of [['a9', 60], ['denimjacket', 1], ['bandana', 1], ['cap', 1], ['jerry', 1], ['scrap', 8], ['bolts', 12], ['pipe', 1], ['cloth', 4], ['beans', 2], ['bandage', 2], ['tape', 1], ['water', 3]]) add(P.stash, make(i, n)); return P;
 }
 // saves from the first prototype had fewer slots

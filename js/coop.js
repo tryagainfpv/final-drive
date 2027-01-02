@@ -106,7 +106,8 @@ export class Link {
   on_lay(m) { const o = this.byId && this.byId.get(m.i); if (o && o.dead && Array.isArray(m.p) && m.p.every(isFinite)) o.lay = m.p; }
   // the machines
   on_mh(m, id) { const u = this.R.mech.l[m.i], q = this.mates.get(id); if (u && isFinite(m.n) && q) this.R.mech.hurt(u, Math.min(m.n, 4000), m.p || '', m.by, m.h, q.T); } on_mj(m) { if (Number.isInteger(m.j) && m.j >= 0 && m.j < 4) this.R.mech.snapped(m); } on_mk(m) { this.R.mech.ended(m, m.w === this.me ? {me: 1} : null); }
-  on_mb(m) { const u = this.R.mech.l[m.i]; if (u) { u.man = {w: m.w, o: m.o}; u.on9 = 1; this.R.mech.dress9(u); } }
+  on_mo(m) { const u = this.R.mech.l[m.i]; if (u && u.on9) { u.out9 = 1; } }
+  on_mb(m) { const u = this.R.mech.l[m.i]; if (u) { u.man = {w: m.w, o: m.o}; u.on9 = 1; u.out9 = 0; this.R.mech.dress9(u); } }
   on_n(m) { this.R.H.noise(m.x, m.z, Math.min(110, m.r)); if (m.s) this.R.heard(m.x, m.z, Math.min(110, m.r)); }
   on_bark(m) { const o = this.byId && this.byId.get(m.i); if (o && !o.dead) this.R.barks.play(o, m.f, m.n, m.c); }
   on_wave(m) { const q = this.R.W.keep[m.i]; if (q) this.R.waved(q, String(m.d).slice(0, 12)); } on_mr(m) { for (const n of m.l || []) this.R.mech.again(n); }

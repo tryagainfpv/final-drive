@@ -4,7 +4,7 @@ const R = Math.random, id = e => Array.isArray(e) ? e[0] : e, arm = k => k && IT
 const roll = l => { let s = 0; for (const e of l) s += e[1]; let k = R() * s; for (const e of l) if ((k -= e[1]) <= 0) return e[0]; return l[0][0]; };
 // kit: what kitOf() tells about somebody. g: what his best gun is worth, a: how much is screwed onto it, v, h: how much his armor and his helmet stop
 export function measure(kit = {}) {
-  let g = 0, a = 0; for (const s of ['primary', 'primary2', 'sidearm']) { const e = kit[s], k = id(e); if (!k || !GUNS[k]) continue; const v = ITEMS[k].v; if (v > g) { g = v; a = Array.isArray(e) && e[2] ? e[2].length : 0; } }
+  let g = 0, a = 0; for (const s of ['primary', 'primary2', 'sidearm']) { const e = kit[s], k = id(e); if (!k || !GUNS[k]) continue; const v = ITEMS[k].v0; if (v > g) { g = v; a = Array.isArray(e) && e[2] ? e[2].length : 0; } }
   return {g, a, v: arm(id(kit.vest)), h: Math.max(arm(id(kit.head)), arm(id(kit.face)) * .8)};
 }
 // guns people carry, with how common they are
@@ -12,10 +12,10 @@ const CARRY = {pistol: 4, p45: 3, sawn: 2.5, mac: 2, lever: 3, revolver: 1, ptac
 const near = (L, t, up, wide, of) => roll(Object.entries(L).filter(([k]) => of(k) <= t + up + 1e-6).map(([k, w]) => [k, w * Math.exp(-(((of(k) - t) / wide) ** 2)) + 1e-4]));
 // what somebody like that turns up with. lv picks his clothes and his pack
 export function outfit(m) {
-  const t = Math.max(210, m.g), luck = R() < .22 ? 2.1 : 1.3, ln = k => Math.log(ITEMS[k].v), gun = near(CARRY, Math.log(t), Math.log(luck), .55, ln), lv = m.g < 700 ? 0 : m.g < 1650 ? 1 : m.g < 2650 ? 2 : 3;
+  const t = Math.max(210, m.g), luck = R() < .22 ? 2.1 : 1.3, ln = k => Math.log(ITEMS[k].v0), gun = near(CARRY, Math.log(t), Math.log(luck), .55, ln), lv = m.g < 700 ? 0 : m.g < 1650 ? 1 : m.g < 2650 ? 2 : 3;
   return {arm: gun, lv, mods: m.a > 3 ? 3 : m.a > 1 ? 2 : m.a ? 1 : 0, vest: near(VEST, m.v, .11, .13, arm), head: near(HEAD, m.h, .1, .14, arm)};
 }
-const cost = k => { const m = MODS[k]; if (!m) return 0; let v = m.cash || 0; for (const n in m.need || {}) v += (ITEMS[n] ? ITEMS[n].v : 0) * m.need[n]; return v; };
+const cost = k => { const m = MODS[k]; if (!m) return 0; let v = m.cash0 || 0; for (const n in m.need || {}) v += (ITEMS[n] ? ITEMS[n].v0 : 0) * m.need[n]; return v; };
 export const worth = fit => Object.values(fit || {}).reduce((a, k) => a + cost(k), 0);
 // these want a player at the switch
 const HARD = ['flamer', 'mortar', 'arc', 'zapper', 'sawram', 'siren', 'nitro'];
