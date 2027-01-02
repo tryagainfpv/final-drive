@@ -217,12 +217,12 @@ export class Machines {
   husked(u, m, mine) { u.husk = 1; u.on = 0; u.spray = u.aim = 0; A.at('mdown', u.x, u.z, 1, u.y + 1); this.credit(u, m, mine); if (this.host && u.in9 > .5) { const R = this.R, x = u.x + Math.sin(u.yaw) * 1.1, z = u.z + Math.cos(u.yaw) * 1.1, M = u.man || {}, o = R.H.spawn(M.role || 'gunner', x, z, 'fight', M.sq, u.y, u.q.army); if (o) { o.place = u.q; o.yaw = u.yaw; if (M.w) R.H.wear9(o, M.w, M.o); o.hp = Math.min(o.hp, 20 + o.max * cl(u.php / 230)); o.tg = u.tg; o.stun = .5; o.cd = 1.1; o.react = .8; } } u.in9 = u.on9 = 0; this.wreck(u); }
   credit(u, m, mine) { const R = this.R; if (!mine) return; R.ui.hit(1, m.h); R.kills++; const p = R.driving ? R.rv : R.p, it = R.item; R.ev('kill', {at: R.placeAt(u.x, u.z), head: !!m.h, far: hyp(u.x - p.x, u.z - p.z), role: u.kind, rv: m.by === 'ram', gun: m.by === 'gun' && it ? it.id : null, side: false, melee: m.by === 'melee'}); }
   // what is left of it can be searched
-  // the noises the dog makes: it mutters to itself, growls when it hunts, throbs while its laser is on somebody and roars when it has him
+  // the noises the dog makes: it grunts to itself, growls when it hunts, beeps faster and higher while its laser closes in on somebody, and then steel tears
   voice9(u, l, dt) {
-    const hunt = this.host ? u.st === 'seek' : !!u.sk9, y = u.y + .6, say = (n, v = 1) => A.at(n, u.x, u.z, v, y); u.vt = (u.vt ?? rnd(2, 9)) - dt; u.vq = (u.vq || 0) - dt; if (u.d < 30) this.hum.push({key: 'h' + u.n, kind: 'dog', x: u.x, y, z: u.z, r: (u.sit ? .82 : .95) + cl(u.spd / 5) * .35, v: u.sit ? .55 : 1});
-    if (l > .03) { if (l < 1) this.hum.push({key: 'k' + u.n, kind: 'dlock', x: u.x, y, z: u.z, r: mix(.82, 1.75, l), v: .55 + .45 * l}); if (l >= 1 && !u.was) say('dlocked', 1.15); u.vt = rnd(1.5, 3); u.lk9 = l; return; }
-    if (u.lk9 > .2 && u.lk9 < .97 && !u.was) say('dlost'); u.lk9 = 0; if (u.blind > 0) { if (u.vq < 0) { u.vq = rnd(.5, 1); say('dtalk', 1.6); } return; }
-    if (hunt) { if (!u.hu9 && u.vq < 0) { say('dseek', 1.1); u.vq = 5; u.vt = rnd(2.4, 4); } else if (u.vt < 0) { u.vt = rnd(2.2, 4.8); say('dprowl', 1.05); } } else if (u.vt < 0 && u.d < 60) { u.vt = u.sit ? rnd(14, 30) : rnd(7, 17); say(u.spd < .3 && Math.random() < .5 ? 'dscan' : 'dtalk', u.sit ? .7 : 1); } u.hu9 = hunt;
+    const hunt = this.host ? u.st === 'seek' : !!u.sk9, y = u.y + .6, say = (n, v = 1, r = 1) => A.at(n, u.x, u.z, v, y, r); u.vt = (u.vt ?? rnd(2, 9)) - dt; u.vq = (u.vq || 0) - dt;
+    if (l > .03) { if (l < 1 && (u.bp9 = (u.bp9 || 0) - dt) < 0) { u.bp9 = 1 / (2.2 * 5 ** l); say('dbeep', 1 + .35 * l, 1 + .27 * l); } if (l >= 1 && !u.was) say('dlocked'); u.vt = rnd(1.5, 3); u.lk9 = l; return; }
+    u.bp9 = 0; if (u.lk9 > .2 && u.lk9 < .97 && !u.was) say('dlost'); u.lk9 = 0; if (u.blind > 0) { if (u.vq < 0) { u.vq = rnd(.6, 1.1); say('dtalk', 1.5); } return; }
+    if (hunt) { if (!u.hu9 && u.vq < 0) { say('dseek', 1.1); u.vq = 5; u.vt = rnd(2.4, 4); } else if (u.vt < 0) { u.vt = rnd(2.2, 4.8); say('dprowl', 1.05); } } else if (u.vt < 0 && u.d < 60) { u.vt = u.sit ? rnd(14, 30) : rnd(7, 17); say('dtalk', u.sit ? .7 : 1); } u.hu9 = hunt;
   }
   // what is left of it burns where it lies
   ashes(u, p) {

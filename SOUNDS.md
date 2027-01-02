@@ -22,7 +22,7 @@ Nobody has to be named here. Thank you all the same.
 
 - [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) by Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney: every gunshot
 - [Kenney](https://kenney.nl): impactsounds, rpgaudio
-- The robot dog: a computed bass and servo with [Sci-Fi Sounds](https://kenney.nl/assets/sci-fi-sounds) by Kenney, found at [kenney-sci-fi-sounds-for-godot](https://github.com/Boyquotes/kenney-sci-fi-sounds-for-godot). Made by `tools/dogsounds.py`
+- The robot dog: [Sci-Fi Sounds](https://kenney.nl/assets/sci-fi-sounds) by Kenney, found at [kenney-sci-fi-sounds-for-godot](https://github.com/Boyquotes/kenney-sci-fi-sounds-for-godot), and 80 CC0 creature SFX (1 and 2) and 100 CC0 SFX by rubberduck, found in the [free-sfx-library](https://github.com/Robj1925/free-sfx-library), with a computed bass. Made by `tools/dogsounds.py`
 - Sound packs by bb: BB_Retail Therapy Sample Pack, Micro Pack - Small Can, bb - Pill Bottles (Jun 2021), bb - Smol Mechanisms (May 2021), bb - Toolbox Rummaging (Sept 2021)
 - conleec: https://freesound.org/people/conleec/sounds/159743/
 - rsn267: https://freesound.org/people/rsn267/sounds/275595/

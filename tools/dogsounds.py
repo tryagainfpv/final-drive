@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""dogsounds.py SRC: the voice of the robot dog, written to assets/snd/dog.mp3. A synthesizer (bass that growls, a servo, data bursts) mixed with free recordings:
-servos and metal from OpenGameArt and Kenney, computers, force fields and lasers from Kenney's Sci-Fi Sounds. Uses the same cutting and levelling as sounds.py."""
+"""dogsounds.py SRC: the voice of the robot dog, written to assets/snd/dog.mp3. Small clicks and motors, animal grunts heard through a steel throat, and a synthesizer
+bass that growls. Recordings: OpenGameArt, Kenney, and the sound packs of the free-sfx-library. Uses the same cutting and levelling as sounds.py."""
 import sys, os
 HERE9 = os.path.dirname(os.path.abspath(__file__)); src = open(HERE9 + '/sounds.py').read(); exec(compile(src[:src.index("if __name__ == '__main__':")].replace('__file__', repr(HERE9 + '/sounds.py')), 'sounds.py', 'exec'))
 SF = ROOT + '/src10/kenney-sci-fi-sounds-for-godot/'; SF = os.path.dirname(glob.glob(SF + '**/computer_noise_000.ogg', recursive=True)[0]) + '/'; rng = np.random.default_rng(9)
+LC = ROOT + '/robj1925/free-sfx-library/sounds/lavender-cc0-sounds/'; from scipy.signal import lfilter
 T = lambda d: np.arange(int(d * SR)) / SR
 def ramp(d, *p): # a line through points (share of the time, value)
     t = np.linspace(0, 1, int(d * SR)); return np.interp(t, [a for a, _ in p], [b for _, b in p])
@@ -31,15 +32,22 @@ def growl(d, f, rate, a='o', b='a', drive=3.2, dirt=.5):
 def servo(d, f0, f1, k=1.): # a small motor winding up and down, with the teeth of its gears
     f = ramp(d, (0, f0), (.35, f1), (.7, f1 * .94), (1, f0 * .8)); p = ph(f); n = np.cumsum(rng.normal(size=len(f))) * .01; y = np.sin(p + .8 * np.sin(p * 2.01)) + .5 * np.sin(3 * p + n) + .3 * np.sin(7.02 * p); y = y * (1 + .35 * np.sin(ph(f * .125))); return fade(hp(y.astype(np.float32), 260), .012, d * .45) * k
 def thump(d, f0, f1, c=.03): t = T(d); return fade(np.sin(ph(f1 + (f0 - f1) * np.exp(-t / c))) * np.exp(-t / (d * .32)), .0015, .02)
+def robot(x, f=70, comb=.72, ring=.55, drive=2.): # something alive, heard through a steel throat: it beats against a tone and rings in a pipe
+    x = unit(np.asarray(x, np.float32)); z = x * (1 - ring) + x * np.sin(ph(np.full(len(x), float(f)))) * ring; d = int(SR / (f * 2.01)); a = np.zeros(d + 1); a[0] = 1; a[d] = -comb
+    return fade(np.tanh(unit(lfilter([1.], a, np.pad(z, (0, int(.12 * SR))))) * drive).astype(np.float32), .004, .1)
 def dog():
-    A = 'dog'; rs = hp(load(O + '-11/quick-drill-fix/roboticsqueeze.flac'), 120); R = lambda k, d, a=0.: fade(pitch(rs, k)[int(a * SR):int((a + d) * SR)], .01, d * .5); im = lambda n, i, k, m=.25: S(KI + f'{n}_00{i}.ogg', h=90, k=k, most=m); sf = lambda n, k=1., h=60, m=2., l=None: S(SF + n + '.ogg', h=h, k=k, most=m, l=l); ch = [S(LV + f'/BB_Retail Therapy Sample Pack/Alien Chittering {i}.wav', h=90, k=.52, most=1.3) for i in (1, 2, 3)]
-    # walking: steel on the ground with weight under it, then the motor that lifts the leg again
-    add(A, 'd_step', -38, [mix((thump(.13, 120, 46), 0, .5), (im('impactMetal_light', i % 5, .62 + .03 * (i % 3)), 0, .6), (im('impactPlate_light' if i % 2 else 'impactGeneric_light', i % 5, .8, .16), 0, .35), (servo(.15 + .02 * (i % 3), 210 + 23 * (i % 4), 430 + 47 * (i % 3)), .035, .26), (R(.74 + .06 * (i % 4), .15, .05 * i), .03, .26)) for i in range(8)])
-    add(A, 'd_run', -34, [mix((thump(.16, 150, 42), 0, .7), (im('impactMetal_medium', i % 5, .7 + .04 * (i % 2)), 0, .6), (im('impactPlate_medium', i % 4, .72, .22), 0, .5), (np.tanh(servo(.11, 300 + 30 * (i % 3), 720 + 60 * (i % 2)) * 2), .02, .22), (R(1. + .07 * (i % 3), .1, .06 * i), .02, .3)) for i in range(6)])
-    # looking around: the head turns on a slow motor, and something low comes and goes under it
-    L = []
-    for i, (f, v) in enumerate(((49, 'u'), (55, 'o'), (43.6, 'u'))): d = 1.7; x = growl(d, np.full(int(d * SR), float(f)) * ramp(d, (0, .97), (.5, 1.03), (1, .96)), np.full(int(d * SR), 1.15), v, 'o', 2., .2) * np.sin(np.pi * T(d) / d) ** 1.4; L.append(mix((x, 0, .9), (fade(pitch(rs, .46)[int(.1 * i * SR):int((.1 * i + .8) * SR)], .1, .3), .25, .16), (fade(np.sin(ph(np.full(int(.05 * SR), 1180. - 90 * i))), .003, .03), .2, .1), (fade(np.sin(ph(np.full(int(.05 * SR), 1180. - 90 * i))), .003, .03), 1.25, .07)))
-    add(A, 'd_scan', -41, L)
+    A = 'dog'; sf = lambda n, k=1., h=60, m=2., l=None: S(SF + n + '.ogg', h=h, k=k, most=m, l=l); ch = [S(LV + f'/BB_Retail Therapy Sample Pack/Alien Chittering {i}.wav', h=90, k=.52, most=1.3) for i in (1, 2, 3)]
+    # walking: small hard clicks on the ground. On most of them a little motor turns, so quiet that you notice it only up close
+    mo = hp(load(LC + '100-CC0-SFX/machine_01.ogg'), 500); rs = hp(load(O + '-11/quick-drill-fix/roboticsqueeze.flac'), 500)
+    def motor(i, d, k): # two real motors by turns, each time a little higher or lower, winding up and down
+        x, a = (mo, .05 * (i % 6)) if i % 2 else (rs, .06 * (i % 5)); n = int(d * SR); g = k * ramp(d, (0, .84), (.4, 1.06), (1, .9)); q = np.cumsum(g) + a * SR; y = np.interp(q % (len(x) - 1), np.arange(len(x)), x); return lp(hp(fade(y, d * .4, d * .5).astype(np.float32), 450), 3400)
+    def step(i, run): L = [(fade(S(SM + f'Click Button {1 + i % 4}.wav', h=200, k=.8 + .04 * (i % 3), most=.05), .001, .03), 0, .5), (fade(S(KI + f'footstep_concrete_00{i % 5}.ogg', h=120, k=1.7 - .06 * (i % 3), most=.07), .001, .042), 0, .7)]; return mix(*L, *([] if i % 4 == 3 else [(motor(i, (.1 if run else .17) + .015 * (i % 3), (.8 if run else .62) + .05 * (i % 4)), .025, .15 if run else .17)]))
+    add(A, 'd_step', -50, [step(i, 0) for i in range(12)]); add(A, 'd_run', -46, [step(i, 1) for i in range(12)])
+    # the beep of its laser. The game plays it faster and higher the closer it is to having you
+    n = np.full(int(.045 * SR), 740.); add(A, 'd_beep', -43, [fade(np.sin(ph(n)) + .15 * np.sin(ph(3 * n)), .004, .02)])
+    # on patrol it grunts to itself now and then
+    gr = lambda p, k: S(LC + p + '.ogg', h=50, k=k); C1, C2 = '80-CC0-creature-SFX/', '80-CC0-creature-sfx-2/'
+    add(A, 'd_talk', -43, [robot(gr(C1 + 'grunt_02', .85), 62, .6, .5, 1.6), robot(gr(C2 + 'grunt_07', .8), 48, .6, .5, 1.6), robot(gr(C2 + 'grunt_08', .72), 55, .66, .6, 1.6), robot(gr(C1 + 'grunt_02', .7), 52, .64, .5, 1.6), robot(gr(C2 + 'grunt_07', .68), 58, .62, .55, 1.6), robot(gr(C2 + 'grunt_06', .8), 50, .6, .5, 1.6)])
     # it has heard something: the growl rises and wobbles faster
     L = []
     for i, (f0, f1, a, b) in enumerate(((41, 62, 'o', 'a'), (46, 69, 'u', 'e'), (38, 58, 'o', 'i'))): d = 1.25; x = growl(d, ramp(d, (0, f0), (.65, f1), (1, f1 * .93)), ramp(d, (0, 2.6), (.7, 9.5), (1, 11)), a, b, 4., .8) * ramp(d, (0, .15), (.18, .8), (.7, 1), (1, 0)); L.append(mix((x, 0, 1), (sf(f'force_field_00{i}', .5, 90, d), .1, .2), (crush(sf(f'computer_noise_00{i}', .55, 150, .5), 4, 6), .05, .14)))
@@ -48,21 +56,10 @@ def dog():
     L = []
     for i, (f, r, a, b) in enumerate(((52, 7, 'o', 'a'), (44, 5.5, 'a', 'u'), (58, 10, 'u', 'e'), (48, 8, 'e', 'o'), (39, 6, 'o', 'i'))): d = .5 + .07 * (i % 3); L.append(mix((growl(d, ramp(d, (0, f * .9), (.3, f * 1.1), (1, f * .8)), np.full(int(d * SR), float(r)), a, b, 4.4, .9) * ramp(d, (0, .1), (.1, 1), (.6, .8), (1, 0)), 0, 1), (pitch(ch[i % 3], .8)[:int(d * SR)] * ramp(min(d, len(pitch(ch[i % 3], .8)) / SR), (0, 1), (1, 0))[:len(pitch(ch[i % 3], .8)[:int(d * SR)])], .03, .2)))
     add(A, 'd_prowl', -34, L)
-    # it has you: a brass stab with a scream of metal on top
-    L = []
-    for i, f in enumerate((55., 51.9)):
-        d = 1.15; n = int(d * SR); x = sum(reese(np.full(n, f * k)) * v for k, v in ((1, 1), (1.5, .55), (2, .6), (2.12, .25), (4, .22))); cut = ramp(d, (0, 300), (.06, 5200), (.35, 2300), (1, 380)); x = np.tanh(svf(np.tanh(unit(x) * 3.2), cut, 1.6) * 2.4) * ramp(d, (0, 0), (.012, 1), (.45, .75), (1, 0)); al = np.sign(np.sin(ph(np.full(int(.07 * SR), 2350.)))) * .5
-        L.append(mix((x, 0, 1), (thump(.5, 160, 36, .05), 0, .5), (sf(f'laser_large_00{i}', .42, 60, .8), 0, .32), (fade(al, .002, .01), 0, .2), (fade(al, .002, .01), .1, .2), (crush(pitch(ch[i], 1.5)[:int(.5 * SR)], 5, 3) * np.exp(-T(.5)[:len(pitch(ch[i], 1.5)[:int(.5 * SR)])] / .2), .02, .16)))
-    add(A, 'd_locked', -25, L)
+    # it has you: steel tears, with a low laser under it
+    add(A, 'd_locked', -32, [mix((S(LC + '100-CC0-SFX/metal_12.ogg', h=90, k=k), 0, 1), (sf('laser_large_002', .45 * k / .7, 60, .9), 0, .5)) for k in (.7, .66, .74)])
     # lost you: everything sinks back
     add(A, 'd_lost', -34, [mix((growl(.8, ramp(.8, (0, 98 * k), (.25, 70 * k), (1, 36 * k)), ramp(.8, (0, 11), (1, 2.5)), 'a', 'u', 3.5, .7) * ramp(.8, (0, .9), (.5, .7), (1, 0)), 0, 1), (crush(sf(f'computer_noise_00{i}', .7, 150, .45), 4, 5) * ramp(1, (0, 1), (1, .2))[:len(sf(f'computer_noise_00{i}', .7, 150, .45))], .1, .16)) for i, k in ((2, 1.), (3, .88))])
-    # talking to itself: data, chatter, a question, a grunt
-    L = []
-    for i in range(4): x = sf(f'computer_noise_00{i}', .48 + .05 * i, 120, .9); y = x * np.sin(ph(np.full(len(x), 73. + 19 * i))); L.append(mix((crush(lp(y.astype(np.float32), 2600), 5, 4), 0, .8), (fade(np.sin(ph(np.full(len(x), 49. + 6 * i))) * (np.sin(ph(np.full(len(x), 6.5 + i))) > -.2), .03, .1), 0, .5)))
-    for i in range(3): x = ch[i][:int(.85 * SR)]; L.append(mix((crush(fade(np.tanh(unit(lp(x, 2200)) * 3).astype(np.float32), .01, .2), 5, 4), 0, .7), (fade(growl(len(x) / SR, np.full(len(x), 46. + 5 * i), np.full(len(x), 13. - 2 * i), 'o', 'e', 3, .6), .02, .2), 0, .42)))
-    for i, (a, b) in enumerate((('u', 'i'), ('o', 'e'))): d = .55; L.append(growl(d, ramp(d, (0, 72 - 12 * i), (.4, 66 - 12 * i), (1, 118 - 30 * i)), np.full(int(d * SR), 3.6), a, b, 3.5, .8) * ramp(d, (0, 0), (.08, 1), (.75, .9), (1, 0)))
-    for i in range(2): n = 11; q = np.concatenate([np.full(int(.035 * SR), 65.4 * 2 ** (rng.integers(0, 22) / 12)) for _ in range(n)]); L.append(crush(fade(np.tanh(svf(np.sign(np.sin(ph(q))) * .6, np.full(len(q), 900. + 300 * i), 3.) * 2), .004, .05), 5, 4))
-    add(A, 'd_talk', -39, L)
     # and the end of it: the voice runs down and stops
     pd = O + '-8/electricity-game-sound-pack/powerdown.wav'; add(A, 'd_die', -28, [mix((growl(1.7, ramp(1.7, (0, 110 * k), (.2, 88 * k), (.6, 40 * k), (1, 17 * k)), ramp(1.7, (0, 15), (.5, 6), (1, 1.6)), 'a', 'o', 4, 1.) * ramp(1.7, (0, 1), (.5, .85), (1, 0)), 0, 1), (S(pd, h=50, k=k * .8, most=1.9), 0, .4), (crush(sf('computer_noise_001', .5 * k, 150, .8), 4, 6), .1, .2)) for k in (1., .86)])
 if __name__ == '__main__':

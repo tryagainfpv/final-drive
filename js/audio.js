@@ -43,7 +43,7 @@ export function sirens(l, cut) {
   }
 }
 // Things that hum: the four props of a drone, the motor of a powered suit. l: [{key, kind, x, y, z, r: how fast it turns}]. What comes toward you sounds higher, like anything that moves
-const hummers = new Map(), loops = {}, HUM = {rotor: [.62, 11, 150], suit: [.5, 7, 75], fire: [.55, 4.5, 70], dog: [.3, 2.6, 26], dlock: [.62, 7, 75]};
+const hummers = new Map(), loops = {}, HUM = {rotor: [.62, 11, 150], suit: [.5, 7, 75], fire: [.55, 4.5, 70]};
 // A fire: the soft roar of the flames that swells and sinks, and wood and metal that crack in it, at no regular time
 function burning() {
   const sr = c.sampleRate, T = 11, n = sr * T, b = c.createBuffer(1, n, sr), d = b.getChannelData(0), P2 = Math.PI * 2; let a = 0, e = 0, g = 0; const put = (i, v) => { d[((i % n) + n) % n] += v; };
@@ -51,15 +51,8 @@ function burning() {
   for (let t = 0; t < T; t += -Math.log(1 - Math.random()) / 17) { const big = Math.random() < .07, v = big ? .3 + Math.random() * .3 : Math.random() ** 2.6 * .3 + .015, L = (big ? .012 + Math.random() * .02 : .0012 + Math.random() * .005) * sr, f = (big ? 500 : 1400) + Math.random() * 3200, i0 = t * sr | 0, q = 2 * Math.cos(P2 * f / sr) * .93; let y1 = 0, y2 = 0; for (let i = 0; i < L * 6; i++) { const x = (Math.random() * 2 - 1) * Math.exp(-i / L), y = x + q * y1 - .865 * y2; y2 = y1; y1 = y; put(i0 + i, y * v * .26); } }
   for (let i = 0; i < n; i++) d[i] = Math.tanh(d[i]); return b;
 }
-// The robot dog. Standing around it hums like something under power. When its laser is on you it throbs: a bass that bites, with a pip on every beat. Played faster and higher the closer it is to having you
-function beast(lock) {
-  const sr = c.sampleRate, T = lock ? 1 : 4, n = sr * T, b = c.createBuffer(1, n, sr), d = b.getChannelData(0), P = Math.PI * 2; let lp = 0, l2 = 0; for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n; i++) { const t = i / sr; let y;
-    if (lock) { const q = t * 4 % 1, e = Math.exp(-q * 3.4) * Math.min(1, q * 40), f = 54, saw = ((f * t) % 1) * 2 - 1, saw2 = ((55 * t + .3) % 1) * 2 - 1, x = Math.tanh((saw + saw2) * 1.8 + Math.sin(P * 108 * t + 3.2 * e * Math.sin(P * 162 * t))), k = .05 + .52 * e; lp += (x - lp) * k; l2 += (lp - l2) * k; y = Math.tanh(l2 * 2.4) * (.22 + .8 * e) * .5 + Math.sin(P * 54 * t) * .14 * (.4 + .6 * e) + (q < .11 ? Math.sign(Math.sin(P * 1720 * t)) * .085 * Math.min(1, q * 200) * Math.min(1, (.11 - q) * 200) : 0); }
-    else { const br = .7 + .3 * Math.sin(P * t / 4), h = Math.sin(P * 58 * t) * .5 + Math.sin(P * 58.25 * t) * .5 + .45 * Math.sin(P * 116 * t + 1.2 * Math.sin(P * 58 * t)) + .25 * Math.sin(P * 232 * t + Math.sin(P * 3 * t / 4)), w = Math.random() * 2 - 1; lp += (w - lp) * .05; y = Math.tanh(h * 3.2) * .26 * br + lp * .25 + .018 * Math.sin(P * 1210 * t) * (.6 + .4 * Math.sin(P * t / 2)); }
-    d[i] = y; } const f = sr * .004 | 0; if (!lock) for (let i = 0; i < f; i++) d[i] = d[i] * i / f + d[n - 1] * (1 - i / f); return b;
-}
 function loopOf(kind) {
-  if (loops[kind]) return loops[kind]; if (kind === 'fire') return loops.fire = burning(); if (kind === 'dog' || kind === 'dlock') return loops[kind] = beast(kind === 'dlock'); const sr = c.sampleRate, T = 4, n = sr * T, b = c.createBuffer(1, n, sr), d = b.getChannelData(0), N = 4096, tab = new Float32Array(N), P2 = Math.PI * 2, rot = kind === 'rotor';
+  if (loops[kind]) return loops[kind]; if (kind === 'fire') return loops.fire = burning(); const sr = c.sampleRate, T = 4, n = sr * T, b = c.createBuffer(1, n, sr), d = b.getChannelData(0), N = 4096, tab = new Float32Array(N), P2 = Math.PI * 2, rot = kind === 'rotor';
   // one turn of a blade: a hard edge with everything over it. And the slow wandering of each motor, whole turns in the loop so that it has no seam
   for (let h = 1; h < (rot ? 26 : 14); h++) { const a = rot ? Math.pow(h, -.82) * (h % 2 ? 1 : .72) * (h > 9 ? .8 : 1) : Math.pow(h, -1.15), p = h * h * .7; for (let i = 0; i < N; i++) tab[i] += a * Math.sin(P2 * h * i / N + p); } let lp = 0, bp = 0; const M = rot ? [[168, .9], [173.25, 1], [179.5, .85], [164.5, 1]] : [[27, 1], [27.25, .5]], W = M.map((m, j) => [[3 + j, .9], [7 + j * 2, .55], [19 + j * 3, .3], [31 + j, .16]].map(([k, a]) => [k, a * (rot ? 1 : .2), j * 1.7 + k]));
   for (let i = 0; i < n; i++) { const t = i / sr; let y = 0, e = 0; for (let j = 0; j < M.length; j++) { let ph = M[j][0] * t; for (const [k, a, p] of W[j]) ph += a * Math.sin(P2 * k * t / T + p) * .5; const q = ((ph % 1) + 1) % 1; y += tab[q * N | 0] * M[j][1]; e += Math.exp(-q * 5); if (rot) y += .06 * Math.sin(P2 * ph * 21) * M[j][1]; } const w = Math.random() * 2 - 1; lp += (w - lp) * (rot ? .5 : .12); bp += (lp - bp) * .06; const air = (lp - bp) * (rot ? .55 + e * .5 : .7 + e * 1.1); d[i] = rot ? y * .085 + air * .2 : y * .16 * (.6 + .4 * e) + air * .3 + .05 * Math.sin(P2 * 412 * t) * (.7 + .3 * Math.sin(P2 * 6 * t / T * 4)); }
@@ -164,15 +157,15 @@ export function listen() {
   if (!c) return; const l = c.listener, fx = Math.sin(ear.yaw), fz = Math.cos(ear.yaw); if (l.positionX) { l.positionX.value = ear.x; l.positionY.value = ear.y; l.positionZ.value = ear.z; l.forwardX.value = fx; l.forwardY.value = 0; l.forwardZ.value = fz; l.upX.value = 0; l.upY.value = 1; l.upZ.value = 0; } else { l.setPosition(ear.x, ear.y, ear.z); l.setOrientation(fx, 0, fz, 0, 1, 0); }
   for (const o of kept) o.turn(); const t = c.currentTime; for (let i = going.length - 1; i >= 0; i--) { const o = going[i]; if (t > o.till) { o.end(); going.splice(i, 1); } else if (!o.fixed) o.turn(); }
 }
-const LONG = {dscan: 2.4, dseek: 2, dlocked: 2, dlost: 1.6, dtalk: 1.8, dprowl: 1.5, ddie: 2.7, siren: 3, shout: 2, mutter: 2.5, reload: 3.4, ring: 2, radio: 2, pop: 2, boom: 3.6, crows: 2.6, door: 1.8, lid: 1.6};
+const LONG = {dseek: 2, dlocked: 2, dlost: 1.6, dtalk: 1.8, dprowl: 1.5, ddie: 2.7, siren: 3, shout: 2, mutter: 2.5, reload: 3.4, ring: 2, radio: 2, pop: 2, boom: 3.6, crows: 2.6, door: 1.8, lid: 1.6};
 // make a sound somewhere. Walls and hills in between make it duller and quieter, and so does sitting in the RV
 // in the garage nothing of what goes on out there is heard
 export const away = on => { snd.away = on ? 1 : 0; if (on) { /* nothing of the county is heard at home: no rain, no wind, no engine, no echo of its rooms */ sirens([], 1); hums([], 1); engines([], .1); ambience(); engine({rpm: 700, red: 3800, throttle: 0, level: 0}, .1); setRoom(false); } };
-export function at(n, x, z, v = 1, y = ear.y) {
+export function at(n, x, z, v = 1, y = ear.y, rate = 1) {
   if (snd.away) return;
   if (!c || c.state !== 'running') return; const d = Math.hypot(x - ear.x, y - ear.y, z - ear.z), g = SHOTS[n] && bank[n] && (has('g_' + n) || bank[n].dry.length), w = g ? v : v / (1 + d * .09); if (w < .01 || going.length > 60) return; if (d < .5) return play(n, w, 0, d);
   let cut = g ? 20000 : 2200 + 17000 * Math.exp(-d / 38), k = 1; if (d > 2.5 && d < 260 && ear.sees && !ear.sees(x, y, z)) { cut = Math.max(900, Math.min(cut, 7000) * .34); k = .74; } if (ear.inside) { cut = Math.min(cut, 3800); k *= .8; }
-  const o = source(out, cut).move(x, y, z); o.till = c.currentTime + d / 343 + (g ? 3.4 : LONG[n] || n.startsWith('reload') && 3.4 || 1.3); going.push(o); dest = o.in; try { play(n, w * k, 0, d, ((x / 3 | 0) * 31 + (z / 3 | 0)) + ''); } finally { dest = out; }
+  const o = source(out, cut).move(x, y, z); o.till = c.currentTime + d / 343 + (g ? 3.4 : LONG[n] || n.startsWith('reload') && 3.4 || 1.3); going.push(o); dest = o.in; try { play(n, w * k, 0, d, ((x / 3 | 0) * 31 + (z / 3 | 0)) + '', rate); } finally { dest = out; }
 }
 // ---------- people talking ----------
 export const decode = b => c ? c.decodeAudioData(b) : Promise.resolve(null);
