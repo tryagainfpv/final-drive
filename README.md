@@ -80,7 +80,7 @@ Press **Go**, start a lobby and send the invite link or the five-letter code. Up
 - The driver gets in and out at the driver's door. Everybody else uses the passenger door or the side door. Playing alone, the driver also works the roof guns. In a team, only the person in the passenger seat does, never the driver and nobody in the back.
 - You can climb onto the roof of any RV and ride there. Barbed sides or an electric skin keep everybody but your own crew off. Your crew still gets up by the ladder at the back.
 - Passengers lean out of their window to shoot: hold the right mouse button to lean out and aim, the left one to shoot. Look left or right to pick the side. Whoever leans out can be hit.
-- Every team has four ways out, and at least one of them is a dirt track. They are marked green on your map.
+- Every team has four ways out, and at least one of them is a dirt track. They are marked green on your map, and green smoke from a flare stands over each of them. Every way out is an old checkpoint, and now and then somebody still sits there.
 - Every team votes for a captain in the lobby, and the captain's RV goes. Everybody on the team can put things in it.
 - Hold V to talk. In the lobby only your team hears you. Out there everybody within about 60 meters does, quieter the further away they are, unless you switch to your team with T. The lobby also has a text chat for everybody.
 - While somebody of your team is still up, you go down instead of dying, and they can get you back up. Every time you have less time.
@@ -89,6 +89,7 @@ Press **Go**, start a lobby and send the invite link or the five-letter code. Up
 - Right in front of a wall there is no room for a gun: it goes up against your chest until you step back or shoot.
 - Everybody has a safe pocket. What is in it stays yours when you die and cannot be looted. No packs in there. Pell sells bigger ones to people every trader trusts.
 - Every storage at home has three levels. The last one takes something that hardly anybody ever finds: read where it turns up, now and then.
+- Machine parts and the golden ones lie in no particular box. Every container you open in the right place has a chance for you, and it grows with each one that had nothing. Your friends each have their own.
 - People see an RV coming and throw themselves out of the way, then shoot back. Machines and the big ones stay where they are: ramming them costs you more than them.
 - RVs shove each other around. Hit one behind its back wheels while it is moving and it spins. A computer crew tries to get away when you bump it. Spun out, stopped or hit while parked, it gets out and fights.
 - What somebody packed goes back to him, whoever brings it out. What you found is split evenly once everybody has said OK. Click what you do not want.

@@ -219,7 +219,7 @@ export class Gfx {
         if(nv.x>0.){ /* night vision: nv.x how far the goggles are down, from the top of the picture, nv.y the flare when they wake up, nv.z gain, nv.w changes with every picture */
           float L9=dot(col,vec3(.3,.59,.11)),gl=0.;float t9=gr9(v*713.+nv.w)*6.283;for(int i=0;i<12;i++){float a9=float(i)*2.4+t9,r9=3.+float(i)*2.6;gl+=max(0.,dot(texture2D(t,v+vec2(cos(a9),sin(a9))*px*r9).rgb,vec3(.3,.59,.11))-.35);}
           float a=(L9+gl*.045)*nv.z;a=min(1.,1.05*a/(a+1.));vec2 gp=floor(v/px/1.6);float n9=gr9(gp*.0137+nv.w)+gr9(gp*.0191-nv.w*1.7)-1.;a=clamp(a+n9*(.055+.05*(1.-a))*(.35+a),0.,1.);
-          vec3 N9=mix(vec3(.002,.014,.006),vec3(.24,.86,.34),a)+vec3(.5,.14,.42)*smoothstep(.72,1.,a);vec2 e9=abs(v-vec2(.5,.5+(1.-nv.x)*1.24))*2.;e9*=e9*e9;float d9=pow(e9.x+e9.y,.3333);N9*=(1.-smoothstep(.70,1.20,d9)*.985)*(1.+nv.y);col=mix(col,N9,smoothstep(-.012,.012,v.y-1.12+nv.x*1.24));}
+          vec3 N9=mix(vec3(.002,.014,.006),vec3(.24,.86,.34),a)+vec3(.5,.14,.42)*smoothstep(.72,1.,a);vec2 e9=abs(v-vec2(.5,.5+(1.-nv.x)*1.24))*2.;e9*=e9*e9;float d9=pow(e9.x+e9.y,.3333);N9*=(1.-smoothstep(.46,1.07,d9)*.992)*(1.+nv.y);col=mix(col,N9,smoothstep(-.012,.012,v.y-1.12+nv.x*1.24));}
         vec2 q=v-.5;float vg=dot(q,q);col*=1.-vg*.35;col=mix(col,vec3(.55,.03,.02),clamp(hurt*vg*3.2,0.,.75));
         float al=1.;if(cut>.5){float in0=step(.1,c.a),ou=max(max(step(.1,n0),step(.1,n1)),max(step(.1,n2),step(.1,n3)));vec2 z=o*.8;ou=max(ou,max(max(step(.1,texture2D(t,v+z).a),step(.1,texture2D(t,v-z).a)),max(step(.1,texture2D(t,v+vec2(z.x,-z.y)).a),step(.1,texture2D(t,v-vec2(z.x,-z.y)).a))));al=max(in0,ou);col=in0>.5?mix(c.rgb,c.rgb*.12+vec3(.012,.008,.02),k):vec3(.012,.008,.02);}
         gl_FragColor=vec4(col*al,al);

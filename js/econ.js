@@ -28,9 +28,9 @@ export const FIT = {
   safe: {n: 'Safe', i: 'goldbar', cash: 1400, need: {plate: 4, circuit: 1}, g: [5, 4], k: 2, only: ['val', 'sch'], d: 'Valuables only. Pell pays 10% more for what comes out of it.', s: '5 x 4, valuables', lv: [
     {n: 'Floor safe', cash: 6000, need: {plate: 9, circuit: 3, silver: 2}, g: [6, 6], k: 3, d: 'Stacks three times higher, and it is bolted down.'},
     {n: 'Bank safe', cash: 22000, need: {plate: 14, circuit: 6, goldbar: 1, x_dial: 1}, g: [8, 8], k: 4, d: 'Stacks four times higher. Four numbers, and only you know them.'}]},
-  wear: {n: 'Outfit stands', i: 'plates', cash: 1800, need: {pipe: 3, cloth: 20}, d: 'Save three full outfits with guns, ammo and meds. Put one on with a single click.', s: '3 outfits', fits: 3, lv: [
-    {n: 'Dressing room', cash: 5000, need: {pipe: 8, cloth: 40, l_hide: 2}, fits: 5, d: 'Room for five outfits.'},
-    {n: 'Tailor\'s room', cash: 16000, need: {cloth: 60, tape: 10, jewel: 2, x_shears: 1}, fits: 8, d: 'Room for eight outfits.'}]}
+  wear: {n: 'Wardrobe', i: 'plates', cash: 1800, need: {pipe: 3, cloth: 20}, g: [8, 8], only: ['cloth', 'armor', 'pack'], d: 'Helmets, masks, vests, packs and clothes, out of the stash.', s: '8 x 8, clothes, armor and packs', lv: [
+    {n: 'Big wardrobe', cash: 5000, need: {pipe: 8, cloth: 40, l_hide: 2}, g: [8, 14], d: 'A third door, and a light inside.'},
+    {n: 'Tailor\'s room', cash: 16000, need: {cloth: 60, tape: 10, jewel: 2, x_shears: 1}, g: [8, 22], d: 'Walnut and brass, and a dummy to try things on.'}]}
 };
 // what a storage is at level l: 1 is how it is first built
 export const fitAt = (k, l) => { const f = FIT[k]; return !f ? null : l < 2 ? f : f.lv && f.lv[l - 2] ? {i: f.i, only: f.only, ...f.lv[l - 2]} : null; }, fitLvl = (P, k) => +(P.up[k] || 0), fitKey = (k, l) => l < 2 ? `fit:${k}` : `fit:${k}:${l}`;
@@ -67,7 +67,7 @@ export const COST = [{cash: 700, need: {scrap: 8, bolts: 10}}, {cash: 3000, need
 export const costOf = (s, l) => COST[l] && {cash: COST[l].cash, need: {...COST[l].need, ...(STATION[s].more[l] || {})}};
 // where things are, in words
 export const PLACE = {town: 'Millbrook', base: 'Fort Harlan', flats: 'Lakeview Flats', resort: 'Silver Pines Resort', depot: 'Tolliver Freight', quarry: 'Harlan Quarry', sawmill: 'Pritchard Sawmill', trailers: 'Sunny Acres', pier: 'Lake Harlan', motel: 'Starlite Motel', junk: 'Pete\'s Salvage', chapel: 'St. Mary Chapel', power: 'County Substation', train: 'The train wreck', farm: 'Any farm', lookout: 'The lookout towers', cabin: 'Cabins in the woods', gas: 'Any gas station'};
-// one of each in the county, every raid. Only two of them are at the base
+// Parts for the benches: [the place, where it used to lie, in words]. The words are only for the trader who tells you
 export const PARTS = {
   p_drill: ['depot', ['rackload', 'freight', 'toolbox'], 'Tolliver Freight, on the racks and in the containers'], p_lathe: ['quarry', ['toolbox', 'stockbox', 'freight'], 'Harlan Quarry, in the workshop and the containers'],
   p_vise: ['town', ['gunshelf', 'guncase', 'ammobox'], 'Millbrook, in the gun shop'], p_mill: ['base', ['armory', 'kitrack', 'gunshelf'], 'Fort Harlan, in the armory'],
@@ -81,6 +81,9 @@ export const LOCAL = {
   l_saw: ['sawmill', ['toolbox', 'stockbox'], 1, 2], l_caps: ['quarry', ['capbox', 'stockbox'], 2, 2], l_coil: ['power', ['toolbox', 'stockbox'], 1, 2], l_gear: ['junk', ['trunk', 'stockbox', 'toolbox'], 1, 2], l_hide: ['cabin', ['barncrate', 'dresser'], 2, 1], l_still: ['trailers', ['cabinet', 'dresser', 'toolbox'], 1, 2],
   l_marine: ['pier', ['toolbox', 'tackle'], 1, 2], l_cup: ['chapel', ['vestry'], 1, 1], l_lens: ['lookout', ['footlocker', 'guncase'], 1, 1], l_cold: ['train', ['freight', 'stockbox'], 1, 2], l_fert: ['farm', ['barncrate', 'toolbox'], 1, 2], l_pump: ['gas', ['fuelrack'], 1, 1], l_book: ['motel', ['register', 'dresser'], 1, 1]
 };
+// Rare things turn up in any container of their place. How likely in the next one you open, after n that had none
+export const luckOf = (id, n) => RARE[id] ? .0125 + n * .001 : .02 + n * .004;
+export const hunt = (P, id) => { const q = PARTS[id] || RARE[id], n = (P.luck || {})[id] || 0; return `Any container at ${q[0] === 'train' ? 'the train wreck' : PLACE[q[0]]}. ${n ? `${n} searched so far, the next one has it` : 'Each one has it'} 1 time in ${Math.round(1 / luckOf(id, n))}`; };
 export const lvl = (P, s) => P.up.st[s] || 0, knows = (P, r) => lvl(P, r.s[0]) >= r.s[1], batch = (P, r) => ITEMS[r.out].c === 'ammo' && lvl(P, 'press') > 2 ? Math.round(r.n * 1.5) : r.n;
 export const makes = (s, l) => RECIPES.filter(r => r.s[0] === s && r.s[1] === l);
 
@@ -231,21 +234,11 @@ export function settle(P, o) {
   const j = o.j; if (!ready(P, o)) return null; const it = j.it && make(...j.it); if (it && ITEMS[it.id].gun) it.mag = 0; if (it && !addAny(stores(P), it)) return null; if (j.give) for (const k in j.give) take(stores(P), k, j.give[k]); P.cash += j.cash || 0; const up = gain(P, o.t, j.tr); if (o.chain) { o.s.d = [...(o.s.d || []), j.n]; o.s.p = 0; delete o.s.v; } else o.s.done = 1; return {up, j};
 }
 
-// ---------- outfits ----------
-export function snap(p) { const k = {s: {}, l: []}; for (const s in p.slots) if (p.slots[s]) { const i = p.slots[s]; k.s[s] = i.id; } const c = {}; for (const g of [p.pock, ...['pants', 'top', 'vest', 'bag'].map(s => p.slots[s] && p.slots[s].g)]) if (g) for (const i of g.items) c[i.id] = (c[i.id] || 0) + i.n; k.l = Object.entries(c).filter(([id]) => ['ammo', 'med', 'food', 'thrown', 'tool'].includes(ITEMS[id].c)); return k; }
-// put a saved outfit on. All or nothing for what you take off; what is missing for the new one is reported
-export function dressUp(P, k) {
-  const c = JSON.parse(JSON.stringify({person: P.person, stash: P.stash, hold: P.hold, store: P.rv.store})), q = {hold: c.hold, stash: c.stash, rv: {store: c.store}}, S = stores(q), p = c.person, off = [], miss = []; for (const s in p.slots) { const i = p.slots[s]; if (!i) continue; if (i.g) { off.push(...i.g.items); i.g.items = []; } off.push(i); p.slots[s] = null; } off.push(...p.pock.items); p.pock.items = []; for (const i of off) if (!addAny(S, i)) return {full: 1};
-  for (const s in k.s) { let b = null, g = null; for (const h of S) for (const i of h.items) if (i.id === k.s[s] && !(i.g && i.g.items.length)) { const v = Object.keys(i.att || {}).length + (i.mag ? .5 : 0); if (!b || v > b.v) { b = {i, v}; g = h; } } if (!b) { miss.push(k.s[s]); continue; } remove(g, b.i); b.i.x = b.i.y = b.i.r = 0; p.slots[s] = b.i; }
-  const B = [p.slots.bag && p.slots.bag.g, p.slots.vest && p.slots.vest.g, p.pock, p.slots.pants && p.slots.pants.g, p.slots.top && p.slots.top.g].filter(Boolean); for (const [id, n] of k.l) { const h = Math.min(n, count(S, id)); if (h < n) miss.push(id); if (h) { const i = make(id, h); take(S, id, h); if (!addAny(B, i)) addAny(S, i); } }
-  P.person = p; P.stash = c.stash; P.hold = c.hold; P.rv.store.items = c.store.items; return {miss};
-}
-
 // ---------- saves ----------
 export function upgrade(P) {
   for (const t of TK) { const J = (P.jobs || {})[t]; if (J && !J.d) J.d = BEFORE[t].slice(0, J.c || 0); }
-  P.up = P.up || {stash: 1, st: {bench: 1}}; P.hold = P.hold || {}; P.tr = P.tr || {}; P.jobs = P.jobs || {}; P.back = P.back || []; P.sold = P.sold || {}; P.rumor = P.rumor || []; P.fits = P.fits || [null, null, null]; P.put = P.put || {}; P.stash.h = Math.max(P.stash.h, STASH[P.up.stash - 1].rows); P.track = P.track || {j: [], u: null}; P.safe = P.safe || 1; P.person.safe = safeOf(P.person, SAFE[P.safe].g); for (const k in FIT) if (P.up[k] === true) P.up[k] = 1; P.lent = P.lent || grid(8, 8); for (const i of P.lent.items.splice(0)) keep(P, i); if (!P.shop) restock(P); delete P.stock; if (!P.v || P.v < 3) { P.v = 3; const W = Object.values(P.person.slots); remake([P.stash, ...Object.values(P.hold), P.rv.store, P.person.pock, P.person.safe, ...W.filter(i => i && i.g).map(i => i.g)], W, i => keep(P, i)); } return P;
+  P.up = P.up || {stash: 1, st: {bench: 1}}; P.hold = P.hold || {}; P.tr = P.tr || {}; P.jobs = P.jobs || {}; P.back = P.back || []; P.sold = P.sold || {}; P.rumor = P.rumor || []; delete P.fits; P.put = P.put || {}; P.stash.h = Math.max(P.stash.h, STASH[P.up.stash - 1].rows); P.track = P.track || {j: [], u: null}; P.luck = P.luck || {}; P.safe = P.safe || 1; P.person.safe = safeOf(P.person, SAFE[P.safe].g); for (const k in FIT) if (P.up[k] === true) P.up[k] = 1; for (const k in FIT) { const f = fitLvl(P, k) && fitAt(k, fitLvl(P, k)); if (f && f.g && !P.hold[k]) P.hold[k] = {...grid(...f.g), only: f.only, ...(f.k ? {k: f.k} : {})}; } /* stands became a wardrobe */ P.lent = P.lent || grid(8, 8); for (const i of P.lent.items.splice(0)) keep(P, i); if (!P.shop) restock(P); delete P.stock; if (!P.v || P.v < 3) { P.v = 3; const W = Object.values(P.person.slots); remake([P.stash, ...Object.values(P.hold), P.rv.store, P.person.pock, P.person.safe, ...W.filter(i => i && i.g).map(i => i.g)], W, i => keep(P, i)); } return P;
 }
 // put away at home. What finds no room waits in the lost and found, for nothing
 export function keep(P, i) { delete i.by; if (addAny([...holds(P), P.stash], i)) return true; P.back.push({it: i, v: 0, left: 6}); return false; }
-export function build(P, k) { const l = fitLvl(P, k) + 1, f = fitAt(k, l); if (!f) return; P.up[k] = l; if (f.fits) while (P.fits.length < f.fits) P.fits.push(null); if (f.g) { const g = P.hold[k] = P.hold[k] || {...grid(...f.g), only: f.only}; [g.w, g.h] = f.g; if (f.k) g.k = f.k; for (const i of [...P.stash.items]) if (lets(g, i) && !(i.g && i.g.items.length)) { remove(P.stash, i); if (!add(g, i)) add(P.stash, i); } } }
+export function build(P, k) { const l = fitLvl(P, k) + 1, f = fitAt(k, l); if (!f) return; P.up[k] = l; if (f.g) { const g = P.hold[k] = P.hold[k] || {...grid(...f.g), only: f.only}; [g.w, g.h] = f.g; if (f.k) g.k = f.k; for (const i of [...P.stash.items]) if (lets(g, i) && !(i.g && i.g.items.length)) { remove(P.stash, i); if (!add(g, i)) add(P.stash, i); } } }

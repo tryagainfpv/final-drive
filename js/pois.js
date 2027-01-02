@@ -8,6 +8,7 @@ import * as PR from './props.js';
 import * as P3 from './scenery.js';
 import {PI, H, cl, mix, rd, pick, shuffle, rng, curve, even, relax, near, dirAt, rect, gap, hits, corners, fwd, inv, wrap} from './geo.js';
 import {beyond, radAt} from './land.js';
+import {check as wayout} from './checks.js';
 const F = 3.1, NAMES = ['Marge', 'Dale', 'Otis', 'Ruthie', 'Hank', 'Lorna', 'Earl', 'Bettie', 'Walt', 'Doreen', 'Clyde', 'Peg'];
 const post = (W, q, x, z, yaw, o = {}) => q.posts.push({x, z, yaw, y: o.y, ...o}), prop = (W, f, x, z, a, far, ...args) => { const s = new Site(W, x, W.h(x, z), z, 0); return s.copy(f, 0, 0, a, 0, args, far); };
 const block4 = (W, x, z, yaw, hx, hz, h, y = W.h(x, z), y0 = -.5) => W.block(x, z, hx, hz, yaw, y + y0, y + h);
@@ -243,7 +244,8 @@ export function depot(W, q, R) {
 // ---------- small places ----------
 // a spot with room for a man, as close as possible to the one that was asked for
 const room = (W, p) => { if (p[2] !== undefined) return p; const inn = W.indoor(...p), ok = (x, z) => W.indoor(x, z) === inn && !W.near(x, z, .5).some(s => !s.pass && !s.brk && s.y1 > W.h(x, z) + .4 && W.off2(s, x, z) < .42); for (let i = 0; i < 90; i++) { const a = i * 2.4, r = .55 * Math.sqrt(i), x = p[0] + Math.cos(a) * r, z = p[1] + Math.sin(a) * r; if (ok(x, z)) return [x, z]; } return p; };
-const small = (W, q, list, n, o = {}) => W.keep.push({k: q.k, n: q.n || NAMED[q.k] || q.k, x: q.x, z: q.z, r: Math.max(26, q.r), size: n, list: list.map(p => room(W, p)), posts: [], ...o}), NAMED = {farm: 'the farm', camp: 'the camp', crash: 'the crash site', convoy: 'the roadblock', cabin: 'the cabin', lookout: 'the lookout'};
+const small = (W, q, list, n, o = {}) => W.keep.push({k: q.k, n: q.n || NAMED[q.k] || q.k, x: q.x, z: q.z, r: Math.max(26, q.r), size: n, list: list.map(p => room(W, p)), posts: [], ...o}), NAMED = {farm: 'the farm', camp: 'the camp', crash: 'the crash site', convoy: 'the roadblock', cabin: 'the cabin', lookout: 'the lookout', check: 'the checkpoint'};
+export const check = (W, q, R) => wayout(W, q, R, {small, prop, block4, fire});
 const fenceLine = (W, pts, p = .88, R = Math.random) => { const P = even(pts, 1.8); for (let i = 0; i < P.length - 1; i++) if (R() < p) W.fence((P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2, Math.atan2(P[i][1] - P[i + 1][1], P[i + 1][0] - P[i][0])); };
 const ringOf = (q, r, a0, a1, n = 16) => Array.from({length: n + 1}, (_, i) => { const a = a0 + (a1 - a0) * i / n, m = r * (1 + .07 * Math.cos(a * 3 + q.x)); return [q.x + Math.cos(a) * m, q.z + Math.sin(a) * m]; });
 export function farm(W, q, R) {

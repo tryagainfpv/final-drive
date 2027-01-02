@@ -165,12 +165,12 @@ export const ITEMS = {
   gpu:      I('Graphics card', 'val', 2, 1, 1.1, 620, 1, 3, 'Holds its value even now.'),
   whiskey:  I('Old whiskey', 'val', 1, 2, 1.2, 150, 1, 1, 'Older than whoever stashed it.'),
   // one for each storage at level 3. Very few people in the county have ever held one
-  x_plaque: I('Founder\'s plaque', 'part', 2, 2, 4, 5200, 1, 4, 'Now and then in the armory of Fort Harlan. For the gun wall, level 3.'),
-  x_gauge:  I('Master gauge blocks', 'part', 2, 1, 3, 4800, 1, 4, 'Now and then in the workshops of Tolliver Freight. For the parts bins, level 3.'),
-  x_wheel:  I('Blast door wheel', 'part', 2, 2, 9, 5000, 1, 4, 'Now and then where Harlan Quarry keeps its explosives. For the ammo locker, level 3.'),
-  x_cryo:   I('Cryo compressor', 'part', 2, 2, 11, 5400, 1, 4, 'Now and then in the train wreck. For the fridge, level 3.'),
-  x_dial:   I('Swiss vault dial', 'part', 1, 1, 1.2, 6000, 1, 4, 'Now and then in a safe at Lakeview Flats. For the safe, level 3.'),
-  x_shears: I('Golden tailor shears', 'part', 2, 1, .8, 5000, 1, 4, 'Now and then in the closets of the Silver Pines Resort. For the outfit stands, level 3.'),
+  x_plaque: I('Founder\'s plaque', 'part', 2, 2, 4, 5200, 1, 4, 'Turns up in containers at Fort Harlan, hardly ever. For the gun wall, level 3.'),
+  x_gauge:  I('Master gauge blocks', 'part', 2, 1, 3, 4800, 1, 4, 'Turns up in containers at Tolliver Freight, hardly ever. For the parts bins, level 3.'),
+  x_wheel:  I('Blast door wheel', 'part', 2, 2, 9, 5000, 1, 4, 'Turns up in containers at Harlan Quarry, hardly ever. For the ammo locker, level 3.'),
+  x_cryo:   I('Cryo compressor', 'part', 2, 2, 11, 5400, 1, 4, 'Turns up in containers at the train wreck, hardly ever. For the fridge, level 3.'),
+  x_dial:   I('Swiss vault dial', 'part', 1, 1, 1.2, 6000, 1, 4, 'Turns up in containers at Lakeview Flats, hardly ever. For the safe, level 3.'),
+  x_shears: I('Golden tailor shears', 'part', 2, 1, .8, 5000, 1, 4, 'Turns up in containers at Silver Pines Resort, hardly ever. For the wardrobe, level 3.'),
   goldbar:  I('Gold bar', 'val', 1, 1, 6, 1600, 1, 4, 'Heavier than it looks.'),
   // schematics: learned the moment you get them home
   s_sentry: I('Schematic: sentry brain', 'sch', 1, 1, .1, 450, 1, 3, 'Lets you build the module that fires turrets for you.'),

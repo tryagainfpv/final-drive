@@ -17,7 +17,7 @@ export class Restock {
     if (!k && W.boxes.some(b => b.gone)) { for (const b of W.boxes) if (b.gone && N && N.boxes.get(b.c) === b) N.boxes.delete(b.c); W.boxes = W.boxes.filter(b => !b.gone); } if (!k && N) this.graves(N, near);
   }
   put(L, M, P, F) {
-    const R = this.R, W = R.W; for (const b of L) { b.q9 = undefined; b.seen = 0; b.picked = 0; if (b.g0) { b.g.items = b.g0.filter(i => ITEMS[i.id]).map(i => ({...i, u: make(i.id, 1).u})); R.heap(b); } else { b.g = null; if (b.lock0) b.lock = BOXES[b.kind].lock; if (R.N) R.N.hot9.delete(b.c); } }
+    const R = this.R, W = R.W; for (const b of L) { b.q9 = undefined; b.seen = 0; b.picked = 0; b.lk9 = 0; if (b.g0) { b.g.items = b.g0.filter(i => ITEMS[i.id]).map(i => ({...i, u: make(i.id, 1).u})); R.heap(b); } else { b.g = null; if (b.lock0) b.lock = BOXES[b.kind].lock; if (R.N) R.N.hot9.delete(b.c); } }
     for (const i of M) { const b = W.breaks[i]; if (b) { b.q9 = undefined; W.mend(b); } } for (const i of P) { const q = W.pumps[i]; if (q) { q.q9 = undefined; q.fuel = this.pumps[i]; } } for (const b of F) { b.gone = 1; if (b.pile) R.scene.remove(b.pile); R.drops = R.drops.filter(d => d !== b); }
   }
   // the dead of earlier trips are gone after a quarter of an hour

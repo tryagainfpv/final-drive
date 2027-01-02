@@ -206,10 +206,10 @@ export class Link {
   }
   on_share(m) { this.sharing = false; this.pie = null; this.R.ui.G.share((m.l || []).filter(clean)); }
   // ---------- loot: one pair of hands in a container at a time ----------
-  open(b, go) { if (this.held && this.held !== b.c) this.close(); this.asks.set(b.c, go); this.up({k: 'open', c: b.c}); }
-  on_open(m, id) { const b = this.boxes.get(m.c), h = this.locks.get(m.c); if (!b) return; if (h !== undefined && h !== id && this.alive(h)) { const n = h === this.me ? this.mp.men.find(q => q.id === h).name : this.mates.get(h).name; this.to(id, {k: 'busy', c: m.c, n}); return; } this.locks.set(m.c, id); this.R.roll(b); this.mark(b); this.to(id, {k: 'has', c: m.c, d: b.per ? {per: b.per} : {g: b.g}}); }
+  open(b, go, lk) { if (this.held && this.held !== b.c) this.close(); this.asks.set(b.c, go); b.lk8 = lk && lk.length ? lk : null; this.up({k: 'open', c: b.c, lk: lk && lk.length ? lk : undefined}); }
+  on_open(m, id) { const b = this.boxes.get(m.c), h = this.locks.get(m.c); if (!b) return; if (h !== undefined && h !== id && this.alive(h)) { const n = h === this.me ? this.mp.men.find(q => q.id === h).name : this.mates.get(h).name; this.to(id, {k: 'busy', c: m.c, n}); return; } this.locks.set(m.c, id); this.R.roll(b); if (m.lk) this.R.lucky(b, m.lk); this.mark(b); this.to(id, {k: 'has', c: m.c, d: b.per ? {per: b.per} : {g: b.g}}); }
   alive(id) { return id === this.me ? !this.R.over : this.mates.has(id) && !this.mates.get(id).out && !this.mates.get(id).dead; }
-  on_busy(m) { this.asks.delete(m.c); this.R.ui.say(`${m.n} is already going through that`, 'bad'); }
+  on_busy(m) { this.asks.delete(m.c); { const b = this.boxes.get(m.c); if (b && b.lk8) { b.owe = b.lk8; b.lk8 = null; } } this.R.ui.say(`${m.n} is already going through that`, 'bad'); }
   on_has(m) { const b = this.boxes.get(m.c), go = this.asks.get(m.c); if (!b || !go) return; this.asks.delete(m.c); if (!this.host) this.fill(b, m.d); this.held = m.c; this.last = JSON.stringify(b.per || b.g); go(b); }
   fill(b, d) { if (d.per) { if (!b.per) b.per = d.per; else Object.assign(b.per, d.per); } else if (b.g) { b.g.w = d.g.w; b.g.h = d.g.h; b.g.items = d.g.items; } else b.g = d.g; }
   // whatever changed in the open container
