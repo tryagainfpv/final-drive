@@ -219,10 +219,10 @@ export class Machines {
   // what is left of it can be searched
   // the noises the dog makes: it grunts to itself, growls when it hunts, beeps faster and higher while its laser closes in on somebody, and then steel tears
   voice9(u, l, dt) {
-    const hunt = this.host ? u.st === 'seek' : !!u.sk9, y = u.y + .6, say = (n, v = 1, r = 1) => A.at(n, u.x, u.z, v, y, r); u.vt = (u.vt ?? rnd(2, 9)) - dt; u.vq = (u.vq || 0) - dt;
+    const hunt = this.host ? u.st === 'seek' : !!u.sk9, y = u.y + .6, far9 = (1 + u.d * .09) / (1 + u.d * .035) /* a growl carries: you are meant to hear it before you see it */, say = (n, v = 1, r = 1) => A.at(n, u.x, u.z, v * far9, y, r); u.vt = (u.vt ?? rnd(2, 9)) - dt; u.vq = (u.vq || 0) - dt;
     if (l > .03) { if (l < 1 && (u.bp9 = (u.bp9 || 0) - dt) < 0) { u.bp9 = 1 / (2.2 * 5 ** l); say('dbeep', 1 + .15 * l, 1 + .27 * l); } if (l >= 1 && !u.was) say('dlocked'); u.vt = rnd(1.5, 3); u.lk9 = l; return; }
     u.bp9 = 0; if (u.lk9 > .2 && u.lk9 < .97 && !u.was) say('dlost'); u.lk9 = 0; if (u.blind > 0) { if (u.vq < 0) { u.vq = rnd(.6, 1.1); say('dtalk', 1.15); } return; }
-    if (hunt) { if (!u.hu9 && u.vq < 0) { say('dseek'); u.vq = 5; u.vt = rnd(2.4, 4); } else if (u.vt < 0) { u.vt = rnd(2.2, 4.8); say('dprowl'); } } else if (u.vt < 0 && u.d < 60) { u.vt = u.sit ? rnd(14, 30) : rnd(7, 17); say('dtalk', u.sit ? .7 : 1); } u.hu9 = hunt;
+    if (hunt) { if (!u.hu9 && u.vq < 0) { say('dseek'); u.vq = 5; u.vt = rnd(2.4, 4); } else if (u.vt < 0) { u.vt = rnd(2.2, 4.8); say('dprowl'); } } else if (u.vt < 0 && u.d < 75) { u.vt = u.sit ? rnd(14, 30) : rnd(7, 17); say('dtalk', u.sit ? .7 : 1); } u.hu9 = hunt;
   }
   // what is left of it burns where it lies
   ashes(u, p) {
