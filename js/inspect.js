@@ -8,7 +8,7 @@ import {bags, suits, gunOf, count} from './inv.js';
 import {play} from './audio.js';
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])), cl = (v, a, b) => v < a ? a : v > b ? b : v, ORD = ['stk', 'mag', 'opt', 'und', 'muz'], V = new THREE.Vector3();
 // what a number is called, how it is written, and whether more of it is better
-const NUM = [['Damage', g => `${Math.round(g.dmg)}${g.pellets ? ` x ${g.pellets}` : ''}`, g => g.dmg, 1], ['Rounds', g => g.mag, g => g.mag, 1], ['Shots a second', g => (1 / g.rate).toFixed(1), g => 1 / g.rate, 1], ['Reload', g => `${g.reload.toFixed(1)} s`, g => g.reload, -1], ['Kick', g => Math.round(g.kick * 1000), g => g.kick, -1], ['Spread', g => (g.spread * 1000).toFixed(1), g => g.spread, -1], ['Full force to', g => `${g.eff || Math.round(g.range * .5)} m`, g => g.eff || g.range * .5, 1], ['Heard from', g => `${Math.round(g.noise)} m`, g => g.noise, -1]];
+const NUM = [['Damage', g => `${Math.round(g.dmg)}${g.pellets ? ` x ${g.pellets}` : ''}`, g => g.dmg, 1], ['Rounds', g => g.mag, g => g.mag, 1], ['Shots a second', g => (1 / g.rate).toFixed(1), g => 1 / g.rate, 1], ['Reload', g => `${g.reload.toFixed(1)} s`, g => g.reload, -1], ['Kick', g => Math.round(g.kick * 1000), g => g.kick, -1], ['Spread', g => (g.spread * 1000).toFixed(1), g => g.spread, -1], ['Full force to', g => `${g.eff || Math.round(g.range * .25)} m`, g => g.eff || g.range * .25, 1], ['Heard from', g => `${Math.round(g.noise)} m`, g => g.noise, -1]];
 export class Card {
   constructor(ui) {
     this.ui = ui; const e = this.e = document.getElementById('inspect'); this.it = null; this.yaw = 0; this.pit = 0; this.zoom = 1; this.vy = 0;
