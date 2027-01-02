@@ -5,7 +5,7 @@ import {Doll} from './doll.js';
 import {dress, SKIN} from './dress.js';
 import {itemGeo} from './items3d.js';
 import {gunGeo, magGeo, holdOf, restOf} from './guns3d.js';
-import {ITEMS, GUNS, MELEE} from './data.js';
+import {ITEMS, GUNS, MELEE, reach} from './data.js';
 import {gunOf, trim} from './inv.js';
 import {outfit} from './match.js';
 import {kindOf} from './sfx.js';
@@ -271,13 +271,13 @@ export class Horde {
   }
   // a guest's game does not think for them. It moves them to where the host says they are
   puppet(dt, V) {
-    const near = this.close = []; this.t = (this.t || 0) + dt; const lim = V.zoom > 1 ? 300 : 170; for (const o of this.l) { o.d = Math.hypot(o.x - V.x, o.z - V.z); o.flash = (o.flash || 0) - dt; if (o.dead) { if (o.d < lim) this.lie(o, dt); continue; } o.ago = (o.ago || 0) + dt; if (o.busy > 0) o.busy -= dt; o.stale = o.ago > 1.5; if (o.stale) continue; if (o.d < lim) near.push(o); o.hc -= dt; const k = Math.min(1, dt * 11); if (o.nx !== undefined) { const e = Math.min(.15, o.ago) * o.spd; o.x += (o.nx + Math.sin(o.nyaw) * e * .5 - o.x) * k; o.z += (o.nz + Math.cos(o.nyaw) * e * .5 - o.z) * k; o.y += (o.ny - o.y) * k; let a = o.nyaw - o.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); o.yaw += a * k; } this.tread(o, dt); if (o.burn > 0 && Math.random() < dt * 14) this.fx.puff(o.x, o.y + .5 + Math.random(), o.z, .3, Math.random() < .5 ? '#ffc93c' : '#ef6a3a', .35, 0, 2, 0); } this.draw(dt, V);
+    const near = this.close = []; this.t = (this.t || 0) + dt; const lim = V.zoom > 1 ? reach(V.zoom) : 170; for (const o of this.l) { o.d = Math.hypot(o.x - V.x, o.z - V.z); o.flash = (o.flash || 0) - dt; if (o.dead) { if (o.d < lim) this.lie(o, dt); continue; } o.ago = (o.ago || 0) + dt; if (o.busy > 0) o.busy -= dt; o.stale = o.ago > 1.5; if (o.stale) continue; if (o.d < lim) near.push(o); o.hc -= dt; const k = Math.min(1, dt * 11); if (o.nx !== undefined) { const e = Math.min(.15, o.ago) * o.spd; o.x += (o.nx + Math.sin(o.nyaw) * e * .5 - o.x) * k; o.z += (o.nz + Math.cos(o.nyaw) * e * .5 - o.z) * k; o.y += (o.ny - o.y) * k; let a = o.nyaw - o.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); o.yaw += a * k; } this.tread(o, dt); if (o.burn > 0 && Math.random() < dt * 14) this.fx.puff(o.x, o.y + .5 + Math.random(), o.z, .3, Math.random() < .5 ? '#ffc93c' : '#ef6a3a', .35, 0, 2, 0); } this.draw(dt, V);
   }
   lie(o, dt) { o.dead += dt; const dl = o.a.doll; if (dl && dl.asleep && !o.laid && this.onlay) { o.laid = 1; this.onlay(o, dl.mid); } if (o.lay) { const L = o.lay; if (!dl) { o.x = L[0]; o.y = L[1]; o.z = L[2]; if (o.dead > 3) o.lay = null; } else if (dl.t > .5) { const m = dl.mid, x = L[0] - m.x, y = L[1] - m.y, z = L[2] - m.z, l = Math.hypot(x, y, z); if (l < .12 || o.dead > 14) o.lay = null; else { const k = Math.min(1, dt * 5); dl.slide(x * k, y * k, z * k); o.a.doll.done = 0; } } } if (dl) { const m = dl.mid; o.x = m.x; o.z = m.z; o.y = m.y - .1; if (o.box) { o.box.x = o.x; o.box.y = o.y + .15; o.box.z = o.z; } } }
   // T: {x, z, y, rv, crouch, moving, lure, night, light, see}, on: {shotAt(o, dir, gun), bite(o), rvBite(o)}
   // V is the one who is watching, Ts is everybody a scav could have a problem with. Each may bring its own nav, a team, and dead when it is over
   step(dt, V, on, Ts = [V]) {
-    const W = this.W, near = this.close = []; this.Ts = Ts; this.brain.step(dt); let hot = 0; const night = cl((V.night - .6) / .3), lim = V.zoom > 1 ? 300 : 150; this.t = this.time_ = (this.t || 0) + dt;
+    const W = this.W, near = this.close = []; this.Ts = Ts; this.brain.step(dt); let hot = 0; const night = cl((V.night - .6) / .3), lim = V.zoom > 1 ? reach(V.zoom) : 150; this.t = this.time_ = (this.t || 0) + dt;
     for (const o of this.l) { o.d = Math.hypot(o.x - V.x, o.z - V.z); if (o.d < lim || !o.dead && (o.sq || o.task || o.place && o.place.up > 0 && o.d < 620 || Ts.some(q => q !== V && Math.abs(q.x - o.x) < 150 && Math.abs(q.z - o.z) < 150))) near.push(o); }
     for (const o of near) {
       o.hc -= dt; o.flash = (o.flash || 0) - dt; if (o.busy > 0) o.busy -= dt; if (o.burn > 0) { o.burn -= dt; if (!o.dead) { this.hurt(o, dt * 30, 0, 0, 'fire'); o.panic = .5; } if (Math.random() < dt * 14) this.fx.puff(o.x, o.y + .5 + Math.random(), o.z, .3, Math.random() < .5 ? '#ffc93c' : '#ef6a3a', .35, 0, 2, 0); }
@@ -340,7 +340,7 @@ export class Horde {
   draw(dt, T) {
     const c = this.c, G = this.guns; c.begin(); for (const k in G) G[k].count = 0; const cam = T && T.cam;
     for (const o of this.l) {
-      if (o.stale && !o.dead) continue; if (o.d > (T && T.zoom > 1 ? 300 : 190)) continue; if (cam && o.d > 8 && !(o.dead && !(o.a.doll && o.a.doll.done))) { const dx = o.x - cam.x, dz = o.z - cam.z; if (dx * cam.dx + dz * cam.dz < -4) continue; } const lod = o.d > far * (T && T.zoom || 1), dd = o.dead; // far bodies update less often
+      if (o.stale && !o.dead) continue; if (o.d > (T && T.zoom > 1 ? reach(T.zoom) : 190)) continue; if (cam && o.d > 8 && !(o.dead && !(o.a.doll && o.a.doll.done))) { const dx = o.x - cam.x, dz = o.z - cam.z; if (dx * cam.dx + dz * cam.dz < -4) continue; } const lod = o.d > far * (T && T.zoom || 1), dd = o.dead; // far bodies update less often
       if (!(o.d > 60 * (T && T.zoom || 1) && (this.fr = (this.fr || 0) + 1) % 3) || !o.posed) { o.posed = 1; const s = Math.sin(o.yaw), q = Math.cos(o.yaw); const pitch = o.aiming ? o.pit || 0 : 0; { o.a.pose(o.d > 60 * (T && T.zoom || 1) ? dt * 3 : dt, o.x, o.y, o.z, o.yaw, {speed: o.dead ? 0 : o.spd, near: o.d < 45, fine: o.d < 18, hit: o.fall, idle: o.post ? 1.3 : 1, crouch: o.crouch, prone: o.down > 0, pitch, id: o.down > 0 ? null : o.arm, att: o.att, gun: !!o.gun && !(o.down > 0), aiming: o.aiming, swing: o.swing, busy: o.busy > 0, guard: o.st === 'fight' && !(o.down > 0), reload: o.rel > 0 ? cl(o.rel / (o.gun.reload * 1.35), 0, 1) : 0, dead: dd, back: o.back, pack: o.look.pack, sc: o.sc}); } }
       const L = o.look, k = lod ? 'lo' : 'hi'; for (const n of L.m) { const P = PEOPLE[n]; if (lod && (n === 'gloves' || n === 'wraps')) continue; c.put(c.layer(n + k, P[k] || P.hi, !lod || n !== 'arms'), o.row); } c.tint(o.row, L.t, L.z, o.flash > 0 ? -o.seed : o.seed, o.burn > 0 ? .8 : o.burnt || 0, o.grime, L.bulk, L.sleeve, o.a.gl, o.a.gr);
       if (o.d < 110 * (T && T.zoom || 1) && (!o.dead || !o.looted) && !(o.down > 0)) { const gk = (o.att && o.att.length ? o.arm + '|' + o.att.join() : o.arm) + (lod && o.gun ? '~' : ''); let g = G[gk]; if (!g) { g = G[gk] = new THREE.InstancedMesh(o.gun ? gunGeo(o.arm, o.att || NOATT, lod) : itemGeo(o.arm), paint, this.max); g.castShadow = true; g.frustumCulled = false; g.count = 0; this.scene.add(g); } if (o.dead) this.dropped(o, dt); g.setMatrixAt(g.count++, o.dead ? o.gm : o.a.hold); }

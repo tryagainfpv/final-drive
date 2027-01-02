@@ -77,6 +77,17 @@ export function sort(g) {
   for (const o of list) { o.r = 0; const s = spot(g, o); if (!s) { g.items = old.map(q => Object.assign(q.o, {x: q.x, y: q.y, r: q.r, n: q.n})); return false; } Object.assign(o, s); g.items.push(o); }
   return true;
 }
+// everything one person carries, put in order: what you need in a hurry into the pockets at the top, the rest into the packs.
+// quick(i): 0 and up for things that belong at the top, in that order, below 0 for the rest. top, low: the spaces from top to bottom. Nothing is lost: if it does not work out, all of it stays where it was
+export function order(top, low, quick) {
+  const gs = [...top, ...low], was = gs.map(g => ({g, l: g.items.map(o => [o, o.x, o.y, o.r, o.n])})), home = new Map(), sq = i => { const [w, h] = size(i, 0); return w * h; }, all = []; for (const g of gs) for (const o of g.items) { home.set(o, g); all.push(o); }
+  const by = (a, b) => ORDER.indexOf(ITEMS[a.id].c) - ORDER.indexOf(ITEMS[b.id].c) || a.id.localeCompare(b.id) || b.n - a.n, fast = all.filter(o => !isBag(o) && !packed(o) && quick(o) >= 0).sort((a, b) => quick(a) - quick(b) || a.id.localeCompare(b.id) || b.n - a.n), stay = all.filter(o => isBag(o) || packed(o)), rest = all.filter(o => !fast.includes(o) && !stay.includes(o)).sort((a, b) => sq(b) - sq(a) || by(a, b)), back = () => { for (const q of was) q.g.items = q.l.map(([o, x, y, r, n]) => Object.assign(o, {x, y, r, n})); }, put = (o, G) => { for (const g of G) if (add(g, o)) return true; return false; };
+  for (const way of [0, 1, 2]) {
+    back(); for (const g of gs) g.items = []; for (const o of all) if (o.r) o.r = 0; let ok = true; const F = () => { for (const o of fast) if (ok && !put(o, [...top, ...low])) ok = false; }, S = () => { /* a pack in the pack stays in that one */ for (const o of stay) if (ok && !put(o, [home.get(o)])) ok = false; }, L = () => { for (const o of rest) if (ok && !put(o, [...low, ...[...top].reverse()])) ok = false; };
+    if (way === 0) { F(); S(); L(); } else if (way === 1) { S(); L(); F(); } else { S(); const M = [...fast, ...rest].sort((a, b) => sq(b) - sq(a)); for (const o of M) if (ok && !put(o, fast.includes(o) ? gs : [...low, ...top])) ok = false; } if (ok) return true;
+  }
+  back(); return false;
+}
 // ---------- the person ----------
 export const WORN = ['pants', 'top', 'vest', 'bag', 'head', 'face', 'hands'];
 export const newPerson = () => ({food: 100, water: 100, slots: {primary: null, primary2: null, sidearm: null, melee: null, head: null, face: null, top: null, vest: null, pants: null, hands: null, bag: null}, pock: grid(4, 1)});
@@ -87,7 +98,7 @@ export const has = (p, k) => WORN.some(s => p.slots[s] && ITEMS[p.slots[s].id][k
 // a gun with whatever is screwed onto it and loaded into it
 const GC = {}; export function gunOf(it) {
   const b = GUNS[ITEMS[it.id].gun], a = it.att, sp = it.sp; if (!a && !sp) return b; const k = it.id + Object.keys(a || {}).sort() + (sp || ''); if (GC[k]) return GC[k]; const g = {...b}; for (const m in a || {}) { const A = ATTS[m]; if (!A) continue; for (const q in A.fx) g[q] = (g[q] ?? 1) * A.fx[q]; if (A.scope) { g.scope = A.scope; g.zoom = 1.5; } else if (A.slot === 'opt') { delete g.scope; delete g.zoom; } for (const q of ['dot', 'heat', 'laser', 'lamp', 'bip']) if (A[q]) g[q] = A[q]; if (A.still) g.still = A.still; if (A.hush) { g.hush = 1; g.snd = A.hush === 2 || A.hush > 2 && g.ammo !== 'a9' && g.ammo !== 'a45' ? 'hushr' : g.auto ? 'hushs' : 'hush'; } } g.mag = Math.round(g.mag);
-  if (sp === 'hp9') { g.dmg *= 1.33; g.soft = 1.6; } if (sp === 'ap556') { g.soft = .3; g.pierce = (g.pierce || 1) + 1; } if (sp === 'slug12') { delete g.pellets; g.dmg = 150; g.range = 75; g.spread = .012; g.pierce = 2; g.head = 2; g.slug = 1; } return GC[k] = g;
+  if (sp === 'hp9') { g.dmg *= 1.33; g.soft = 1.6; } if (sp === 'ap556') { g.soft = .3; g.pierce = (g.pierce || 1) + 1; } if (sp === 'slug12') { delete g.pellets; g.dmg = 150; g.range = 130; g.eff = 75; g.spread = .012; g.pierce = 2; g.head = 2; g.slug = 1; } return GC[k] = g;
 }
 // what fits on a gun besides what is on it. One thing in each place: same place, they trade
 export const suits = (it, m) => !!ATTS[m] && ATTS[m].fits.includes(it.id) && !(it.att && it.att[m]);
