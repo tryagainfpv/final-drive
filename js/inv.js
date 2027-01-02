@@ -29,7 +29,7 @@ export const tie = (g, i, p = null) => { if (!g.of || g.of.i !== i || g.of.p !==
 export const inner = p => { const b = p.slots.bag; return b && b.g ? b.g.items.find(o => isBag(o) && !o.f && o.g) || null : null; };
 // why a thing may not go in there, whatever room there is. A pack takes one other pack with everything in it, and that is as deep as it goes. Folded ones are luggage like anything else
 export function refuse(g, it) {
-  if (packed(it) && !isBag(it)) return 'Empty it before packing it away'; if (!isBag(it)) return ''; if (it.g === g) return 'It does not fit into itself';
+  if (packed(it) && !isBag(it)) return 'Press F while you drag it, that empties and folds it'; if (!isBag(it)) return ''; if (it.g === g) return 'It does not fit into itself';
   const o = g.of && isBag(g.of.i) ? g.of : null; if (!o) return ''; if (o.p && o.p.items.includes(o.i)) return 'That pack is inside another one already'; if (it.g && it.g.items.some(isBag)) return 'There is another pack in it. Take that one out first';
   return !it.f && g.items.some(q => q !== it && isBag(q) && !q.f) ? 'Only one pack fits inside another. Fold this one up first' : '';
 }
@@ -126,6 +126,21 @@ export const place = (p, it) => { const s = ITEMS[it.id].slot; return s === 'pri
 export const GRIDS = ['pock', 'pants', 'top', 'vest', 'bag', 'in'], cell = (p, k) => { if (k === 'pock') return p.pock; if (k === 'in') { const i = inner(p); return i && tie(i.g, i, p.slots.bag.g); } const i = p.slots[k]; return i && i.g ? tie(i.g, i) : i && i.g; };
 // how some grids are right now, to put them back that way
 const photo = gs => { const l = [...new Set(gs.filter(Boolean))].map(g => [g, g.items.map(i => [i, i.x, i.y, i.r, i.n, i.by, i.f])]); return () => { for (const [g, q] of l) { g.items = q.map(([i, x, y, r, n, by, f]) => { Object.assign(i, {x, y, r, n}); by === undefined ? delete i.by : i.by = by; f ? i.f = f : delete i.f; return i; }); } }; };
+// Everything out of a thing, for when it is folded: stacks are topped up first, then the big pieces find a place. Only if all of it does, otherwise nothing has moved
+export function turnOut(it, to) {
+  if (!packed(it)) return true; const own = new Set(), dig = g => { own.add(g); for (const o of g.items) if (o.g) dig(o.g); }; dig(it.g); to = [...new Set(to)].filter(g => g && !own.has(g)); const area = o => { const [w, h] = size(o); return w * h; };
+  for (const T of [to, [...to].reverse()]) {
+    const back = photo([it.g, ...to]), l = it.g.items.splice(0).sort((a, b) => area(b) - area(a)); let ok = true;
+    for (const o of l) { for (const g of T) { const st = cap(g, o.id); if (st > 1 && lets(g, o)) for (const q of g.items) if (o.n && q.id === o.id && q.n < st && !q.hid && mix(g, q, o)) { const k = Math.min(st - q.n, o.n); blend(q, o); q.n += k; o.n -= k; } } if (o.n && !addAny(T, o)) { ok = false; break; } }
+    if (ok) { const see = o => { delete o.hid; if (o.g) o.g.items.forEach(see); }; l.forEach(see); return true; } back();
+  }
+  return false;
+}
+// off with it: what was in it goes in there as well, and then it lies there folded. All or nothing
+export function takeOff(p, slot, to) {
+  const it = p.slots[slot], own = it.g, at = {x: it.x, y: it.y, r: it.r}; to = [...new Set(to)].filter(g => g && g !== own && !(own && own.items.some(o => o.g === g))); const back = photo([own, ...to]), full = () => { back(); p.slots[slot] = it; delete it.f; Object.assign(it, at); return false; };
+  p.slots[slot] = null; it.f = 1; it.r = 0; if (!addAny(to, it)) return full(); return turnOut(it, to) || full();
+}
 export function equip(p, it, from, slot = place(p, it), spill = []) {
   if (!goes(it, slot)) return false;
   const old = p.slots[slot], at = {x: it.x, y: it.y, r: it.r}, f0 = it.f; if (from) remove(from, it); delete it.f;

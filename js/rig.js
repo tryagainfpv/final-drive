@@ -10,7 +10,10 @@ function unpack(m) {
   for (const [n, c, k] of m.tab) { col.set(c); for (let e = v + n; v < e; v++) { F[v * 3] = col.r; F[v * 3 + 1] = col.g; F[v * 3 + 2] = col.b; K[v] = k; } }
   g.setAttribute('position', A(P, 3)); g.setAttribute('normal', A(new Int8Array(raw(m.m)), 3, true)); g.setAttribute('color', A(F, 3)); g.setAttribute('aK', A(K, 1)); g.setAttribute('aJ', A(new Uint8Array(raw(m.j)), 4)); g.setAttribute('aW', A(new Uint8Array(raw(m.w)), 4, true)); g.setIndex(A(m.n < 65536 ? new Uint16Array(raw(m.i)) : new Uint32Array(raw(m.i)), 1)); return g;
 }
-export async function loadPeople(url = 'assets/people.json' + new URL(import.meta.url).search) { const d = await (await fetch(url)).json(); BONES = d.bones; for (const n in d.m) { const m = d.m[n]; PEOPLE[n] = {J: m.J, hand: m.hand, hi: unpack(m.hi), lo: m.lo && unpack(m.lo)}; } }
+// Skin that lies under cloth is never drawn: bodies and clothes bend a little differently, so in a long stride it would come through. Everything above (or for the chest below) the line goes
+const UNDER = {boxers: [.755, 9], shorts: [.575, 9], legsTorn: [.76, 9], chest: [-9, .992]};
+function strip(g, r) { if (!g || !r) return g; const K = g.attributes.aK, p = g.attributes.position, I = g.index.array, o = [], hid = i => Math.floor((K.getX(i) + .5) % 200 / 20) === 3 && p.getY(i) > r[0] && p.getY(i) < r[1]; for (let i = 0; i < I.length; i += 3) if (!(hid(I[i]) && hid(I[i + 1]) && hid(I[i + 2]))) o.push(I[i], I[i + 1], I[i + 2]); g.setIndex(new THREE.BufferAttribute(new I.constructor(o), 1)); return g; }
+export async function loadPeople(url = 'assets/people.json' + new URL(import.meta.url).search) { const d = await (await fetch(url)).json(); BONES = d.bones; for (const n in d.m) { const m = d.m[n]; PEOPLE[n] = {J: m.J, hand: m.hand, hi: strip(unpack(m.hi), UNDER[n]), lo: m.lo && strip(unpack(m.lo), UNDER[n])}; } }
 
 // ---------- drawing ----------
 const NB = 20, TW = NB * 3 + 10, HEAD = `attribute vec4 aJ,aW;attribute float aK,aI;uniform highp sampler2D bt;varying vec3 vR;varying vec4 vT,vX;varying float vK,vG;
