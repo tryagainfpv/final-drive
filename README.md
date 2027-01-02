@@ -19,6 +19,7 @@ This is a prototype. Progress is saved in your browser.
 - Grid inventory, crafting, trading, and 12 each of backpacks and armor
 - Scavs who guard their ground. How many goes by how many of you there are in a crew: alone you meet 5 to 10 at a big place, four friends meet 11 to 20. The other crews are as large as the largest crew of players. Shoot, and somebody runs for the siren on its post at the gate, which brings them all out. Stop him, or switch it off at the box. A couple stay inside and wait for you
 - Bullets, lasers and the crosshair follow what is really drawn: over the hood of your RV, through the gaps in pallet racking, between the bars of a hedgehog. Nobody vaults or jumps through a wall
+- Every place has its own painted sign on its own posts, arrows at the turnings point down the road they name, and the junkyard is full of pressed, rusted cars
 - Robot dogs with a machine gun on their back. They sweep the ground with a wide laser. Whoever it falls on sees it close to a single line, and then they fire a few rounds and have to find you again. Bullets bounce off their bodies: shoot the orange joints until they hobble and fall, or the red eye to blind them for a moment
 - Scanner drones that circle the outside of the walled places. Stay out of the square of light, or shoot them down. If they see you, the siren goes off and they follow you. The first shot only costs them a propeller, and then they come looking for you
 - A powered suit at the army base and the freight depot. When the alarm sounds, somebody climbs in. A tank on an arm takes out its machine gun or its flamethrower, one on a leg makes it limp, all four shut it down, and the big one on its back blows it up
@@ -108,5 +109,7 @@ Built with [three.js](https://threejs.org) (MIT license).
 The siren is a recording of a real one: [siren_low.wav](https://freesound.org/people/UncleSigmund/sounds/117118/) by UncleSigmund on Freesound (public domain, CC0).
 
 Nearly every other sound is a recording too: real guns, reloads, footsteps, birds, food. Who made which one, with links and licenses, is in [SOUNDS.md](SOUNDS.md).
+
+The lettering on the signs is Rye, Alfa Slab One, Black Ops One, Lobster, Monoton, Bungee, Staatliches and Righteous (SIL Open Font License) and Permanent Marker (Apache License 2.0). The licenses lie next to the fonts in `vendor/fonts`.
 
 People walk, run and sneak with recorded movement from the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), which is free to use. The database was created with funding from NSF EIA-0196217.
