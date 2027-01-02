@@ -326,7 +326,7 @@ export const ATTS = {
   magsn:   {slot: 'mag', fits: ['rifle', 'dmr', 'arctic', 'recon'], fx: {mag: 2, reload: .9}, d: 'Twice the rounds in a box that seats the same way every time.'},
   grip:    {slot: 'und', fits: [...AR, ...SUB, ...SHOT], fx: {kick: .68}, d: 'A third less kick.'},
   agrip:   {slot: 'und', fits: [...AR, 'smg', 'vector', 'dmr'], fx: {kick: .82, spread: .9, ads: 1.2}, d: 'Less kick, and the gun comes up faster.'},
-  laser:   {slot: 'und', fits: [...AR, ...SUB, 'pistol', 'ptac', 'pauto'], fx: {hip: .5}, laser: 1, d: 'Shows where you are pointing. Firing from the hip gets twice as tight.'},
+  laser:   {slot: 'und', fits: [...AR, ...SUB, 'pistol', 'ptac', 'pauto'], fx: {hip: .5}, laser: 1, d: 'A red beam to where the shot will land, instead of a crosshair. Firing from the hip gets twice as tight.'},
   light:   {slot: 'und', fits: [...AR, 'smg', 'vector', 'pistol', 'ptac', 'pauto', ...SHOT], fx: {}, lamp: 1, d: 'Your flashlight (L) reaches much further with this gun in your hands.'},
   bipod:   {slot: 'und', fits: ['ak', 'carbine', 'arc', 'battle', 'proto', 'rifle', 'dmr', 'recon'], fx: {ads: .95}, bip: 1, d: 'Lie down or crouch still and the gun hardly moves.'},
   swire:   {slot: 'stk', fits: [...SUB, 'tommy', ...SHOT], fx: {ads: 1.25, kick: .95}, d: 'Almost weighs nothing. The gun comes up a quarter faster.'},

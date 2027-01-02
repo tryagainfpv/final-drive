@@ -25,7 +25,7 @@ const leg = (up, lo, hx, hy, hz, fx, fy, fz, a, b, back) => { const dx = fx - hx
 const beamMat = (c, o) => { const m = soft({vertexColors: false, color: c, opacity: o, side: THREE.DoubleSide}); m.fog = false; return m; }, DOT = new THREE.SphereGeometry(1, 10, 8);
 // a line of light that is as thin far away as it is close by: a strip that always shows its face to the eye. px: about how many pixels wide
 export const EYE = new THREE.Vector3(); const LN = 9;
-class Line {
+export class Line {
   constructor(scene, col, o) { const g = this.g = new THREE.BufferGeometry(), I = []; this.p = new Float32Array((LN + 1) * 6); g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); for (let i = 0; i < LN; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(I); this.m = new THREE.Mesh(g, beamMat(col, o)); this.m.frustumCulled = false; scene.add(this.m); }
   set(ax, ay, az, bx, by, bz, px) { const dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.hypot(dx, dy, dz) || 1, P = this.p; for (let i = 0; i <= LN; i++) { const k = i / LN, t = k * k * (1.6 - .6 * k), x = ax + dx * t, y = ay + dy * t, z = az + dz * t, ex = EYE.x - x, ey = EYE.y - y, ez = EYE.z - z; let sx = dy * ez - dz * ey, sy = dz * ex - dx * ez, sz = dx * ey - dy * ex; const q = Math.hypot(sx, sy, sz) || 1, w = Math.max(.002, Math.hypot(ex, ey, ez) * .00062 * px) / q, j = i * 6; sx *= w; sy *= w; sz *= w; P[j] = x + sx; P[j + 1] = y + sy; P[j + 2] = z + sz; P[j + 3] = x - sx; P[j + 4] = y - sy; P[j + 5] = z - sz; } this.g.attributes.position.needsUpdate = true; }
 }

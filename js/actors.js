@@ -167,6 +167,8 @@ export class Actor {
     if (!this.doll) { if (!this.ls || Math.hypot(this.ls[0] - x, this.ls[2] - z) > 2) { const q = {...s, dead: 0, roll: 0, near: false}; this.pose(.016, x, y, z, yaw, q); } const h = s.hit || [0, 0, 0]; this.doll = new Doll(this.rig, this.rig.root, Actor.W, [cl(this.vx, -7, 7), 0, cl(this.vz, -7, 7)], h, this.B * (s.sc || 1)); this.gl = this.gr = 0; }
     const D = this.doll; if (D.asleep && D.done) return; D.step(dt); D.pose(); this.rig.write(this.c.a, this.row); if (D.asleep) D.done = 1;
   }
+  // the front of what hangs under the barrel
+  rail(id, out, att) { const h = holdOf(id, att || NOATT); return h && h.und && this.hold ? out.set(0, h.und[0], h.und[1]).applyMatrix4(this.hold) : null; }
   muzzle(id, out, att) { const h = holdOf(id, att || NOATT) || NOHOLD; return out.set(0, h.muz[0], h.muz[1]).applyMatrix4(this.hold); }
 }
 const DR = {hips: .105, chest: .11, head: .085, shinL: .05, shinR: .05, footL: .05, footR: .05, handL: .02, handR: .02, farmL: .035, farmR: .035, thighL: .08, thighR: .08};
