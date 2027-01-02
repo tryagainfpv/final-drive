@@ -309,3 +309,5 @@ kbd,#prompt kbd,#map kbd,.hint kbd{font:800 13px/1 Saira,Arial;background:#d9d4c
 #sbx .sbk{display:flex;gap:4px}#sbx .sbk>button:first-child{flex:1;text-align:left;background:#24231f;color:var(--paper);padding:10px 13px 9px}#sbx .sbk>button:first-child:hover{background:#34332e}#sbx .sbk b{display:block;font-size:16px}#sbx .sbh{display:flex;align-items:center;gap:14px;margin-bottom:10px}#sbx .sbh span{width:150px;height:54px}#sbx .sbh img{width:100%;height:100%;object-fit:contain}
 #sbtag{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:18;display:flex;gap:18px;align-items:center;background:#151514d9;border-radius:9px;padding:9px 16px 8px;font-size:14px;white-space:nowrap}#sbtag[hidden]{display:none}#sbtag b{font-size:18px;min-width:76px}#sbtag kbd{font-size:12px;padding:4px 6px 2px;margin-right:6px}
 .sbfly #vitals,.sbfly #gunbox,.sbfly #prompt,.sbfly #cross i,.sbfly #sneak,.sbfly #exitbar{display:none!important}
+.cst9{font-size:21px;font-weight:700;color:var(--paper)!important;margin:-2px 0 8px}
+.how9{margin:6px 0 0;padding-left:18px;max-width:640px}.how9 li{margin:0 0 7px;line-height:1.4;color:var(--dim,#c9c2b2)}

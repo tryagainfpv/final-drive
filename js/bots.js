@@ -30,14 +30,17 @@ class Roads {
 export class Crews {
   // old: what the host before this one left behind
   constructor(raid, mp, old) {
-    this.R = raid; this.l = []; this.roads = new Roads(raid.W); for (const t of mp.teams) if (t.ai) { const c = new Crew(this, raid.rvs.find(r => r.i === t.i), t); this.l.push(c); if (old) c.load(old.find(s => s.i === t.i)); }
+    this.R = raid; this.l = []; this.roads = new Roads(raid.W); for (const t of mp.teams) if (t.ai && raid.rvs.some(r => r.i === t.i) && !(old && !old.some(s => s.i === t.i))) { const c = new Crew(this, raid.rvs.find(r => r.i === t.i), t); this.l.push(c); if (old) c.load(old.find(s => s.i === t.i)); }
+    this.mp = mp;
     // one of a crew goes down instead of dying while there is somebody left to help him, like you
     raid.H.sink = (o, by) => { const c = o.sq; if (!c || o.down > 0 || by === 'bleed' || (o.dn || 0) > 2 || !c.up.some(q => q !== o) && !c.kit.length) return false; o.dn = (o.dn || 0) + 1; o.down = [60, 36, 18, 8][Math.min(3, o.dn - 1)]; o.hp = 45; o.help = 0; o.aiming = false; o.st = 'idle'; o.gox = null; o.tg = null; o.busy = 0; o.burn = 0; return true; };
   }
+  // another crew of the computer's drives in
+  add(rv, t) { this.l = this.l.filter(c => c.st !== 'over'); const c = new Crew(this, rv, t); c.pause = rnd(1, 6); this.l.push(c); }
   // everybody on foot
   get men() { return this.l.flatMap(c => c.men.filter(o => !o.dead)); }
   // their RV is gone. They stay where it stood, and shoot at whoever shows up
-  robbed(i) { const c = this.l.find(c => c.rv.i === i); if (!c || c.st === 'over') return; const r = c.rv; c.st = 'stray'; c.goal = null; c.goals = []; c.welder = null; c.rv = {i, x: r.x, z: r.z, y: r.y, yaw: r.yaw, v: {front: r.v.front, rear: r.v.rear, turrets: []}, parts: {}, hull: 1, st: {hull: 1}, d: r.d, at: r.at, local: r.local, gap: r.gap, out: 1, gone: 1}; c.kit = []; for (const o of c.up) if (o.st === 'seek') o.st = 'idle'; }
+  robbed(i) { const c = this.l.find(c => c.rv.i === i); if (!c || c.st === 'over') return; const r = c.rv; c.st = 'stray'; c.goal = null; c.goals = []; c.welder = null; c.rv = {i, tm: r.tm, x: r.x, z: r.z, y: r.y, yaw: r.yaw, v: {front: r.v.front, rear: r.v.rear, turrets: []}, parts: {}, hull: 1, st: {hull: 1}, d: r.d, at: r.at, local: r.local, gap: r.gap, out: 1, gone: 1}; c.kit = []; for (const o of c.up) if (o.st === 'seek') o.st = 'idle'; }
   // somebody is breaking into one of their RVs
   alarm(i) { const c = this.l.find(c => c.rv.i === i); if (!c || c.st === 'over' || c.st === 'stray') return; if (c.st === 'wait' || c.st === 'drive' && c.v < .6) { c.out(); c.st = 'stand'; c.tm = 0; c.aim(c.rv.x, c.rv.z, c.rv.y); } c.eject(); c.rush(); }
   // another RV ran into theirs
@@ -100,7 +103,7 @@ class Crew {
   step_out(k, i, keep) {
     const H = this.R.H, W = this.R.W, rv = this.rv, [x, z] = rv.at(i % 2 ? -2.1 : 2.1, i < 2 ? 2.2 : -.6 - i * .4), y = W.floor(x, z, rv.y + .6); if (k.as) k.as.i = ++H.ids; const o = H.spawn('raider', x, z, 'idle', this.squad, y, i % 2, k.as, k.like); if (!o) { this.kit.push(k); rv.crew = this.kit.length; return null; }
     if (!k.as && !k.like) { if (!o.wear.vest && R() < .7) o.wear.vest = one(['chestrig', 'chestrig', 'police', 'scraparmor', 'padvest', 'police']); if (!o.wear.bag) o.wear.bag = one(['bag1', 'duffel', 'assaultpack', 'bag2', 'sling']); if (!o.wear.head && R() < .5) o.wear.head = one(['combathelm', 'cap', 'beanie', 'pot']); o.look = dress(o.wear, o.opt); o.a.pz = o.look.z; o.arm_b = 1 - (1 - (ITEMS[o.wear.vest]?.arm || 0)) * (1 - (ITEMS[o.wear.top]?.arm || 0)); o.arm_h = 1 - (1 - (ITEMS[o.wear.head]?.arm || 0)) * (1 - (ITEMS[o.wear.face]?.arm || 0)); }
-    o.team = rv.i + 1; o.sq = this; o.bag = k.bag; o.hp = k.hp; o.dn = k.dn || 0; o.yaw = rv.yaw; o.slot = i; o.keep = keep ? 1 : 0; this.men.push(o); return o;
+    o.team = rv.tm + 1; o.sq = this; o.bag = k.bag; o.hp = k.hp; o.dn = k.dn || 0; o.yaw = rv.yaw; o.slot = i; o.keep = keep ? 1 : 0; this.men.push(o); return o;
   }
   // the one inside comes out, by the door on the far side from whoever is at it
   eject() { const k = this.kit.shift(); if (!k) return; this.rv.crew = this.kit.length; const o = this.step_out(k, 5, 1); if (o) o.stun = .4; }

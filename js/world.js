@@ -1,5 +1,5 @@
 // A new county every raid: hills, roads, five places worth raiding and what lies between them. Everything comes from one seed, so two players with the same seed stand in the same county.
-import {THREE, Kit, toon, paint, paint2, glow, sign, SLIM} from './gfx.js';
+import {THREE, Kit, toon, paint, paint2, glow, sign, SLIM, WX} from './gfx.js';
 import {rollBox, make, add} from './inv.js';
 import {BOXES} from './data.js';
 import * as PR from './props.js';
@@ -188,7 +188,7 @@ export class World {
     for (const s of w.s) this.unsolid(s); const y = this.h(w.x, w.z); w.s = [1, -1].map(q => { const s = this.round(w.x + Math.sin(w.yaw) * q * 1.15, w.z + Math.cos(w.yaw) * q * 1.15, 1.02, y - .5, y + 1.4, {wreck: 1}); s.w = w; return s; });
     w.m.position.set(w.x, y, w.z); w.m.rotation.y = w.yaw; if (w.box) { w.box.x = w.x - Math.sin(w.yaw) * 2.6; w.box.z = w.z - Math.cos(w.yaw) * 2.6; w.box.y = y; }
   }
-  addBox(kind, x, y, z, h = 1) { const b = {kind, n: BOXES[kind].n, x, y: y + h, z, g: null, seen: 0, lock: BOXES[kind].lock}; this.boxes.push(b); return b; }
+  addBox(kind, x, y, z, h = 1) { const b = {kind, n: BOXES[kind].n, x, y: y + h, z, g: null, seen: 0, lock: BOXES[kind].lock, lock0: BOXES[kind].lock ? 1 : 0}; this.boxes.push(b); return b; }
   // how steep the ground is, metres up per metre
   slope(x, z) { const h = this.h(x, z); return Math.hypot(this.h(x + 1.5, z) - h, this.h(x, z + 1.5) - h) / 1.5; }
   // how thick the flowers stand, 0 to 1
@@ -275,6 +275,8 @@ export class World {
   // up with the barrier
   raise(b) { if (b.raised || b.o.off) return; b.raised = .001; this.moving = this.moving || []; this.moving.push(b); for (const s of this.near(b.x, b.z, 7)) if (s.brk === b) s.off = 1; }
   lift(dt) { const L = this.moving; if (!L) return; for (const b of L) { b.raised = Math.min(1, b.raised + dt / 1.5); const u = b.raised, e = u * u * (3 - 2 * u); b.o.m = PM.compose(PV.set(b.x, b.y, b.z), PQ.setFromEuler(PE.set(0, b.ry, e * 1.3, 'YXZ')), PS.set(1, 1, 1)).toArray(); this.stale = 1; } this.moving = L.filter(b => b.raised < 1 && !b.o.off); if (!this.moving.length) this.moving = null; }
+  // somebody has put it up again
+  mend(b) { if (!b.o.off && !b.raised) return; b.o.off = 0; if (b.raised) { b.raised = 0; if (this.moving) this.moving = this.moving.filter(q => q !== b); b.o.m = PM.compose(PV.set(b.x, b.y, b.z), PQ.setFromEuler(PE.set(0, b.ry, 0, 'YXZ')), PS.set(1, 1, 1)).toArray(); } if (b.span) for (const o of b.span) o.off = 0; if (!this.brks) { this.brks = new Map(); for (const s of this.solids) if (s.brk) { const l = this.brks.get(s.brk); l ? l.push(s) : this.brks.set(s.brk, [s]); } } for (const s of this.brks.get(b) || []) s.off = 0; this.stale = 1; }
   smash(b) { b.o.off = 1; if (b.span) for (const o of b.span) o.off = 1; this.stale = 1; }
   // ---------- way finding ----------
   navSetup() { this.mark = 1; this.nav = new Nav(this); this.navs = [this.nav]; }
@@ -288,10 +290,10 @@ export class World {
     const p = [], n = [], bl = (x, z, a, h, w, lean) => { const c = Math.cos(a), s = Math.sin(a), P = (o, y, f) => [x + c * o - s * f, y, z + s * o + c * f], A = P(-w, 0, 0), B = P(w, 0, 0), C = P(-w * .72, h * .58, lean * .22), D = P(w * .72, h * .58, lean * .22), T = P(0, h, lean); for (const q of [A, B, C, B, D, C, C, D, T]) { p.push(...q); n.push(0, 1, 0); } };
     for (let i = 0; i < 9; i++) { const a = i * 2.4, q = .05 + (i % 3) * .055; bl(Math.cos(a) * q, Math.sin(a) * q, a + 1.57 + (i % 2) * .5, .17 + (i * 5 % 7) * .03, .011, .05 + (i * 3 % 4) * .035); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); const c = v => new THREE.Color(v);
-    this.gu = {time: {value: 0}, bio: {value: this.bio}, ga: {value: c(this.pal.a)}, gb: {value: c(this.pal.b)}, ga2: {value: c(this.pal.ga)}, gb2: {value: c(this.pal.gb)}, gt: {value: c(this.pal.tuft)}, gt2: {value: c('#d6c270')}, lush: {value: c(this.pal.lush)}}; const patch = s => { Object.assign(s.uniforms, this.gu); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-uniform float time;uniform sampler2D bio;uniform vec3 ga,gb,ga2,gb2,gt,gt2,lush;float h1(vec2 q){return fract(sin(dot(q,vec2(12.98,78.23)))*43758.5);}${GRAIN}`).replace('#include <color_vertex>', `#include <color_vertex>
-{vec2 q=instanceMatrix[3].xz;float n1=grain(q),n2=vn(q*1.6);vec4 bi=texture2D(bio,(q+${HALF}.)/${SIZE}.);float gd=smoothstep(.12,.88,bi.b+(n1-.5)*.34);vec3 gA=mix(ga,ga2,gd),gB=mix(gb,gb2,gd),k=mix(gA,gB,step(.52,n1));k=mix(k,gA*1.09,step(.7,vn(q*.21+40.))*step(.45,n2));k=mix(k,lush,step(.42,bi.g+(n1-.5)*.5));vColor.rgb=mix(k,mix(k,mix(gt,gt2,gd),.6)*1.1,smoothstep(.06,.3,position.y));}`).replace('#include <begin_vertex>', `#include <begin_vertex>
-vec3 ip=instanceMatrix[3].xyz;transformed.xz+=vec2(sin(time*1.6+ip.x*.3+ip.z*.2),cos(time*1.3+ip.z*.3))*position.y*position.y*.5;{vec2 q=ip.xz;if(grain(q)+vn(q*1.6)*.10>.78)transformed*=0.;}`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);'); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', 'normal=normalize(vNormal);'); }; patch.key = 'grass3';
+    this.gu = {time: {value: 0}, bio: {value: this.bio}, ga: {value: c(this.pal.a)}, gb: {value: c(this.pal.b)}, ga2: {value: c(this.pal.ga)}, gb2: {value: c(this.pal.gb)}, gt: {value: c(this.pal.tuft)}, gt2: {value: c('#d6c270')}, lush: {value: c(this.pal.lush)}, wet: WX.wet, gale: WX.gale}; const patch = s => { Object.assign(s.uniforms, this.gu); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+uniform float time,wet,gale;uniform sampler2D bio;uniform vec3 ga,gb,ga2,gb2,gt,gt2,lush;float h1(vec2 q){return fract(sin(dot(q,vec2(12.98,78.23)))*43758.5);}${GRAIN}`).replace('#include <color_vertex>', `#include <color_vertex>
+{vec2 q=instanceMatrix[3].xz;float n1=grain(q),n2=vn(q*1.6);vec4 bi=texture2D(bio,(q+${HALF}.)/${SIZE}.);float gd=smoothstep(.12,.88,bi.b+(n1-.5)*.34);vec3 gA=mix(ga,ga2,gd),gB=mix(gb,gb2,gd),k=mix(gA,gB,step(.52,n1));k=mix(k,gA*1.09,step(.7,vn(q*.21+40.))*step(.45,n2));k=mix(k,lush,step(.42,bi.g+(n1-.5)*.5));vColor.rgb=mix(k,mix(k,mix(gt,gt2,gd),.6)*1.1,smoothstep(.06,.3,position.y))*(1.-.24*wet);}`).replace('#include <begin_vertex>', `#include <begin_vertex>
+vec3 ip=instanceMatrix[3].xyz;transformed.xz+=vec2(sin(time*1.6+ip.x*.3+ip.z*.2),cos(time*1.3+ip.z*.3))*position.y*position.y*.5*gale;{vec2 q=ip.xz;if(grain(q)+vn(q*1.6)*.10>.78)transformed*=0.;}`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);'); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', 'normal=normalize(vNormal);'); }; patch.key = 'grass3';
     this.tufts = new THREE.InstancedMesh(g, toon({side: THREE.DoubleSide}, 0, patch), 11000); this.tufts.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(33000).fill(1), 3); this.tufts.receiveShadow = true; this.tufts.frustumCulled = false; this.scene.add(this.tufts); this.gx = 1e9; this.gz = 1e9;
     // further out it stands in bunches of a few broad blades, just enough to give a meadow its grain
     const P = [], N2 = []; for (let i = 0; i < 8; i++) { const a = i * 2.4, q = .1 + (i * 3 % 5) * .11, x = Math.cos(a) * q, z = Math.sin(a) * q, t = a + 1.1 + (i % 3) * .7, w = .034, h = .3 + (i * 5 % 7) * .05, l = .1 + (i % 4) * .05, c = Math.cos(t), n = Math.sin(t); P.push(x + c * w, 0, z + n * w, x - c * w, 0, z - n * w, x - n * l, h, z + c * l); N2.push(0, 1, 0, 0, 1, 0, 0, 1, 0); }

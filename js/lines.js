@@ -19,7 +19,10 @@ export const SCRIPT = {
       "That's all of it. Press Go when you're ready. Take it alone, or start a lobby and bring friends. And try to bring my RV back."],
     home: ["You made it back! Sell what you don't need, hand in your jobs, and patch up that RV before you go again."],
     dead: ["You look terrible. What you had on you is gone, but you're standing. Get Boone's free kit, and go again."],
-    job: ["That's the stuff. Here's your money. Don't spend it all on hats."]
+    job: ["That's the stuff. Here's your money. Don't spend it all on hats."],
+    // new lines only ever go at the end: the recordings are counted
+    world: ["One more thing. The county doesn't stop when you leave it. Day, night, rain, it all keeps going, and so does everybody in there. Get out, sort your loot, and drive back into the same place whenever you like."],
+    county: ["It's still going on without you, by the way. Go back in and you'll get another road, far from everybody else. Your old marks are gone, and whatever you emptied fills up again once it's been quiet for a while."]
   }},
   boone: {v: 'boone', g: {hello: ["Sergeant Boone. Guns, ammo, armor. Point the loud end away from me, and we'll get along."], job: ["Job's done. Good work. Don't let it go to your head."]}},
   winnie: {v: 'winnie', g: {hello: ["I'm Winnie. I was a nurse before all this. I still am, but now I charge."], job: ["Thank you. Somebody gets to keep their leg tonight."]}},
@@ -40,7 +43,13 @@ export const SCRIPT = {
     rv: ["Your RV is taking a beating. Stand next to it with a welder and hold F, or just get it out of there."],
     dark: ["It's getting dark. You'll see less, but so will they. L is your flashlight."],
     enough: ["That's plenty for a first trip. Nobody's going to blame you if you leave now."],
-    exit: ["That's one of your ways out. Drive in, stop, and hold it there for five seconds. Then you're home."]
+    exit: ["That's one of your ways out. Drive in, stop, and hold it there for five seconds. Then you're home."],
+    back: ["Welcome back. Same county, and it kept going while you were home. I wiped your map, and your ways out have changed. Press M and have a look."],
+    rain: ["That rain is good for you. They don't hear as well, and they don't see as far. Neither do you."],
+    fog: ["Fog's rolling in. Nobody sees far in this. Get close, or get out."],
+    dawn: ["Sun's coming up. Whatever you were hiding in, it's about to go away."],
+    siren: ["That siren carries a long way. More of them are coming from outside, and every crew that hears it will want a look."],
+    again: ["Careful. You cleaned that place out, but it's been quiet for a while. They move back in."]
   }},
   // ---------- scavs ----------
   'rusty-quiet': {v: 'rusty', g: {

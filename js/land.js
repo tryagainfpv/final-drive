@@ -1,5 +1,5 @@
 // The lie of the land: where the places are, the roads that wind between them, the creek, and ground that is shaped to fit all of it.
-import {THREE, toon} from './gfx.js';
+import {THREE, toon, WX} from './gfx.js';
 import {SIZE, HALF, CELL, GN, TEX, TS, PI, H, cl, sm, mix, rd, pick, wrap, shuffle, rng, curve, even, relax, near, dirAt, rect, gap, hits, inv} from './geo.js';
 import * as MAP from './map.js';
 
@@ -130,11 +130,11 @@ export function surface(W) {
   const N = 1024, B = new Uint8Array(N * N * 4), cr = W.creek; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + .5) * SIZE / N - HALF, z = (j + .5) * SIZE / N - HALF, k = (j * N + i) * 4; B[k] = W.wood(x, z) * 255; B[k + 2] = W.gold(x, z) * 255; B[k + 3] = cl((W.noise(x / 46 + 71, z / 46) - .62) * 5) * 255 * (1 - W.wood(x, z)); }
   const dab = (x, z, r, ch, v) => { for (let j = Math.floor((z - r + HALF) * N / SIZE); j <= (z + r + HALF) * N / SIZE; j++) for (let i = Math.floor((x - r + HALF) * N / SIZE); i <= (x + r + HALF) * N / SIZE; i++) { if (i < 0 || j < 0 || i >= N || j >= N) continue; const X = (i + .5) * SIZE / N - HALF, Z = (j + .5) * SIZE / N - HALF, k = (j * N + i) * 4 + ch, q = v * (1 - sm(r * .35, r, Math.hypot(X - x, Z - z))) * 255; if (q > B[k]) B[k] = q; } }; for (const p of cr.p) dab(...p, 26, 1, 1); for (const p of W.ponds) dab(p.x, p.z, p.r + 22, 1, 1);
   const bio = new THREE.DataTexture(B, N, N, THREE.RGBAFormat); bio.minFilter = bio.magFilter = THREE.LinearFilter; bio.needsUpdate = true; W.bio = bio;
-  const c = n => new THREE.Color(n), pal = W.pal, U = {sdf: {value: tex}, bio: {value: bio}, ga: {value: c(pal.a)}, gb: {value: c(pal.b)}, ga2: {value: c(pal.ga)}, gb2: {value: c(pal.gb)}, dirt: {value: c(pal.dirt)}, lush: {value: c(pal.lush)}, floor1: {value: c(pal.floor)}};
+  const c = n => new THREE.Color(n), pal = W.pal, U = {sdf: {value: tex}, bio: {value: bio}, ga: {value: c(pal.a)}, gb: {value: c(pal.b)}, ga2: {value: c(pal.ga)}, gb2: {value: c(pal.gb)}, dirt: {value: c(pal.dirt)}, lush: {value: c(pal.lush)}, floor1: {value: c(pal.floor)}, wet: WX.wet, rainy: WX.rain, wsky: WX.sky, wt: WX.t};
   const patch = s => {
     Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wp;varying vec3 wn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nwp=position;wn=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 wp;varying vec3 wn;uniform sampler2D sdf,bio;uniform vec3 ga,gb,ga2,gb2,dirt,lush,floor1;
+      varying vec3 wp;varying vec3 wn;uniform sampler2D sdf,bio;uniform vec3 ga,gb,ga2,gb2,dirt,lush,floor1,wsky;uniform float wet,rainy,wt;
       float h1(vec2 q){return fract(sin(dot(q,vec2(12.98,78.23)))*43758.5);}${GRAIN}`)
       .replace('#include <color_fragment>', `vec2 q=wp.xz;vec2 uv=(q+${HALF.toFixed(1)})/${SIZE.toFixed(1)};vec4 s2=texture2D(sdf,uv),bi=texture2D(bio,uv);float r=s2.r*255./14.-6.,pv=s2.g,rd=s2.a*255./14.-6.,n1=grain(q),n2=vn(q*1.6),n0=vn(TW*q*.017+5.)*.65+vn(q*.043)*.35;
       float gd=smoothstep(.12,.88,bi.b+(n1-.5)*.34);vec3 gA=mix(ga,ga2,gd),gB=mix(gb,gb2,gd),g=mix(gA,gB,step(.52,n1));g=mix(g,g*vec3(1.06,1.03,.90),step(.56,n0+n2*.05));g=mix(g,gA*1.09,step(.7,vn(q*.21+40.))*step(.45,n2));
@@ -150,7 +150,10 @@ export function surface(W) {
       as=mix(as,as*1.13,step(.62,vn(q*.5+70.))*step(r,-1.));as=mix(as,mix(as,dirt,.45),step(-.95+(vn(q*.45+30.)-.5)*1.5,r)*step(.45,n2));
       as=mix(as,vec3(.72,.70,.62),step(abs(r+.42),.06)*step(.25,n2)*step(pv,.3));as=mix(as,vec3(.80,.55,.10),step((1.-s2.b)*255./190.,.078)*step(.2,n2));
       {float kb=step(.5,pv);g=mix(g,vec3(.70,.68,.64),kb*step(r,.2)*step(0.,r));as=mix(as,vec3(.10,.095,.12),step(.5,pv)*step(-.16,r));}
-      g=mix(g,as,step(r,0.));diffuseColor.rgb=g;`);
+      g=mix(g,as,step(r,0.));
+      if(wet>.01){float hd=max(step(r,.1),max(step(.19,pv),step(rd,0.))),p=vn(q*.19+7.)*.6+vn(q*.67+3.)*.4,th=mix(1.,mix(.735,.70,hd),smoothstep(.15,.9,wet)),fl=step(.988,wn.y),pu=step(th,p)*fl,rim=step(th-.022,p)*fl-pu;g*=1.-wet*mix(.24,.36,hd);g=mix(g,g*.74,rim);
+        if(pu>.5){vec3 w=mix(wsky*.62,wsky*.74,step(.52,vn(q*vec2(.5,1.3)+vec2(wt*.06,wt*.02))));w=mix(w,g,.18);if(rainy>.02&&length(fwidth(q))<.09){for(int i=0;i<2;i++){vec2 rq=q*(1.5+float(i)*.9)+float(i)*7.3,id=floor(rq);float ph=wt*1.25+h1(id)*7.,k=fract(ph),on=step(h1(id+floor(ph)*3.1),rainy*.85),rr=length(fract(rq)-.5);w+=wsky*.34*step(abs(rr-k*.44),.026)*(1.-k)*on;}}g=w;}}
+      diffuseColor.rgb=g;`);
   };
   patch.key = 'ground3'; const mat = toon({}, 1, patch); mat.color.set('#fff'); tiles(W, mat);
 }

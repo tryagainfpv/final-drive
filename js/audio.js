@@ -35,7 +35,7 @@ export const setBg = v => { snd.bg = v; };
 // l: [{key, x, y, z, d}], nearest first. Loud under the post, far down the road no more than a hint of it
 const horns = new Map(), TURN = 110045 / 44100; let wailB = null, yard9 = null; export const primeSiren = () => { if (wailB || !c) return; wailB = {}; fetch('assets/siren.mp3' + new URL(import.meta.url).search).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b)).then(b => { wailB.b = b; }).catch(() => { wailB = null; }); };
 export function sirens(l, cut) {
-  if (!c) return; l = l.filter(q => q.d < 1300).slice(0, 3); const t = c.currentTime; for (const [k, h] of horns) if (!l.some(q => q.key === k)) { h.s.playbackRate.cancelScheduledValues(t); h.g.gain.cancelScheduledValues(t); if (!cut) h.s.playbackRate.setTargetAtTime(.16, t, 1.7); h.g.gain.setTargetAtTime(0, t, cut ? .12 : 1.5); const x = h; setTimeout(() => { x.s.stop(); x.g.disconnect(); x.at.end(); }, cut ? 900 : 7000); horns.delete(k); }
+  if (!c) return; if (snd.away) l = []; l = l.filter(q => q.d < 1300).slice(0, 3); const t = c.currentTime; for (const [k, h] of horns) if (!l.some(q => q.key === k)) { h.s.playbackRate.cancelScheduledValues(t); h.g.gain.cancelScheduledValues(t); if (!cut) h.s.playbackRate.setTargetAtTime(.16, t, 1.7); h.g.gain.setTargetAtTime(0, t, cut ? .12 : 1.5); const x = h; setTimeout(() => { x.s.stop(); x.g.disconnect(); x.at.end(); }, cut ? 900 : 7000); horns.delete(k); }
   if (l.length && !(wailB && wailB.b)) { primeSiren(); return; }
   for (const q of l) {
     let h = horns.get(q.key); if (!h) { if (!yard9) { const d = c.createDelay(1), f = c.createBiquadFilter(), k = c.createGain(), w = c.createGain(); d.delayTime.value = .33; f.type = 'lowpass'; f.frequency.value = 1100; k.gain.value = .42; w.gain.value = .34; d.connect(f).connect(k).connect(d); f.connect(w).connect(out); yard9 = d; } const s = c.createBufferSource(), g = c.createGain(), at = place(); s.buffer = wailB.b; s.loop = true; s.loopStart = .2; s.loopEnd = .2 + TURN; s.playbackRate.value = .2; g.gain.value = 0; s.connect(g).connect(at.in); g.connect(yard9); s.start(0, .2 + Math.random() * 2); h = {s, g, at, t0: t}; horns.set(q.key, h); }
@@ -59,6 +59,7 @@ export function hums(l, cut) {
     const dt = t - h.t; if (dt > .03) { const w = Math.max(-40, Math.min(40, (q.d - h.d) / dt)); h.dop += (343 / (343 + w) - h.dop) * Math.min(1, dt * 8); h.d = q.d; h.t = t; } if (t > h.lt) { h.lt = t + .2; h.hid = q.d > 6 && ear.sees && !ear.sees(q.x, q.y, q.z) ? 1 : 0; } h.s.playbackRate.setTargetAtTime(Math.max(.4, q.r * h.dop), t, .09); h.g.gain.setTargetAtTime(v / (1 + Math.pow(q.d / near, 1.55)) * (h.hid ? .7 : 1) * (ear.inside ? .55 : 1) * Math.max(0, Math.min(1, (far - q.d) / (far * .35))), t, .08); h.at.move(q.x, q.y, q.z, (h.hid ? .42 : 1) * (ear.inside ? .5 : 1) * (900 + 11000 * Math.exp(-q.d / 42)));
   }
 }
+export function thunder(far) { if (amb && !snd.away) amb.thunder(far); }
 export function ambience(dt = 0, s) { listen(); if (!amb) return; amb.vol = s ? snd.bg * 1.4 : 0; amb.step(dt, s || {night: 0, trees: 0, speed: 0}); }
 const LOUD = {pistol: 9, smg: 12, magnum: 14, rifle: 16, shotgun: 16, boom: 25, crash: 9, siren: 12};
 // the nearest RVs that are not under you, each where it is. l: [{key, x, y, z, kind, s}], nearest first
@@ -149,7 +150,10 @@ export function listen() {
 }
 const LONG = {siren: 3, shout: 2, mutter: 2.5, reload: 3.4, ring: 2, radio: 2, pop: 2, boom: 3.6, crows: 2.6, door: 1.8, lid: 1.6};
 // make a sound somewhere. Walls and hills in between make it duller and quieter, and so does sitting in the RV
+// in the garage nothing of what goes on out there is heard
+export const away = on => { snd.away = on ? 1 : 0; if (on) { sirens([], 1); hums([], 1); engines([], .1); } };
 export function at(n, x, z, v = 1, y = ear.y) {
+  if (snd.away) return;
   if (!c || c.state !== 'running') return; const d = Math.hypot(x - ear.x, y - ear.y, z - ear.z), g = SHOTS[n] && bank[n] && (has('g_' + n) || bank[n].dry.length), w = g ? v : v / (1 + d * .09); if (w < .01 || going.length > 60) return; if (d < .5) return play(n, w, 0, d);
   let cut = g ? 20000 : 2200 + 17000 * Math.exp(-d / 38), k = 1; if (d > 2.5 && d < 260 && ear.sees && !ear.sees(x, y, z)) { cut = Math.max(900, Math.min(cut, 7000) * .34); k = .74; } if (ear.inside) { cut = Math.min(cut, 3800); k *= .8; }
   const o = source(out, cut).move(x, y, z); o.till = c.currentTime + d / 343 + (g ? 3.4 : LONG[n] || n.startsWith('reload') && 3.4 || 1.3); going.push(o); dest = o.in; try { play(n, w * k, 0, d, ((x / 3 | 0) * 31 + (z / 3 | 0)) + ''); } finally { dest = out; }
@@ -169,4 +173,4 @@ export function utter(b, o) {
   return {stop(f = .06) { if (!alive) return; o.end = null; g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, f / 3); try { s.stop(c.currentTime + f * 1.5); } catch (e) {} }, move(x, y, z) { if (!P || !alive) return; const [k, f] = reach(x, y, z, v, o.far); P.move(x, y, z, f); g.gain.setTargetAtTime(k, c.currentTime, .08); }};
 }
 // a bullet goes past: x, y, z is where it is nearest to your head, dx, dy, dz where it is going
-export function whiz(x, y, z, dx, dy, dz, v = 1.7) { if (!c || c.state !== 'running') return; const l = Math.hypot(dx, dy, dz) || 1, k = 4.5 / l, o = source(out, 20000).move(x - dx * k, y - dy * k, z - dz * k); o.fixed = 1; o.b.pan.value = side(x, z)[0] * .7; o.till = c.currentTime + .6; going.push(o); o.fly(x + dx * k, y + dy * k, z + dz * k, .12); dest = o.in; try { play('whiz', v, .001); } finally { dest = out; } }
+export function whiz(x, y, z, dx, dy, dz, v = 1.7) { if (snd.away || !c || c.state !== 'running') return; const l = Math.hypot(dx, dy, dz) || 1, k = 4.5 / l, o = source(out, 20000).move(x - dx * k, y - dy * k, z - dz * k); o.fixed = 1; o.b.pan.value = side(x, z)[0] * .7; o.till = c.currentTime + .6; going.push(o); o.fly(x + dx * k, y + dy * k, z + dz * k, .12); dest = o.in; try { play('whiz', v, .001); } finally { dest = out; } }
