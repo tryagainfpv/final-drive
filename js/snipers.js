@@ -68,7 +68,7 @@ export class Snipers {
       S.lk += ((st === 3 ? 1 : st === 4 ? -.55 : 0) - S.lk) * Math.min(1, dt * 9); const B = this.b[n] || (this.b[n] = new Beam(R.scene)), G = this.g[n] || (this.g[n] = halo(R.scene, '#ff3a28', .3)); n++; const b = {x: m.x + d.x * e, y: m.y + d.y * e, z: m.z + d.z * e}, pow = (.42 - .2 * k) * (1 + .7 * Math.max(0, S.lk)) * (1 + Math.min(0, S.lk)); /* by day there has to be more of it, or the sun drowns it */ B.long(m, b, pow, e < 188, px, R.time, c, 1 - k);
       // the glass of his scope catches the light of it. The more it looks at you, the more you see of it
       const X = c.x - m.x, Y = c.y - m.y, Z = c.z - m.z, l = hyp(X, Y, Z) || 1, f = Math.max(0, (X * d.x + Y * d.y + Z * d.z) / l), gl = (.16 + .84 * f ** 60) * (.5 + .5 * k) * (1 + .5 * Math.max(0, S.lk)) * (st === 4 ? .4 : 1); G.visible = true; G.position.set(m.x + X / l * .3, m.y + Y / l * .3, m.z + Z / l * .3); G.scale.setScalar((.1 + l * .0055) * (.55 + gl)); G.material.opacity = cl(gl * .85);
-      if (!this.told && st > 1 && hyp(b.x - me.x, b.z - me.z) < 3 && !R.over) { this.told = 1; R.ui.say('A sniper has his laser on you. Get behind something before it settles', 'bad'); }
+      if (!this.told && st > 1 && hyp(b.x - me.x, b.z - me.z) < 3 && !R.over) { this.told = 1; R.ui.say('A sniper has his laser on you. Get behind something before it settles', 'bad', 'aim'); }
     }
     for (let i = n; i < this.b.length; i++) { this.b[i].hide(); this.g[i].visible = false; } if (tell && tell.length) R.tell({k: 'sn', l: tell});
   }
