@@ -51,8 +51,8 @@ export class Sandbox {
   down(e) {
     const t = e.target, own = this.ask.contains(t) || this.el.contains(t), field = t.matches && t.matches('input:not([type=range]):not([type=checkbox])') && !own, c = e.code; if (!$('load').hidden) return;
     if ((c === 'Backquote' || e.key === '~' || e.key === '`') && !field && !e.ctrlKey && !e.metaKey) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) this.toggle(); return; }
-    if (this.asking || this.open) { if (c === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); this.shut(); } else if (own && !(c === 'Tab')) e.stopImmediatePropagation(); else if (this.open && c === 'KeyN' && !field && !e.repeat) { e.stopImmediatePropagation(); this.fly(); this.draw(); } else if (this.asking && c === 'Tab') e.stopImmediatePropagation(); return; }
-    if (!this.on || !this.R || this.ui.view || this.G.paused || field || !$('map').hidden || e.ctrlKey || e.metaKey) return; if (c === 'KeyN' && !e.repeat && this.alone) { e.stopImmediatePropagation(); this.fly(); return; }
+    if (this.asking || this.open) { if (c === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); this.shut(); } else if (own && !(c === 'Tab')) e.stopImmediatePropagation(); else if (this.open && (c === 'KeyN' || c === 'KeyJ') && !field && !e.repeat) { e.stopImmediatePropagation(); this.fly(); this.draw(); } else if (this.asking && c === 'Tab') e.stopImmediatePropagation(); return; }
+    if (!this.on || !this.R || this.ui.view || this.G.paused || field || !$('map').hidden || e.ctrlKey || e.metaKey) return; if ((c === 'KeyJ' || c === 'KeyN' && (this.flying || !this.R.P.person.slots.head || this.R.P.person.slots.head.id !== 'nvg')) && !e.repeat && this.alone) { e.stopImmediatePropagation(); this.fly(); return; }
     if (this.flying && ['Space', 'KeyC', 'KeyE', 'KeyQ', 'KeyZ', 'KeyX', 'KeyR', 'KeyF', 'KeyG', 'AltLeft'].includes(c)) { e.preventDefault(); e.stopImmediatePropagation(); this.k[c] = 1; }
   }
   toggle() {
@@ -83,11 +83,11 @@ export class Sandbox {
     R.las.step(); Object.assign(A.ear, {x, y, z, yaw: R.yaw, inside: 0}); A.setRoom(false); A.engine({rpm: 700, red: 3800, throttle: 0, level: 0}, dt); R.others(dt, c.position); A.ambience(dt, {night: R.t, inside: false, speed: 0, trees: 0, rough: 0});
   }
   fly() {
-    const R = this.R; if (!R || R.down) return; const f = this.f, p = R.p; if (!f.fly) { if (R.driving) R.bail(); R.b9 = null; R.stance = 0; p.y += .3; this.v = {x: 0, y: 6, z: 0}; f.fly = 1; R.ui.say('Flying. N lands you'); } else { f.fly = 0; this.land(R, p.x, p.z, p.y + .5); } this.told();
+    const R = this.R; if (!R || R.down) return; const f = this.f, p = R.p; if (!f.fly) { if (R.driving) R.bail(); R.b9 = null; R.stance = 0; p.y += .3; this.v = {x: 0, y: 6, z: 0}; f.fly = 1; R.ui.say('Flying. J lands you'); } else { f.fly = 0; this.land(R, p.x, p.z, p.y + .5); } this.told();
   }
   // down onto whatever is below: a roof, a floor, the ground
   land(R, x, z, from) { const p = R.p; p.x = x; p.z = z; p.y = R.footing(x, z, Math.max(from, R.W.h(x, z) + .6)); p.vx = p.vz = p.vy = p.fly = 0; p.okx = undefined; R.ey = undefined; R.camD = 2.5; R.W.collide(p, p.r, p.y + .35, p.y + 1.7); R.ui.dirty(); }
-  told() { const on = this.flying; document.body.classList.toggle('sbfly', on); this.tag.hidden = !on; if (on) this.tag.innerHTML = `<b>${mph(this.f.sp)}</b><span><kbd>Wheel</kbd>speed</span><span><kbd>Shift</kbd>four times as fast</span><span><kbd>Space</kbd>up</span><span><kbd>C</kbd>down</span><span><kbd>N</kbd>land</span><span><kbd>~</kbd>sandbox</span>`; const e = $('sbsp'); if (e) { e.value = Math.log10(this.f.sp); $('sbspn').textContent = mph(this.f.sp); } }
+  told() { const on = this.flying; document.body.classList.toggle('sbfly', on); this.tag.hidden = !on; if (on) this.tag.innerHTML = `<b>${mph(this.f.sp)}</b><span><kbd>Wheel</kbd>speed</span><span><kbd>Shift</kbd>four times as fast</span><span><kbd>Space</kbd>up</span><span><kbd>C</kbd>down</span><span><kbd>J</kbd>land</span><span><kbd>~</kbd>sandbox</span>`; const e = $('sbsp'); if (e) { e.value = Math.log10(this.f.sp); $('sbspn').textContent = mph(this.f.sp); } }
   // ---------- places ----------
   clear(x, z, r) { const W = this.R.W, y = W.h(x, z); return W.free(x, z, y) && !W.indoor(x, z, y + .5) && !W.near(x, z, r).some(s => !s.pass && s.y1 > y + .4 && s.y0 < y + 2.5 && W.off2(s, x, z) < r); }
   nearby(x, z, r, far = 60) { for (let d = 0; d <= far; d += 2) for (let i = 0, n = d ? Math.ceil(d * 2.2) : 1; i < n; i++) { const a = i / n * 6.283, X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d; if (this.clear(X, Z, r)) return [X, Z]; } return [x, z]; }

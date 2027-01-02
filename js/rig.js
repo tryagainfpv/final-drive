@@ -13,7 +13,15 @@ function unpack(m) {
 // Skin that lies under cloth is never drawn: bodies and clothes bend a little differently, so in a long stride it would come through. Everything above (or for the chest below) the line goes
 const UNDER = {boxers: [.755, 9], shorts: [.575, 9], legsTorn: [.76, 9], chest: [-9, .992]};
 function strip(g, r) { if (!g || !r) return g; const K = g.attributes.aK, p = g.attributes.position, I = g.index.array, o = [], hid = i => Math.floor((K.getX(i) + .5) % 200 / 20) === 3 && p.getY(i) > r[0] && p.getY(i) < r[1]; for (let i = 0; i < I.length; i += 3) if (!(hid(I[i]) && hid(I[i + 1]) && hid(I[i + 2]))) o.push(I[i], I[i + 1], I[i + 2]); g.setIndex(new THREE.BufferAttribute(new I.constructor(o), 1)); return g; }
-export async function loadPeople(url = 'assets/people.json' + new URL(import.meta.url).search) { const d = await (await fetch(url)).json(); BONES = d.bones; for (const n in d.m) { const m = d.m[n]; PEOPLE[n] = {J: m.J, hand: m.hand, hi: strip(unpack(m.hi), UNDER[n]), lo: m.lo && strip(unpack(m.lo), UNDER[n])}; } }
+// the night vision helmet with its goggles down: both tubes swing forward in front of the eyes, on an arm from the mount
+function lowered(g) {
+  const A = g.attributes, n = A.position.count, B = [[0, 1.752, .15, .011, .056, .008], [0, 1.7, .158, .036, .008, .012]], bx = B.map(b => new THREE.BoxGeometry(b[3] * 2, b[4] * 2, b[5] * 2).translate(b[0], b[1], b[2])), more = bx.reduce((s, b) => s + b.attributes.position.count, 0), q = new THREE.InstancedBufferGeometry(), c = new THREE.Color('#2a2c31'), I = [...g.index.array];
+  for (const k of ['position', 'normal', 'color', 'aK', 'aJ', 'aW']) { const a = A[k], s = a.itemSize, o = new a.array.constructor((n + more) * s); o.set(a.array.subarray(0, n * s)); q.setAttribute(k, new THREE.BufferAttribute(o, s, a.normalized)); } const P = q.attributes.position, M = q.attributes.normal, K = A.aK;
+  for (let i = 0; i < n; i++) { const t = Math.round(K.getX(i)) % 20; if (t !== 9 && t !== 10) continue; const y = P.getY(i), z = P.getZ(i), u = M.getY(i), w = M.getZ(i); P.setY(i, 1.683 - (z - .147)); P.setZ(i, .116 + (y - 1.769)); M.setY(i, -w); M.setZ(i, u); }
+  let v = n; for (const b of bx) { const p = b.attributes.position, m = b.attributes.normal; for (const i of b.index.array) I.push(v + i); for (let i = 0; i < p.count; i++, v++) { P.setXYZ(v, p.getX(i), p.getY(i), p.getZ(i)); M.setXYZ(v, m.getX(i), m.getY(i), m.getZ(i)); q.attributes.color.setXYZ(v, c.r, c.g, c.b); q.attributes.aK.setX(v, 0); q.attributes.aJ.setXYZW(v, 4, 0, 0, 0); q.attributes.aW.setXYZW(v, 1, 0, 0, 0); } }
+  q.setIndex(new THREE.BufferAttribute(new g.index.array.constructor(I), 1)); return q;
+}
+export async function loadPeople(url = 'assets/people.json' + new URL(import.meta.url).search) { const d = await (await fetch(url)).json(); BONES = d.bones; for (const n in d.m) { const m = d.m[n]; PEOPLE[n] = {J: m.J, hand: m.hand, hi: strip(unpack(m.hi), UNDER[n]), lo: m.lo && strip(unpack(m.lo), UNDER[n])}; } const h = PEOPLE.nvg; if (h) PEOPLE.nvgd = {J: h.J, hand: h.hand, hi: lowered(h.hi), lo: h.lo && lowered(h.lo)}; }
 
 // ---------- drawing ----------
 const NB = 20, TW = NB * 3 + 10, HEAD = `attribute vec4 aJ,aW;attribute float aK,aI;uniform highp sampler2D bt;varying vec3 vR;varying vec4 vT,vX;varying float vK,vG;

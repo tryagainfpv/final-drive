@@ -196,7 +196,7 @@ G('football', 'Football helmet', 'head', 2, 2, 1.8, 90, 1, 'Dunmore Badgers, thi
 G('moto', 'Motorcycle helmet', 'head', 2, 2, 1.4, 150, 1, 'Full face, dark visor.', ['moto'], {D: ['#d2322b']}, {arm: .28, hair: 0, full: 1});
 G('combathelm', 'Combat helmet', 'head', 2, 2, 1.5, 380, 2, 'Stops pistol rounds, usually.', ['combathelm'], {D: ['#6d7550', 'camo']}, {arm: .42, hair: 1});
 G('riothelm', 'Riot helmet', 'head', 2, 2, 1.9, 320, 2, 'With a visor you can flip.', ['riothelm'], {D: ['#2b2f3a']}, {arm: .36, hair: 0});
-G('nvg', 'Night vision helmet', 'head', 2, 2, 1.9, 1100, 3, 'You see further after dark.', ['nvg'], {D: ['#6a6250']}, {arm: .45, hair: 1, nv: 1});
+G('nvg', 'Night vision helmet', 'head', 2, 2, 1.9, 1100, 3, 'Goggles on a hinge. Press N to bring them down and see in the dark.', ['nvg'], {D: ['#6a6250']}, {arm: .45, hair: 1, nv: 1});
 // masks and glasses
 G('bandana', 'Bandana', 'face', 1, 1, .05, 10, 0, 'Dust, smell, anonymity.', ['bandana'], {E: ['#b03a30', 'floral']}, {arm: .01});
 G('bandana2', 'Black bandana', 'face', 1, 1, .05, 10, 0, 'The unofficial scav uniform.', ['bandana'], {E: ['#2f343c']}, {arm: .01, see: .98});

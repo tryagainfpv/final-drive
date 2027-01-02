@@ -12,7 +12,7 @@ export function dress(s, o = {}) {
   if (o.heavy) { t.B = lin('#6a6048'); return {m: ['heavy', s.pants ? 'hvPants' : 'hvBoxers', ...[['top', 'hvTop'], ['vest', 'hvPlate'], ['hands', 'hvGloves'], ['face', 'hvMask']].filter(k => s[k[0]]).map(k => k[1])], t, z: 0, bulk: 0}; } // a different build: his own things fit him and nothing else does
   const hat = I('head'), mask = I('face'), top = I('top'), vest = I('vest'), full = hat && hat.full;
   m.push(o.head || 'headA', 'arms'); if (top) wear(top); else m.push('chest'); if (I('pants')) wear(I('pants')); else { m.push('boxers'); t.B = lin('#c8d2d8'); } wear(vest); wear(I('hands')); wear(I('bag'));
-  if (hat) wear(hat); if (mask && !full) wear(mask);
+  if (hat) wear(hat); if (o.nv) { const i = m.indexOf('nvg'); if (i >= 0) m[i] = 'nvgd'; } if (mask && !full) wear(mask);
   const hood = mask && mask.hood; if (!hat && !hood) { if (o.mohawk) { m.push('mohawk'); t.D = lin(o.mohawk); } else if (!o.bald) m.push('hair'); } else if (hat && hat.hair && !hood && !o.bald) m.push('hairShort');
   if (o.beard && !full && !(mask && !['shades', 'goggles'].includes(s.face))) m.push('beard');
   const T0 = s.top, V = s.vest, sleeve = !T0 || T0 === 'tank' ? 0 : ['tee', 'tee2', 'polo', 'campshirt', 'hivis'].includes(T0) ? .262 : /^flannel/.test(T0) ? .36 : .49, loose = T0 && !['tee', 'tee2', 'polo', 'tank', 'longsleeve'].includes(T0), nobelt = loose || ['riot', 'harness', 'eod', 'padvest', 'plates', 'assault'].includes(V), bulk = (vest && top && top.bulk || 0) * (V === 'riot' ? 1.9 : 1);
