@@ -33,7 +33,7 @@ export const SCRIPT = {
     start: ["Radio check. It's Static. I'm in your ear for this one. Press M for your map. The green marks are your ways out."],
     drive: ["The closer you get to the fort in the middle, the better the loot. And the worse the people."],
     place: ["There's a place coming up. You can drive in through the main gate, if you get past the guards. Or park, and look for a hole in the fence."],
-    foot: ["You're on foot. Press E to search things, and Tab to see what you're carrying."],
+    foot: ["You're on foot. Press F to search things, and Tab to see what you're carrying."],
     scav: ["Scavs, close by. Press C to crouch. They'll have a much harder time seeing you."],
     loud: ["That was loud. One shot wakes up the whole place, so don't stand still."],
     hurt: ["You're hit. Press H to patch yourself up."],

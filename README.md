@@ -44,22 +44,23 @@ If you die, you lose what you are wearing and what you are carrying. If the RV d
 |---|---|
 | W A S D | Walk or drive |
 | Mouse | Look. Left click fires, right click aims |
-| E | Search what the crosshair is on, use, get in or out of the RV. Things you can loot get a line of light around them, orange when they are locked |
+| F | Search what the crosshair is on, use, get in or out of the RV. Things you can loot get a line of light around them, orange when they are locked |
 | Tab | Inventory |
 | 1 2 3 4 | First gun, second gun, sidearm, melee |
 | R | Reload |
 | Shift | Sprint |
 | C / Z | Crouch / prone. They take longer to notice you, and you see how close they are |
 | Space | Vault over low things, climb onto higher ones, or jump. Also climbs onto an RV, stands up from a crouch, and is the handbrake in the RV |
-| E at a ladder | Climb it. W and S go up and down, Space lets go |
-| Hold F | Weld your RV, standing beside it with a portable welder |
+| F at a ladder | Climb it. W and S go up and down, Space lets go |
+| Hold F | Weld your RV, standing beside it with a portable welder. At a door a tap gets you in and holding welds |
+| Q / E | Lean left and right round a corner, on foot. Only what sticks out can be seen and hit. At the wheel, Q is the decoy siren |
 | Left Alt | Tactical roll |
 | X | Switch camera shoulder |
 | H | Quick heal |
 | Hold V | Talk, when you play with others |
 | T | Switch between talking to whoever is near and to your team only |
 | B | Eat or drink, whichever you need more |
-| Right click with a scoped rifle | Look through the scope. Wheel zooms, Shift holds your breath |
+| Wheel, while aiming with a sight or scope | Up to look down it, further up to zoom a scope, back down for over the shoulder. Shift holds your breath in a scope. The game remembers it for each gun |
 | G | Throw a pipe bomb or molotov |
 | L | Flashlight |
 | Middle click | Ping what you are looking at: a place, a container, a body, an enemy. Your team sees it for a minute, one per person |

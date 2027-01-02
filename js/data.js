@@ -584,7 +584,7 @@ export const MODS = {
   monster:  {n: 'Studded monster tires', s: 'tires', cash: 480, need: {hose: 6, spring: 4, bolts: 24, plate: 1}, d: 'Full speed anywhere, and better grip.', fx: {offroad: 1, ram: .3}},
   tank2:    {n: 'Long-range tank', s: 'tank', cash: 120, need: {plate: 1, hose: 2, tape: 1, l_pump: 1}, d: 'Holds 80 litres.', fx: {tank: 40}},
   sentry:   {n: 'Sentry brain', s: 'util', cash: 600, sch: 's_sentry', need: {circuit: 5, optic: 2, wire: 6, motor: 1, l_marine: 1}, d: 'Roof weapons fire on their own while you are out looting.', sentry: 1},
-  siren:    {n: 'Decoy siren', s: 'util', cash: 120, need: {battery: 1, wire: 4, circuit: 1}, d: 'Press Q beside or inside the RV: it wails for 15 seconds and draws every scav in earshot.', siren: 1},
+  siren:    {n: 'Decoy siren', s: 'util', cash: 120, need: {battery: 1, wire: 4, circuit: 1}, d: 'Press Q inside the RV: it wails for 15 seconds and draws every scav in earshot.', siren: 1},
   floods:   {n: 'Floodlights', s: 'util', cash: 90, need: {l_marine: 1, wire: 4, optic: 1}, d: 'Lights up everything around the RV at night.', floods: 1},
   nitro:    {n: 'Nitro bottles', s: 'util', cash: 380, need: {propane: 2, hose: 2, engpart: 1, l_pump: 1}, d: 'Hold Shift while driving for a big shove. Refills over time.', nitro: 1}
 };

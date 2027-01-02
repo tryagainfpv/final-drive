@@ -1,6 +1,6 @@
 // The garage economy: storage, workshop levels, traders, trust, jobs. Plain data and rules, no drawing. Runs in Node
 import {ITEMS, RECIPES, MARKUP, GUNS} from './data.js';
-import {grid, make, add, addAny, count, take, remove, lets, remake} from './inv.js';
+import {grid, make, add, addAny, count, take, remove, lets, remake, packed} from './inv.js';
 const pick = l => l[Math.floor(Math.random() * l.length)], roll = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), some = (l, n) => { const q = [...l], o = []; while (q.length && o.length < n) o.push(q.splice(Math.floor(Math.random() * q.length), 1)[0]); return o; };
 
 // ---------- storage ----------
@@ -21,6 +21,11 @@ export const FIT = {
   wear: {n: 'Outfit stands', i: 'plates', cash: 1800, need: {pipe: 3, cloth: 20}, d: 'Save three full outfits with guns, ammo and meds. Put one on with a single click.', s: '3 outfits'}
 };
 export const holds = P => Object.values(P.hold || {});
+// out of the stash and into the storage that is made for it, as far as there is room. Gives how many things went, and where
+export function putAway(stash, hold) {
+  let n = 0; const k9 = new Set(); for (const i of [...stash.items]) { if (packed(i)) continue; for (const k in hold || {}) { const g = hold[k]; if (!lets(g, i)) continue; const was = {x: i.x, y: i.y, r: i.r}, c = i.n; remove(stash, i); const all = add(g, i); if (!all) { Object.assign(i, was); stash.items.push(i); } if (all || i.n < c) { n++; k9.add(k); } if (all) break; } }
+  return {n, k: [...k9]};
+}
 // everything at home, in the order things are put away: the right fitting first, then the stash, then the RV
 export const stores = P => [...holds(P), P.stash, P.rv.store];
 

@@ -73,7 +73,7 @@ export const Moves = {
   },
   rvLadder(q) { const r = q.v.rear - .09, a = q.spot(.74, 0, r - LAD), t = q.spot(.74, 3.09, r + .1); return {x: a[0], z: a[2], y0: a[1], y1: t[1], yaw: q.yaw, rv: q}; },
   // what to show at a ladder
-  ladderAt() { const l = this.ladder(); if (!l || this.p.lad || this.p.fly) return null; const q = l.L.rv; if (q && this.wired(q) && q.own !== this.team && this.N && !l.top) return {t: 'Barbed wire covers the ladder', k: '', no: 1, far: 1}; return {t: l.top ? 'Climb down' : q ? 'Climb on the roof' : 'Climb up', k: 'E', go: () => this.grab(l), lad: 1}; },
+  ladderAt() { const l = this.ladder(); if (!l || this.p.lad || this.p.fly) return null; const q = l.L.rv; if (q && this.wired(q) && q.own !== this.team && this.N && !l.top) return {t: 'Barbed wire covers the ladder', k: '', no: 1, far: 1}; return {t: l.top ? 'Climb down' : q ? 'Climb on the roof' : 'Climb up', k: 'F', go: () => this.grab(l), lad: 1}; },
   grab(l) { const p = this.p, L = l.L, q = L.rv; if (q && this.wired(q) && q.own !== this.team && this.N && !l.top) return this.sting(q, L.yaw); const top = L.y1 - L.y0; p.lad = {L, h: l.top ? top - .25 : Math.max(0, p.y - L.y0), in: 0, x: p.x, y: p.y, z: p.z, fx: 0}; p.on = null; p.vx = p.vz = p.vy = p.fly = 0; p.reload = 0; p.swing = 0; this.stance = 0; this.aim = false; A.play('step_metal', .8); this.ui.dirty(); },
   letGo() { const p = this.p, l = p.lad; p.lad = null; p.fly = .01; p.vy = -.1; p.vx = -Math.sin(l.L.yaw) * 1.2; p.vz = -Math.cos(l.L.yaw) * 1.2; this.ui.dirty(); },
   onLadder(dt, k) {

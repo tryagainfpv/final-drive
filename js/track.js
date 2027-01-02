@@ -44,7 +44,7 @@ export class Finder {
     L.sort((a, b) => a.d - b.d); this.l = L.slice(0, 16); const E = this.pool; while (E.length < this.l.length) { const e = document.createElement('div'); e.style.display = 'none'; e.on = 0; this.el.append(e); E.push(e); } this.l.forEach((o, i) => { const e = E[i]; if (e.k !== o.k) { e.k = o.k; e.innerHTML = (o.k.includes('q') ? SIGN.q : '') + (o.k.includes('u') ? SIGN.u : ''); } }); for (let i = this.l.length; i < E.length; i++) if (E[i].on) { E[i].on = 0; E[i].style.display = 'none'; }
   }
   step(R, W9, dt) {
-    if (!W9 || !W9.any || R.driving || R.over || R.scA > .5) return this.clear(); if ((this.t -= dt) < 0) { this.t = .22; this.look(R, W9); }
+    if (!W9 || !W9.any || R.driving || R.over || R.power > 1) return this.clear(); if ((this.t -= dt) < 0) { this.t = .22; this.look(R, W9); }
     const c = R.gfx.cam, w = innerWidth, h = innerHeight; this.l.forEach((o, i) => { const e = this.pool[i], d = Math.hypot(o.x - R.p.x, o.z - R.p.z); v.set(o.x, o.y + .05 * Math.sin(R.time * 3 + o.x), o.z).project(c); const on = v.z < 1 && Math.abs(v.x) < 1.04 && Math.abs(v.y) < 1.04; if (on) { const s = Math.max(.52, Math.min(1.1, 1.18 - d / 42)), a = Math.min(1, (FAR - d) / 6); e.style.transform = `translate(-50%,-100%) translate(${((v.x + 1) / 2 * w).toFixed(1)}px,${((1 - v.y) / 2 * h).toFixed(1)}px) scale(${s.toFixed(2)})`; e.style.opacity = a.toFixed(2); } if (!!e.on !== on) { e.on = on ? 1 : 0; e.style.display = on ? '' : 'none'; } });
   }
 }
