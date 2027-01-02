@@ -70,6 +70,8 @@ If you die, you lose what you are wearing and what you are carrying. If the RV d
 
 You need a keyboard and mouse. The game goes full screen when you press Start. You can turn that off in the settings.
 
+The **Firing range** button above your stash opens a room with targets, with what you are wearing. It is only for you, no shot costs a round, and nothing you do in there changes what you own. It works while you wait in a lobby too.
+
 ## Play together
 
 Press **Go**, start a lobby and send the invite link or the five-letter code. Up to four people share one RV, and up to five crews are in the county at once. Every crew nobody picks is played by the computer.

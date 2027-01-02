@@ -42,7 +42,7 @@ export class Sandbox {
     addEventListener('keydown', x => this.down(x), true); addEventListener('keyup', x => { delete this.k[x.code]; }, true); addEventListener('blur', () => { this.k = {}; });
     addEventListener('wheel', x => { if (!this.flying || this.open || ui.view || !$('map').hidden) return; x.stopImmediatePropagation(); this.f.sp = Math.round(cl(this.f.sp * (x.deltaY > 0 ? .8 : 1.25), 3, 600)); this.told(); }, true);
   }
-  get R() { const R = this.G.raid; return R && !R.over ? R : null; } get P() { return this.ui.P; }
+  get R() { const R = this.G.raid; return R && !R.over && !R.range ? R : null; } get P() { return this.ui.P; }
   // never with other people in it: it would be cheating, and their games would not agree with this one
   get alone() { const G = this.G; return !(G.raid && !G.raid.solo) && !(G.party && G.party.on); }
   get cheat() { return this.on && this.alone ? this.f : NONE; }
