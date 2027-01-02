@@ -25,6 +25,7 @@ This is a prototype. Progress is saved in your browser.
 - 29 guns, from a sawed-off double to a .50, and 26 attachments in five places on the gun. What you screw on shows in your hands, on the gun wall and in its picture
 - Sneaking: crouched, an eye above the crosshair opens as somebody starts to notice you, with an arc toward each one who is looking. Get out of his sight and he forgets it, or comes over to check. Guards take a few seconds to make you out, longer from far away, from the side and at night
 - Sirens that change everything: the people inside dig in behind cover or lie in wait in the buildings, and about 20 seconds later more of them come in through the gate furthest from you. Switch the siren off before that and nobody comes. Other crews hear it from 1.3 km away, drop what they are doing and drive there
+- People who shoot back properly: the first shots go by, then they are on you, so fight from cover. About every second building has one to three of them waiting inside
 - Places that fill up again: two minutes after the last crew has left, the first people come back, and after five minutes a place is at full strength, dogs, drones, siren and loot included. Crews that leave or die are replaced by others
 - Silencers that do what they should: nobody hears the shot. Somebody has to see the man fall, or find him later, and then he runs for the siren unless you stop him
 - A silencer you can make yourself: drink a bottle of water, drag duct tape onto the empty bottle, and screw it on. It lasts one magazine
