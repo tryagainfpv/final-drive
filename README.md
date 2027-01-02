@@ -89,6 +89,7 @@ Press **Go**, start a lobby and send the invite link or the five-letter code. Up
 - Right in front of a wall there is no room for a gun: it goes up against your chest until you step back or shoot.
 - Everybody has a safe pocket. What is in it stays yours when you die and cannot be looted. No packs in there. Pell sells bigger ones to people every trader trusts.
 - Every storage at home has three levels. The last one takes something that hardly anybody ever finds: read where it turns up, now and then.
+- People see an RV coming and throw themselves out of the way, then shoot back. Machines and the big ones stay where they are: ramming them costs you more than them.
 - RVs shove each other around. Hit one behind its back wheels while it is moving and it spins. A computer crew tries to get away when you bump it. Spun out, stopped or hit while parked, it gets out and fights.
 - What somebody packed goes back to him, whoever brings it out. What you found is split evenly once everybody has said OK. Click what you do not want.
 
