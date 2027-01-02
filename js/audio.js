@@ -66,7 +66,9 @@ export function hums(l, cut) {
     const dt = t - h.t; if (dt > .03) { const w = Math.max(-40, Math.min(40, (q.d - h.d) / dt)); h.dop += (343 / (343 + w) - h.dop) * Math.min(1, dt * 8); h.d = q.d; h.t = t; } if (t > h.lt) { h.lt = t + .2; h.hid = q.d > 6 && ear.sees && !ear.sees(q.x, q.y, q.z) ? 1 : 0; } h.s.playbackRate.setTargetAtTime(Math.max(.4, q.r * h.dop), t, .09); h.g.gain.setTargetAtTime(v * (q.v ?? 1) / (1 + Math.pow(q.d / near, 1.55)) * (h.hid ? .7 : 1) * (ear.inside ? .55 : 1) * Math.max(0, Math.min(1, (far - q.d) / (far * .35))), t, .08); h.at.move(q.x, q.y, q.z, (h.hid ? .42 : 1) * (ear.inside ? .5 : 1) * (900 + 11000 * Math.exp(-q.d / 42)));
   }
 }
-export function thunder(far) { if (amb && !snd.away) amb.thunder(far); }
+export function thunder(far, side) { if (amb && !snd.away) { primeThunder(); amb.thunder(far, side); } }
+// fetched when the sky starts to look like it
+let tstorm = 0; export const primeThunder = () => { if (tstorm || !c || !amb) return; tstorm = 1; fetch('assets/thunder.mp3' + new URL(import.meta.url).search).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b)).then(b => { amb.tb = b; }).catch(() => { tstorm = 0; }); };
 export function ambience(dt = 0, s) { listen(); if (!amb) return; amb.vol = s ? snd.bg * 1.4 : 0; amb.step(dt, s || {night: 0, trees: 0, speed: 0}); }
 const LOUD = {pistol: 9, smg: 12, magnum: 14, rifle: 16, shotgun: 16, boom: 25, crash: 9, siren: 12};
 // the nearest RVs that are not under you, each where it is. l: [{key, x, y, z, kind, s}], nearest first

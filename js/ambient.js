@@ -1,4 +1,5 @@
 // The county when nobody is shooting: mostly quiet. A breeze that comes and goes, leaves near trees, a bird now and then, crickets after dark. Nothing here plays all the time.
+import {THUNDER} from './thundermap.js';
 const rnd = (a, b) => a + Math.random() * (b - a), cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 // soft noise, heavier at the bottom, long enough that nobody hears it come round, with the ends blended together
 export function softNoise(c, sec, brown) {
@@ -31,10 +32,15 @@ export class Ambient {
   }
   // one drop on a leaf, a stone, or the roof
   drop(v, roof) { const c = this.c, t = c.currentTime, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner(), d = rnd(.012, .035); s.buffer = this.air[1]; b.type = 'bandpass'; b.frequency.value = roof ? rnd(380, 1500) : rnd(1500, 5200); b.Q.value = rnd(1.5, 5); g.gain.setValueAtTime(v * rnd(.04, .22), t); g.gain.exponentialRampToValueAtTime(.0001, t + d); p.pan.value = rnd(-.95, .95); s.connect(b).connect(g).connect(p).connect(roof ? this.main : this.wall); s.start(t, rnd(0, 9), d + .01); }
-  // far: meters. Near it cracks, then it rolls. From far away only the rolling is left
-  thunder(far) {
-    const c = this.c, t = c.currentTime + .02, near = cl(1 - far / 1500), L = rnd(3.2, 5) + far / 900, v = .5 + near * .75, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = this.air[0]; s.playbackRate.value = rnd(.85, 1.15); f.type = 'lowpass'; f.Q.value = .4; f.frequency.setValueAtTime(140 + near * 900, t); f.frequency.exponentialRampToValueAtTime(75, t + L); p.pan.value = rnd(-.5, .5); g.gain.setValueAtTime(.0001, t); let a = t; const hits = 4 + Math.floor(rnd(0, 4)); for (let i = 0; i < hits; i++) { const at = t + (i ? rnd(.25, .5) * i : .05 + (1 - near) * .35), q = v * (i ? rnd(.35, .9) * (1 - i / hits * .75) : 1); if (at <= a + .06) continue; g.gain.linearRampToValueAtTime(q, at); g.gain.linearRampToValueAtTime(q * .45, at + .16); a = at + .16; } g.gain.exponentialRampToValueAtTime(.0001, Math.max(a + .5, t + L)); s.connect(f).connect(g).connect(p).connect(this.wall); s.start(t, rnd(0, 9)); s.stop(t + L + 2);
-    if (near > .35) { const k = c.createBufferSource(), h = c.createBiquadFilter(), m = c.createGain(); k.buffer = this.air[1]; k.playbackRate.value = 1.6; h.type = 'highpass'; h.frequency.value = 700; m.gain.setValueAtTime(.0001, t); for (let i = 0, q = t; i < 5; i++) { q += rnd(.015, .07); m.gain.linearRampToValueAtTime(near * rnd(.25, .6), q); q += .02; m.gain.linearRampToValueAtTime(near * .06, q); } m.gain.exponentialRampToValueAtTime(.0001, t + .9); k.connect(h).connect(m).connect(this.wall); k.start(t, rnd(0, 9)); k.stop(t + 1); }
+  // Recorded thunder. far: meters, side: -1 left to 1 right. Close by a strike and the rolling that follows it, a mile off a duller one, and from far away only the rolling
+  thunder(far, side = 0) {
+    const B = this.tb; if (!B) return; const c = this.c, t0 = c.currentTime + .02, near = cl(1 - far / 1500), air = Math.max(260, 17000 * Math.exp(-far / 620));
+    const play = (k, v, at, cut, rate) => {
+      const L = THUNDER[k]; this.ti = this.ti || {}; let i = Math.floor(Math.random() * L.length); if (i === this.ti[k]) i = (i + 1) % L.length; this.ti[k] = i; const [from, len, g] = L[i], t = t0 + at, f = c.createBiquadFilter(), a = c.createGain(); f.type = 'lowpass'; f.frequency.value = cut; f.Q.value = .2; a.gain.value = g * v; f.connect(a).connect(this.wall); this.still = Math.max(this.still, 6);
+      // twice, the second a moment later and a little slower: one for each ear, as wide as a sky
+      for (const e of [-1, 1]) { const s = c.createBufferSource(), p = c.createStereoPanner(), w = c.createGain(), r = rate * (e > 0 ? .985 : 1); s.buffer = B; s.playbackRate.value = r; p.pan.value = cl(side * .55 + e * .6, -1, 1); w.gain.value = .72 * (1 + .3 * e * side); s.connect(w).connect(p).connect(f); s.start(t + (e > 0 ? .017 : 0), from, len); s.onended = () => { p.disconnect(); if (e > 0) setTimeout(() => a.disconnect(), 400); }; }
+    };
+    const q = rnd(.9, 1.08); if (far < 750) { play('near', 1.75 - far / 1000, 0, Math.max(5200, air), q); play('roll', 1.15, rnd(1.1, 2.2), 1400, rnd(.86, 1)); } else if (far < 1700) { play('mid', 1.3 - (far - 750) / 1700, 0, Math.max(900, air), q * .96); play('roll', 1.05, rnd(.5, 1.5), 900, rnd(.82, .98)); } else play('roll', 1.15 - (far - 1700) / 2800, 0, Math.max(300, 900 - (far - 1700) * .4), rnd(.78, .96));
   }
   note(f0, f1, at, d, v, pan, cut = 7000) { const c = this.c, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(), b = c.createBiquadFilter(), p = c.createStereoPanner(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); b.type = 'lowpass'; b.frequency.value = cut; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + d * .25); g.gain.exponentialRampToValueAtTime(.00005, t + d); p.pan.value = pan; o.connect(b).connect(g).connect(p).connect(this.wall); o.start(t); o.stop(t + d + .02); }
   sing(v) {

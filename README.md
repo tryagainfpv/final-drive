@@ -21,6 +21,7 @@ This is a prototype. Progress is saved in your browser.
 - Prices with a long way up: a pistol for $9,000, a hunting rifle for $30,000, a full night kit for hundreds of thousands, a .50 rifle for two and a half million. The tools of a thief cost a fortune in the shop and little at your own workbench. What you make yourself sells for the worth of its parts
 - A fight ends: when nobody is left to fight, the people of a place search for a while, switch the siren off and go back to their posts and patrols. The mech suit walks back to where it stood and its pilot climbs out
 - Scavs who guard their ground. How many goes by how many of you there are in a crew: alone you meet 5 to 10 at a big place, four friends meet 11 to 20. The other crews are as large as the largest crew of players. Shoot, and somebody runs for the siren on its post at the gate, which brings them all out. Stop him, or switch it off at the box. A couple stay inside and wait for you
+- The crosshair tells you when your gun cannot shoot where you are looking. Each of its four lines turns red on the side where a shot would catch on a window frame or a corner. When the shot is blocked, all of it is red, and a red cross shows where the bullet would land
 - Bullets, lasers and the crosshair follow what is really drawn: over the hood of your RV, through the gaps in pallet racking, between the bars of a hedgehog. Nobody vaults or jumps through a wall
 - Every place has its own painted sign on its own posts, arrows at the turnings point down the road they name, and the junkyard is full of pressed, rusted cars
 - Explosions drawn like a cartoon and behaving like the real thing: a white flash, a fireball that cools through yellow, orange and red, and inked smoke. What was blown up burns for half a minute, glows and smokes for a few more, and then lies there cold. An RV keeps smoking from under the hood until you patch it. Fire lights up the night and crackles
@@ -55,7 +56,7 @@ If you die, you lose what you are wearing and what you are carrying. If the RV d
 | Tab | Inventory |
 | 1 2 3 4 | First gun, second gun, sidearm, melee |
 | R | Reload |
-| Shift | Sprint |
+| Shift | Sprint. Crouched, it makes you move faster, which is a bit louder |
 | C / Z | Crouch / prone. They take longer to notice you, and you see how close they are |
 | Space | Vault over low things, climb onto higher ones, or jump. Also climbs onto an RV, stands up from a crouch, and is the handbrake in the RV |
 | F at a ladder | Climb it. W and S go up and down, Space lets go |

@@ -19,7 +19,9 @@ svg{display:block;width:100%;height:100%;overflow:visible;fill:none}
 #compass{position:absolute;top:12px;left:50%;width:520px;height:52px;margin-left:-260px}#clock{position:absolute;top:66px;left:0;right:0;text-align:center;font-size:14px}
 #prompt{position:absolute;left:50%;top:62%;transform:translateX(-50%);text-align:center;min-width:200px;font-size:17px}#prompt kbd,kbd{display:inline-block;background:var(--paper);color:var(--ink);font:900 14px/1 Saira,Arial;padding:6px 8px 4px;border-radius:5px;margin-right:7px;text-shadow:none}#prompt .bar{margin:8px auto 0;width:200px}#prompt div+div.l{margin-top:6px}
 .bar{position:relative;height:12px;background:#1d1c1bcc;border-radius:4px;overflow:hidden;box-shadow:0 0 0 2px #1d1c1b}.bar u{position:absolute;inset:0;transform-origin:0 0;background:var(--sun)}
-#cross.red i{display:none}#cross.red b{width:6px;height:6px;margin:-3px;background:#ff3b30;box-shadow:0 0 7px 1px #ff3b30aa}
+#cross i.no{background:#ff5a48}#cross.stop i{background:#ff5a48}#cross.stop b{background:none;border:1.5px solid #ff5a48;width:5px;height:5px;margin:-4px;box-shadow:0 0 0 1px #1d1c1b}
+#stop9{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}#stop9:before,#stop9:after{content:"";position:absolute;left:-8px;top:-1.5px;width:16px;height:3px;border-radius:2px;background:#ff5a48;box-shadow:0 0 0 1.2px #1d1c1b}#stop9:before{transform:rotate(45deg)}#stop9:after{transform:rotate(-45deg);box-shadow:none}
+#cross.red i{display:none}#cross.red:not(.stop) b{width:6px;height:6px;margin:-3px;background:#ff3b30;box-shadow:0 0 7px 1px #ff3b30aa}
 #scope{position:absolute;left:50%;top:50%;width:var(--d,56vh);height:var(--d,56vh);margin:calc(var(--d,56vh)/-2) 0 0 calc(var(--d,56vh)/-2);border-radius:50%}#scope[hidden]{display:none}#scope svg{position:absolute;inset:0;width:100%;height:100%;clip-path:circle(47.5%)}#scope.hot g{stroke:#f3efe2}#scope b{position:absolute;left:97%;top:86%;font-size:20px;font-weight:900;text-shadow:0 0 4px #1d1c1b,0 0 2px #1d1c1b}#scope span{position:absolute;left:0;right:0;top:114%;text-align:center;font-size:15px}
 @keyframes low{to{box-shadow:0 0 0 2px var(--red)}}
 
