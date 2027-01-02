@@ -1,4 +1,5 @@
 // A new county every raid: hills, roads, five places worth raiding and what lies between them. Everything comes from one seed, so two players with the same seed stand in the same county.
+import {Skin} from './skin.js';
 import {THREE, Kit, toon, paint, paint2, glow, sign, SLIM, WX} from './gfx.js';
 import {rollBox, make, add} from './inv.js';
 import {BOXES} from './data.js';
@@ -30,7 +31,7 @@ export class World {
     this.navSetup(); const T = [performance.now()], tick = n => { const t = performance.now(); (this.took = this.took || {})[n] = Math.round(t - T[0]); T[0] = t; }; layout(this); POI.plan(this); tick('plan'); heights(this); tick('ground'); for (const q of this.pois) { this.inside = []; POI[q.k](this, q, rng(seed ^ q.x * 7919 ^ q.z)); q.list.push(...this.inside); } tick('places'); this.inside = [];
     for (const q of this.spots) q.k === 'gas' ? this.gas(new Site(this, q.x, q.y, q.z, q.yaw / Math.PI * 2), NAMES[Math.floor(R() * NAMES.length)], q) : POI[q.k](this, q, rng(seed ^ Math.round(q.x) * 31 ^ Math.round(q.z) * 977)); for (const q of this.pois) POI.furnish(this, q, rng(seed ^ 0x3f1 ^ Math.round(q.x) * 7)); this.sink(); surface(this); tick('surface'); for (const q of this.pois) POI.perimeter(this, q, rng(seed ^ 0x77 ^ q.x)); tick('walls');
     furnishAll(this); this.dressing = new Dressing(this); tick('rooms');
-    WILD.waterMesh(this); WILD.roadPaint(this); WILD.roadside(this); WILD.lines(this); tick('roads'); this.nature(); WILD.growth(this); tick('nature'); this.roadside(); this.grass(); tick('rest');
+    WILD.waterMesh(this); WILD.roadPaint(this); WILD.roadside(this); WILD.lines(this); tick('roads'); this.nature(); WILD.growth(this); tick('nature'); this.roadside(); this.grass(); tick('rest'); this.skin = new Skin(this); tick('skin');
   }
   // a mesh that is only drawn while the camera is within reach of it
   show(m, far) { m.geometry.boundingSphere || m.geometry.computeBoundingSphere(); m.updateMatrixWorld(); const c = m.geometry.boundingSphere.center.clone().applyMatrix4(m.matrixWorld); this.shown.push({m, x: c.x, z: c.z, r: far + m.geometry.boundingSphere.radius}); this.scene.add(m); return m; }
@@ -95,19 +96,22 @@ export class World {
     }
     return t;
   }
+  // after all the pushing: did he end up on the other side of something? Then he stays where he was. True when that happened
+  hold9(p, x0, z0, y0, y1) { const D = Math.hypot(p.x - x0, p.z - z0); if (D < .004) return false; const L = this.near((p.x + x0) / 2, (p.z + z0) / 2, D / 2 + .05).filter(s => !s.pass && s.y0 < y1 && s.y1 > y0 && this.off2(s, x0, z0) > 0); if (!L.length) return false; const n = Math.ceil(D / .05); for (let i = 1; i <= n; i++) { const x = x0 + (p.x - x0) * i / n, z = z0 + (p.z - z0) * i / n; if (L.some(s => this.off2(s, x, z) <= 0)) { p.x = x0; p.z = z0; return true; } } return false; }
   // distance along a ray to the first solid or ground. Eyes and bullets go through wire fence (see), hands and bombs do not (hard)
-  ray(o, d, max, ground = true, hard = false) {
-    let best = max; const m = ++this.mark || (this.mark = 1), L = Math.hypot(d.x, d.z), step = 6 / Math.max(L, .05);
+  // fine: against what is really drawn, for bullets and everything that has to agree with them. 2: only where that is known already, the box will do until then
+  ray(o, d, max, ground = true, hard = false, fine = false) {
+    if (!this.skin) fine = false; let best = max; const m = ++this.mark || (this.mark = 1), L = Math.hypot(d.x, d.z), step = 6 / Math.max(L, .05);
     for (let t = 0; t <= best + step; t += Math.min(step, max / 2 + .5)) {
       const i = Math.floor((o.x + d.x * t) / 8), j = Math.floor((o.z + d.z * t) / 8);
-      for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const c = this.hash.get((i + a) * 4096 + j + b); if (!c) continue; for (const s of c) { if (s.m === m || s.off || s.see && !hard) continue; s.m = m; const q = slab(o, d, s); if (q >= 0 && q < best) best = q; } }
+      for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const c = this.hash.get((i + a) * 4096 + j + b); if (!c) continue; for (const s of c) { if (s.m === m || s.off || s.see && !hard) continue; s.m = m; let q = fine ? this.skin.test(s, o, d, best, fine > 1) : -1; if (q < 0) q = fine && s.r ? this.skin.post(s, o, d) : slab(o, d, s); if (q >= 0 && q < best) best = q; } }
       if (L < .05) break;
     }
     if (ground) { const st = 1.5; for (let t = st; t < best + st; t += st) { const u = Math.min(t, best); if (o.y + d.y * u < this.h(o.x + d.x * u, o.z + d.z * u)) { let a = Math.max(0, u - st), b = u; for (let k = 0; k < 6; k++) { const c = (a + b) / 2; if (o.y + d.y * c < this.h(o.x + d.x * c, o.z + d.z * c)) b = c; else a = c; } best = Math.min(best, b); break; } if (u >= best) break; } }
     return best;
   }
   // nobody sees through a hill either
-  sees(ax, ay, az, bx, by, bz, hard = false) { const dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.hypot(dx, dy, dz) || 1; if (l > 7) for (let t = 3; t < l - 2; t += 3) { const k = t / l; if (ay + dy * k < this.h(ax + dx * k, az + dz * k) - .05) return false; } return this.ray({x: ax, y: ay, z: az}, {x: dx / l, y: dy / l, z: dz / l}, l, false, hard) >= l - .05; }
+  sees(ax, ay, az, bx, by, bz, hard = false) { const dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.hypot(dx, dy, dz) || 1; if (l > 7) for (let t = 3; t < l - 2; t += 3) { const k = t / l; if (ay + dy * k < this.h(ax + dx * k, az + dz * k) - .05) return false; } const o = {x: ax, y: ay, z: az}, d = {x: dx / l, y: dy / l, z: dz / l}; return this.ray(o, d, l, false, hard) >= l - .05 || !hard && l < 70 && this.ray(o, d, l, false, false, 2) >= l - .05; }
   round(x, z, r, y0, y1, extra) { return this.solid(x - r, y0, z - r, x + r, y1, z + r, {r, cx: x, cz: z, ...extra}); }
   lamp(k, x, y, z, a = 0) { k.push(x, y, z, 0, a, 0); PR.lampPost(k); k.pop().as('plain'); this.round(x, z, .16, y, y + 5); this.lamps.push([x + Math.cos(a) * .95, y + 5.68, z - Math.sin(a) * .95]); }
   // ---------- buildings, drawn facing +z ----------

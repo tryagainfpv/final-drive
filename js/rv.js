@@ -1,4 +1,5 @@
 // The RV: a model built from what is bolted on, and arcade driving over real ground.
+import {body, warm} from './skin.js';
 import {THREE, Kit, paint, glow, circ, rrect} from './gfx.js';
 import {MODS, ITEMS} from './data.js';
 import {rvStats} from './inv.js';
@@ -191,7 +192,7 @@ const PV = new THREE.Vector3(), QV = new THREE.Quaternion();
 const PRESS = {x: 0, z: 0, yaw: 0, hx: 1.27, hz: 4};
 export class RV {
   constructor(scene, W, fit, hull, fuel, was) {
-    this.W = W; this.fit = fit; this.parts = partsOf(fit, was); const s = this.st = statsOf(fit, this.parts); this.v = buildRV(fit); scene.add(this.v.g); this.hull = Math.min(hull, s.hull); this.fuel = Math.min(fuel, s.tank); const n = this.v.wheels.length / 2 - 2; this.len = this.v.front - this.v.rear; this.mid = (this.v.front + this.v.rear) / 2;
+    this.W = W; this.fit = fit; this.parts = partsOf(fit, was); const s = this.st = statsOf(fit, this.parts); this.v = buildRV(fit); scene.add(this.v.g); setTimeout(() => warm(this.v.g), 400); this.hull = Math.min(hull, s.hull); this.fuel = Math.min(fuel, s.tank); const n = this.v.wheels.length / 2 - 2; this.len = this.v.front - this.v.rear; this.mid = (this.v.front + this.v.rear) / 2;
     this.x = this.z = this.y = this.yaw = this.steer = this.w = this.f = this.thr = 0; this.rpm = 700; this.boost = 1; this.dead = this.hull <= 0;
     this.d = new Drive({W, m: 5400 + n * 1500 + Math.max(0, s.hull - 300) * 2.2, front: this.v.front, rear: this.v.rear, w: 1.3, acc: s.acc, top: s.top, off: Math.max(0, Math.min(1, (s.offroad - .55) / .45)), wheels: this.v.wheels.map(w => ({x: w.h.position.x, z: w.h.position.z, R: w.R, st: w.st}))}); this.redo();
   }
@@ -208,8 +209,8 @@ export class RV {
   gap(x, z) { const [a, b] = this.local(x, z), dx = Math.max(Math.abs(a) - 1.3, 0), dz = Math.max(b - this.v.front, this.v.rear - b, 0); return Math.hypot(dx, dz); }
   // how far along a ray the RV is, or max. What it hit is in rv.at_: a part, or null for the bare body
   ray(o, d, max) {
-    const c = Math.cos(this.yaw), s = Math.sin(this.yaw), [a, b] = this.local(o.x, o.z), P = [a, o.y - this.y, b], D = [d.x * c - d.z * s, d.y, d.x * s + d.z * c]; this.at_ = null; if (Math.hypot(a, b) > max + 16) return max; let best = max;
-    for (const q of this.boxes_ || (this.boxes_ = this.shape())) { let t0 = 0, t1 = best, no = 0; for (let i = 0; i < 3 && !no; i++) { if (Math.abs(D[i]) < 1e-6) { if (P[i] < q.lo[i] || P[i] > q.hi[i]) no = 1; continue; } let u = (q.lo[i] - P[i]) / D[i], v = (q.hi[i] - P[i]) / D[i]; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) no = 1; } if (no || t0 >= best) continue; best = t0; this.at_ = q.id; } return best;
+    const c = Math.cos(this.yaw), s = Math.sin(this.yaw), [a, b] = this.local(o.x, o.z), P = [a, o.y - this.y, b], D = [d.x * c - d.z * s, d.y, d.x * s + d.z * c]; this.at_ = null; if (Math.hypot(a, b) > max + 16) return max; const v = this.v, lo = [-2.2, -.6, v.rear - .9], hi = [2.2, 5.6, v.front + 1.6]; let t0 = 0, t1 = max; for (let i = 0; i < 3; i++) { if (Math.abs(D[i]) < 1e-6) { if (P[i] < lo[i] || P[i] > hi[i]) return max; continue; } let u = (lo[i] - P[i]) / D[i], w = (hi[i] - P[i]) / D[i]; if (u > w) [u, w] = [w, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, w); if (t0 > t1) return max; }
+    const t = body(v.g, o, d, max); if (t >= max) return max; const H = [0, 1, 2].map(i => P[i] + D[i] * t); let V = 1e9; this.at_ = 'armor'; for (const q of this.boxes_ || (this.boxes_ = this.shape())) { if (H.some((h, i) => h < q.lo[i] - .16 || h > q.hi[i] + .16)) continue; const k = (q.hi[0] - q.lo[0]) * (q.hi[1] - q.lo[1]) * (q.hi[2] - q.lo[2]); if (k < V) { V = k; this.at_ = q.id; } } return t;
   }
   shape() {
     const v = this.v, P = this.parts, L = [{id: 'armor', lo: [-1.27, .45, v.rear], hi: [1.27, 3.1, 4.12]}, {id: 'engine', lo: [-1.29, .7, 3.05], hi: [1.29, 1.5, 4.16]}]; v.wheels.forEach((w, i) => { const g = Math.sign(w.h.position.x), R = w.R; L.push({id: 'w' + i, lo: [Math.min(g * .7, g * 1.31), .02, w.h.position.z - R], hi: [Math.max(g * .7, g * 1.31), R * 1.9, w.h.position.z + R]}); });

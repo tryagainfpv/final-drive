@@ -29,7 +29,7 @@ export class Pins {
   }
   // what the crosshair is on: somebody, an RV, something to open, or just a place
   target() {
-    const R = this.R, c = R.gfx.cam, o = c.position, d = c.getWorldDirection(d3), W = R.W, at = t => ({x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t}); let e = W.ray(o, d, REACH), hit = null;
+    const R = this.R, c = R.gfx.cam, o = c.position, d = c.getWorldDirection(d3), W = R.W, at = t => ({x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t}); let e = W.ray(o, d, REACH, true, false, 1), hit = null;
     for (const r of R.rvs) { if (r.out || r === R.rv && R.driving) continue; const t = r.ray(o, d, e); if (t < e && t > .3) { e = t; hit = {q: 'rv', n: r.own === R.team ? r.old9 ? 'Our old RV' : 'Our RV' : R.N ? `${TEAMS[r.tm].n} crew's RV` : 'RV'}; } }
     for (const h of R.H.ray(o, d, e)) if (!h.o.hide && h.o.team !== R.team) { const q = h.o; return {x: q.x, y: q.y + (q.crouch ? 1.5 : 2.1), z: q.z, q: 'foe', n: q.team ? 'Raider' : q.role === 'heavy' ? 'The big guy' : 'Scav'}; }
     if (R.N) for (const h of R.N.ray(o, d, e, R.team)) if (h.t < e) return {x: h.m.x, y: h.m.y + 2, z: h.m.z, q: 'foe', n: 'Player'};
