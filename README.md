@@ -64,7 +64,7 @@ If you die, you lose what you are wearing and what you are carrying. If the RV d
 | G | Throw a pipe bomb or molotov |
 | L | Flashlight |
 | Middle click | Ping what you are looking at: a place, a container, a body, an enemy. Your team sees it for a minute, one per person |
-| Right click an item | Everything you can do with it. Packs and armor fold up to 2 x 1, shirts and pants to a single cell, also with F while you drag them. What is in them goes into your bags first, and if it does not all fit, nothing happens. A loaded pack fits inside the one you wear, one level deep |
+| Right click an item | Everything you can do with it. Packs and armor fold up to 2 x 1, shirts and pants to a single cell, also with F while you drag them. What is in them goes into your bags first, and if it does not all fit, nothing happens. A loaded pack fits inside the one you wear, one level deep. Folded ones go anywhere, and an empty one folds by itself where it has to |
 | Double click a gun | Opens it up, big. Works on guns on bodies and in crates too, so you can take parts off without taking the gun. Drag to turn it. Every place for an attachment has a box: click it for what you have that fits, right click it to take off what is there. At home that is your inventory and stash, in a raid only what is on you |
 | M | Map. Click sets a marker your team sees on the compass, right click removes it, drag moves the map, the wheel zooms |
 

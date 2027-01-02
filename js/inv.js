@@ -27,12 +27,15 @@ export const isBag = it => !!it && ITEMS[it.id].slot === 'bag', packed = it => !
 export const tie = (g, i, p = null) => { if (!g.of || g.of.i !== i || g.of.p !== p) Object.defineProperty(g, 'of', {value: {i, p}, writable: true, enumerable: false, configurable: true}); return g; };
 // the one pack that is open inside the pack he wears
 export const inner = p => { const b = p.slots.bag; return b && b.g ? b.g.items.find(o => isBag(o) && !o.f && o.g) || null : null; };
-// why a thing may not go in there, whatever room there is. A pack takes one other pack with everything in it, and that is as deep as it goes. Folded ones are luggage like anything else
+// why a thing may not go in there, whatever room there is. One pack inside yours can be open and have things in it, and that is as deep as it goes. Folded ones are luggage and go anywhere, also into that one
 export function refuse(g, it) {
   if (packed(it) && !isBag(it)) return 'Press F while you drag it, that empties and folds it'; if (!isBag(it)) return ''; if (it.g === g) return 'It does not fit into itself';
-  const o = g.of && isBag(g.of.i) ? g.of : null; if (!o) return ''; if (o.p && o.p.items.includes(o.i)) return 'That pack is inside another one already'; if (it.g && it.g.items.some(isBag)) return 'There is another pack in it. Take that one out first';
-  return !it.f && g.items.some(q => q !== it && isBag(q) && !q.f) ? 'Only one pack fits inside another. Fold this one up first' : '';
+  const o = g.of && isBag(g.of.i) ? g.of : null; if (!o || it.f) return ''; if (o.p && o.p.items.includes(o.i)) return packed(it) ? 'In there it has to be empty. F while you drag it empties and folds it' : 'In there it has to be folded'; if (it.g && it.g.items.some(q => isBag(q) && !q.f)) return 'There is an open pack in it. Fold that one up first';
+  return g.items.some(q => q !== it && isBag(q) && !q.f) ? packed(it) ? 'There is an open pack in there already. F while you drag this one empties and folds it' : 'There is an open pack in there already' : '';
 }
+// an empty pack that may only go in folded folds by itself
+export const folds = (g, it) => { if (!isBag(it) || it.f || packed(it) || !refuse(g, it)) return false; it.f = 1; const ok = !refuse(g, it); delete it.f; return ok; };
+export const spotIn = (g, it) => { const k = folds(g, it); if (k) it.f = 1; const s = spot(g, it); if (k) delete it.f; return s; };
 // folded up small, or opened out again. Only when empty. False: no room to open it
 export function fold(g, it) { const d = ITEMS[it.id]; if (!d.fold || packed(it)) return false; if (!it.f) { it.f = 1; return true; } const was = {x: it.x, y: it.y, r: it.r}; delete it.f; if (!g || fits(g, it, it.x, it.y)) return true; const s = spot(g, it); if (s) { Object.assign(it, s); return true; } it.f = 1; Object.assign(it, was); return false; }
 // a fitting at home only takes its own kind of thing, and may stack it higher
@@ -55,7 +58,7 @@ export function add(g, it) {
   if (!lets(g, it)) return false; const st = cap(g, it.id);
   if (st > 1) for (const o of g.items) if (o !== it && o.id === it.id && o.n < st && mix(g, o, it)) { const k = Math.min(st - o.n, it.n); blend(o, it); o.n += k; it.n -= k; if (!it.n) return true; }
   while (it.n > st) { const part = make(it.id, st), s = spot(g, part); if (!s) return false; if (it.by) part.by = it.by; Object.assign(part, s); g.items.push(part); it.n -= st; }
-  const s = spot(g, it); if (!s) return false;
+  const k = folds(g, it); if (k) it.f = 1; const s = spot(g, it); if (!s) { if (k) delete it.f; return false; }
   Object.assign(it, s); g.items.push(it); return true;
 }
 export const addAny = (gs, it) => { for (const g of gs) if (g && add(g, it)) return true; return false; };
@@ -125,7 +128,7 @@ export const goes = (it, slot) => { const s = ITEMS[it.id].slot; return !!s && (
 export const place = (p, it) => { const s = ITEMS[it.id].slot; return s === 'primary' && p.slots.primary && !p.slots.primary2 ? 'primary2' : s; };
 export const GRIDS = ['pock', 'pants', 'top', 'vest', 'bag', 'in'], cell = (p, k) => { if (k === 'pock') return p.pock; if (k === 'in') { const i = inner(p); return i && tie(i.g, i, p.slots.bag.g); } const i = p.slots[k]; return i && i.g ? tie(i.g, i) : i && i.g; };
 // how some grids are right now, to put them back that way
-const photo = gs => { const l = [...new Set(gs.filter(Boolean))].map(g => [g, g.items.map(i => [i, i.x, i.y, i.r, i.n, i.by, i.f])]); return () => { for (const [g, q] of l) { g.items = q.map(([i, x, y, r, n, by, f]) => { Object.assign(i, {x, y, r, n}); by === undefined ? delete i.by : i.by = by; f ? i.f = f : delete i.f; return i; }); } }; };
+export const photo = gs => { const l = [...new Set(gs.filter(Boolean))].map(g => [g, g.items.map(i => [i, i.x, i.y, i.r, i.n, i.by, i.f])]); return () => { for (const [g, q] of l) { g.items = q.map(([i, x, y, r, n, by, f]) => { Object.assign(i, {x, y, r, n}); by === undefined ? delete i.by : i.by = by; f ? i.f = f : delete i.f; return i; }); } }; };
 // Everything out of a thing, for when it is folded: stacks are topped up first, then the big pieces find a place. Only if all of it does, otherwise nothing has moved
 export function turnOut(it, to) {
   if (!packed(it)) return true; const own = new Set(), dig = g => { own.add(g); for (const o of g.items) if (o.g) dig(o.g); }; dig(it.g); to = [...new Set(to)].filter(g => g && !own.has(g)); const area = o => { const [w, h] = size(o); return w * h; };
