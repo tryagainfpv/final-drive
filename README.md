@@ -17,7 +17,7 @@ This is a prototype. Progress is saved in your browser.
 - Track a trader's job or one upgrade, and whatever it still needs carries a yellow "!" or a green wrench out there. On the map the area where it can be found is shaded
 - An RV you can lengthen, armor and arm between raids
 - Grid inventory, crafting, trading, and 12 each of backpacks and armor
-- Prices with a long way up: a pistol for $8,000, a hunting rifle for $27,000, a full night kit for hundreds of thousands, a .50 rifle for two and a half million. The tools of a thief cost a fortune in the shop and little at your own workbench. What you make yourself sells for the worth of its parts
+- Prices with a long way up: a pistol for $9,000, a hunting rifle for $30,000, a full night kit for hundreds of thousands, a .50 rifle for two and a half million. The tools of a thief cost a fortune in the shop and little at your own workbench. What you make yourself sells for the worth of its parts
 - A fight ends: when nobody is left to fight, the people of a place search for a while, switch the siren off and go back to their posts and patrols. The mech suit walks back to where it stood and its pilot climbs out
 - Scavs who guard their ground. How many goes by how many of you there are in a crew: alone you meet 5 to 10 at a big place, four friends meet 11 to 20. The other crews are as large as the largest crew of players. Shoot, and somebody runs for the siren on its post at the gate, which brings them all out. Stop him, or switch it off at the box. A couple stay inside and wait for you
 - Bullets, lasers and the crosshair follow what is really drawn: over the hood of your RV, through the gaps in pallet racking, between the bars of a hedgehog. Nobody vaults or jumps through a wall
