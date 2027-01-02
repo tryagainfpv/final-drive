@@ -195,7 +195,7 @@ export class World {
   flower(x, z) { const t = this.bio.image, n = t.width, i = Math.floor((x + HALF) / SIZE * n), j = Math.floor((z + HALF) / SIZE * n); return i < 0 || j < 0 || i >= n || j >= n ? 0 : t.data[(j * n + i) * 4 + 3] / 255; }
   // 1 at the base in the middle of the county, 0 out at the edge: what is worth having lies closer to the trouble
   heat(x, z) { return Math.max(0, Math.min(1, 1 - (Math.hypot(x, z) - 230) / 1050)); }
-  open(b) { if (!b.g) { b.g = b.fill ? b.fill() : rollBox(b.kind, Math.random, b.rich ? Math.max(.85, this.heat(b.x, b.z)) : this.heat(b.x, b.z)); if (b.part) { const it = make(b.part); if (!add(b.g, it)) { b.g.h += 2; b.g.w = Math.max(b.g.w, 2); add(b.g, it); } } if (b.goods) { const it = make(...b.goods); if (!add(b.g, it)) { b.g.h += 2; b.g.w = Math.max(b.g.w, 3); add(b.g, it); } } for (const i of b.g.items) i.hid = 1; } return b.g; }
+  open(b) { if (!b.g) { b.g = b.fill ? b.fill() : rollBox(b.kind, Math.random, b.rich ? Math.max(.85, this.heat(b.x, b.z)) : this.heat(b.x, b.z)); if (b.part) { const it = make(b.part); if (!add(b.g, it)) { b.g.h += 2; b.g.w = Math.max(b.g.w, 2); add(b.g, it); } } if (b.goods) { const it = make(...b.goods); if (!add(b.g, it)) { b.g.h += 2; b.g.w = Math.max(b.g.w, 3); add(b.g, it); } } for (const [id, p] of b.odd || []) if (Math.random() < p) { const it = make(id); if (!add(b.g, it)) { b.g.h += 2; b.g.w = Math.max(b.g.w, 2); add(b.g, it); } } for (const i of b.g.items) i.hid = 1; } return b.g; }
   // ---------- trees, rocks, poles ----------
   nature() {
     const R = this.R, p = this.pal, col = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3();

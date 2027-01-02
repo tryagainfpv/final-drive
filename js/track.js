@@ -2,7 +2,7 @@
 import {THREE} from './gfx.js';
 import {ITEMS, MODS} from './data.js';
 import {bags, count} from './inv.js';
-import {STASH, FIT, STATION, costOf, PARTS, LOCAL, lvl, TK, TRADERS, open, stores, goal} from './econ.js';
+import {STASH, FIT, STATION, costOf, PARTS, LOCAL, RARE, fitAt, fitLvl, lvl, TK, TRADERS, open, stores, goal} from './econ.js';
 export const jobKey = o => `${o.t}:${o.chain ? 'c' + o.j.n : 'p' + o.s.i}`;
 // jobs that want things, boxes of some kind opened, or you in a certain place
 export const seeks = o => !!(o.j.give || o.j.open || o.j.at || o.j.visit);
@@ -13,18 +13,18 @@ export const SIGN = {
 const T = P => P.track || (P.track = {j: [], u: null});
 // what an upgrade takes, or null once it is built: 'stash', 'fit:guns', 'sta:bench', 'mod:plow'
 export function upgradeOf(P, k) {
-  const [a, b, n] = String(k || '').split(':'); if (a === 'stash') { const N = STASH[+b - 1]; return N && P.up.stash === +b - 1 ? {n: N.n, need: N.need} : null; } if (a === 'fit') return FIT[b] && !P.up[b] ? {n: FIT[b].n, need: FIT[b].need} : null;
+  const [a, b, n] = String(k || '').split(':'); if (a === 'stash') { const N = STASH[+b - 1]; return N && P.up.stash === +b - 1 ? {n: N.n, need: N.need} : null; } if (a === 'fit') { const l = +(n || 1), f = fitAt(b, l); return f && fitLvl(P, b) === l - 1 ? {n: f.n, need: f.need} : null; }
   if (a === 'sta') { const l = lvl(P, b); if (!STATION[b] || l !== +n - 1) return null; const part = STATION[b].part[l]; return {n: l ? `${STATION[b].n} level ${n}` : STATION[b].n, need: {...(part ? {[part]: 1} : {}), ...costOf(b, l).need}}; } if (a === 'mod') return MODS[b] && !P.mods.includes(b) && !Object.values(P.rv.fit).includes(b) ? {n: MODS[b].n, need: MODS[b].need} : null; return null;
 }
 export const isOn = (P, kind, key) => kind === 'u' ? T(P).u === key : T(P).j.includes(key);
 export function toggle(P, kind, key) { const t = T(P); if (kind === 'u') { t.u = t.u === key ? null : key; return !!t.u; } const i = t.j.indexOf(key); if (i >= 0) t.j.splice(i, 1); else t.j.push(key); return i < 0; }
 // {item: {q: how many a job still wants, u: how many the upgrade does}}, kinds: boxes a job wants opened, rows: the same for reading. more: other places your things are in
 export function wanted(P, more = []) {
-  const t = T(P), src = [...new Set([...stores(P), ...bags(P.person), ...more])], left = {}, m = {}, kinds = new Set(), at = {}, go = {}, rows = []; if (!t.j.length && !t.u) return {m, kinds, at, go, rows, any: 0};
+  const t = T(P), src = [...new Set([...stores(P), ...bags(P.person), P.person.safe, ...more])].filter(Boolean), left = {}, m = {}, kinds = new Set(), at = {}, go = {}, rows = []; if (!t.j.length && !t.u) return {m, kinds, at, go, rows, any: 0};
   const hold = id => left[id] ??= count(src, id) + Object.values(P.person.slots).filter(i => i && i.id === id).length, eat = (need, k) => Object.entries(need).map(([id, n]) => { const h = Math.min(n, hold(id)); left[id] -= h; if (h < n) (m[id] = m[id] || {q: 0, u: 0})[k] += n - h; return [id, h, n]; });
   const J = TK.flatMap(c => open(P, c)); t.j = t.j.filter(k => J.some(o => jobKey(o) === k && seeks(o)));
   for (const k of t.j) { const o = J.find(o => jobKey(o) === k); if (o.j.give) rows.push({k: 'q', key: k, n: o.j.n, who: TRADERS[o.t].s, l: eat(o.j.give, 'q')}); else { const a = Math.floor(o.s.p || 0), G = goal(o.j); if (a < G) { for (const q of o.j.kinds || []) { at[q] = kinds.has(q) && !at[q] ? null : o.j.at ? [...(at[q] || []), o.j.at] : null; kinds.add(q); } for (const w of o.j.visit ? o.j.visit.filter(v => !(o.s.v || []).includes(v)) : o.j.at ? [o.j.at] : []) { const g = go[w] = go[w] || {l: []}; g.q = 1; if (!g.l.includes(o.j.n)) g.l.push(o.j.n); } } rows.push({k: 'q', key: k, n: o.j.n, who: TRADERS[o.t].s, l: [], a, G}); } }
-  const u = upgradeOf(P, t.u); if (u) { const p = (P.put || {})[t.u] || {}, rest = {}; for (const id in u.need) rest[id] = Math.max(0, u.need[id] - (p[id] || 0)); rows.push({k: 'u', key: t.u, n: u.n, l: eat(rest, 'u').map(([id, h]) => [id, h + Math.min(p[id] || 0, u.need[id]), u.need[id]])}); } else t.u = null; for (const id in m) { const w = LOCAL[id] || PARTS[id]; if (w) { const g = go[w[0]] = go[w[0]] || {l: []}; g.l.push(ITEMS[id].n); if (m[id].q) g.q = 1; if (m[id].u) g.u = 1; } } return {m, kinds, at, go, rows, any: Object.keys(m).length + kinds.size + Object.keys(go).length};
+  const u = upgradeOf(P, t.u); if (u) { const p = (P.put || {})[t.u] || {}, rest = {}; for (const id in u.need) rest[id] = Math.max(0, u.need[id] - (p[id] || 0)); rows.push({k: 'u', key: t.u, n: u.n, l: eat(rest, 'u').map(([id, h]) => [id, h + Math.min(p[id] || 0, u.need[id]), u.need[id]])}); } else t.u = null; for (const id in m) { const w = LOCAL[id] || PARTS[id] || RARE[id]; if (w) { const g = go[w[0]] = go[w[0]] || {l: []}; g.l.push(ITEMS[id].n); if (m[id].q) g.q = 1; if (m[id].u) g.u = 1; } } return {m, kinds, at, go, rows, any: Object.keys(m).length + kinds.size + Object.keys(go).length};
 }
 export const marks = w => w ? (w.q ? SIGN.q : '') + (w.u ? SIGN.u : '') : '';
 

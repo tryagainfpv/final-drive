@@ -1,6 +1,6 @@
 // The garage economy: storage, workshop levels, traders, trust, jobs. Plain data and rules, no drawing. Runs in Node
 import {ITEMS, RECIPES, MARKUP, GUNS} from './data.js';
-import {grid, make, add, addAny, count, take, remove, lets, remake, packed} from './inv.js';
+import {grid, make, add, addAny, count, take, remove, lets, remake, packed, safeOf} from './inv.js';
 const pick = l => l[Math.floor(Math.random() * l.length)], roll = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), some = (l, n) => { const q = [...l], o = []; while (q.length && o.length < n) o.push(q.splice(Math.floor(Math.random() * q.length), 1)[0]); return o; };
 
 // ---------- storage ----------
@@ -13,13 +13,36 @@ export const STASH = [
 ];
 // g: size of its own space, k: how much higher things stack in it, only: what goes in
 export const FIT = {
-  guns: {n: 'Gun wall', i: 'rifle', cash: 1500, need: {pipe: 6, bolts: 12}, g: [8, 9], only: ['gun'], d: 'Guns hang on the wall where you can see them, out of the stash.', s: '8 x 9, guns'},
-  bins: {n: 'Parts bins', i: 'bolts', cash: 1200, need: {scrap: 12, bolts: 16}, g: [8, 6], k: 10, only: ['mat'], d: 'Every material in its own drawer, stacked ten times higher. The stations take straight from here.', s: '8 x 6, materials'},
-  ammo: {n: 'Ammo locker', i: 'a556', cash: 1100, need: {plate: 2, bolts: 8}, g: [6, 4], k: 5, only: ['ammo', 'thrown'], d: 'Rounds and bombs stack five times higher in here.', s: '6 x 4, ammo'},
-  fridge: {n: 'Fridge', i: 'water', cash: 900, need: {motor: 1, hose: 2}, g: [6, 5], k: 2, only: ['food', 'med'], d: 'Food, water and medicine. You also start every raid fed and watered.', s: '6 x 5, food and meds'},
-  safe: {n: 'Safe', i: 'goldbar', cash: 1400, need: {plate: 4, circuit: 1}, g: [5, 4], k: 2, only: ['val', 'sch'], d: 'Valuables only. Pell pays 10% more for what comes out of it.', s: '5 x 4, valuables'},
-  wear: {n: 'Outfit stands', i: 'plates', cash: 1800, need: {pipe: 3, cloth: 20}, d: 'Save three full outfits with guns, ammo and meds. Put one on with a single click.', s: '3 outfits'}
+  guns: {n: 'Gun wall', i: 'rifle', cash: 1500, need: {pipe: 6, bolts: 12}, g: [8, 9], only: ['gun'], d: 'Guns hang on the wall where you can see them, out of the stash.', s: '8 x 9, guns', lv: [
+    {n: 'Lit gun wall', cash: 5500, need: {pipe: 12, bolts: 24, plate: 4, l_hide: 2}, g: [8, 14], d: 'Felt on the boards, a lamp over every row.'},
+    {n: 'Armory wall', cash: 18000, need: {plate: 10, engpart: 2, l_lens: 1, x_plaque: 1}, g: [8, 20], d: 'Walnut and brass, the way the fort had it before the war.'}]},
+  bins: {n: 'Parts bins', i: 'bolts', cash: 1200, need: {scrap: 12, bolts: 16}, g: [8, 6], k: 10, only: ['mat'], d: 'Every material in its own drawer, stacked ten times higher. The stations take straight from here.', s: '8 x 6, materials', lv: [
+    {n: 'Drawer cabinet', cash: 4500, need: {scrap: 26, bolts: 30, l_saw: 1}, g: [8, 9], k: 15, d: 'Stacks fifteen times higher.'},
+    {n: 'Machinist\'s wall', cash: 15000, need: {plate: 8, bolts: 40, l_gear: 1, x_gauge: 1}, g: [8, 13], k: 20, d: 'Stacks twenty times higher, and nothing is ever in the wrong drawer.'}]},
+  ammo: {n: 'Ammo locker', i: 'a556', cash: 1100, need: {plate: 2, bolts: 8}, g: [6, 4], k: 5, only: ['ammo', 'thrown'], d: 'Rounds and bombs stack five times higher in here.', s: '6 x 4, ammo', lv: [
+    {n: 'Double ammo locker', cash: 5000, need: {plate: 7, bolts: 20, l_caps: 2}, g: [8, 5], k: 8, d: 'Stacks eight times higher.'},
+    {n: 'Powder magazine', cash: 16000, need: {plate: 12, spring: 8, l_fert: 2, x_wheel: 1}, g: [8, 8], k: 12, d: 'Stacks twelve times higher behind a blast door.'}]},
+  fridge: {n: 'Fridge', i: 'water', cash: 900, need: {motor: 1, hose: 2}, g: [6, 5], k: 2, only: ['food', 'med'], d: 'Food, water and medicine. You also start every raid fed and watered.', s: '6 x 5, food and meds', lv: [
+    {n: 'Fridge and freezer', cash: 4000, need: {motor: 2, hose: 6, l_cold: 1}, g: [7, 7], k: 3, d: 'Stacks three times higher.'},
+    {n: 'Cold room', cash: 14000, need: {motor: 4, circuit: 4, l_marine: 1, x_cryo: 1}, g: [8, 9], k: 4, d: 'Stacks four times higher. It hums at night.'}]},
+  safe: {n: 'Safe', i: 'goldbar', cash: 1400, need: {plate: 4, circuit: 1}, g: [5, 4], k: 2, only: ['val', 'sch'], d: 'Valuables only. Pell pays 10% more for what comes out of it.', s: '5 x 4, valuables', lv: [
+    {n: 'Floor safe', cash: 6000, need: {plate: 9, circuit: 3, silver: 2}, g: [6, 6], k: 3, d: 'Stacks three times higher, and it is bolted down.'},
+    {n: 'Bank safe', cash: 22000, need: {plate: 14, circuit: 6, goldbar: 1, x_dial: 1}, g: [8, 8], k: 4, d: 'Stacks four times higher. Four numbers, and only you know them.'}]},
+  wear: {n: 'Outfit stands', i: 'plates', cash: 1800, need: {pipe: 3, cloth: 20}, d: 'Save three full outfits with guns, ammo and meds. Put one on with a single click.', s: '3 outfits', fits: 3, lv: [
+    {n: 'Dressing room', cash: 5000, need: {pipe: 8, cloth: 40, l_hide: 2}, fits: 5, d: 'Room for five outfits.'},
+    {n: 'Tailor\'s room', cash: 16000, need: {cloth: 60, tape: 10, jewel: 2, x_shears: 1}, fits: 8, d: 'Room for eight outfits.'}]}
 };
+// what a storage is at level l: 1 is how it is first built
+export const fitAt = (k, l) => { const f = FIT[k]; return !f ? null : l < 2 ? f : f.lv && f.lv[l - 2] ? {i: f.i, only: f.only, ...f.lv[l - 2]} : null; }, fitLvl = (P, k) => +(P.up[k] || 0), fitKey = (k, l) => l < 2 ? `fit:${k}` : `fit:${k}:${l}`;
+// what those take at the end: [where, in what, how likely somebody finds it there in one go through the place]
+export const RARE = {x_plaque: ['base', ['armory', 'kitrack', 'guncase', 'gunshelf'], .09], x_gauge: ['depot', ['toolbox', 'stockbox', 'rackload', 'freight'], .09], x_wheel: ['quarry', ['capbox', 'stockbox', 'toolbox'], .1], x_cryo: ['train', ['freight', 'stockbox'], .12], x_dial: ['flats', ['safe'], .1], x_shears: ['resort', ['wardrobe', 'dresser', 'frontdesk', 'packshelf'], .09]};
+// ---------- the safe pocket ----------
+// what is in it stays yours when you die, and nobody can take it from you. tr: the rank every trader has to give you, all: every job done
+export const SAFE = [null, {n: 'Safe pocket', g: [2, 2]}, {n: 'Safe pouch', g: [3, 2], cash: 12000, tr: 3}, {n: 'Safe box', g: [3, 3], cash: 50000, tr: 4, all: 1}];
+export const jobsDone = P => { let d = 0, n = 0; for (const t of TK) { n += CHAIN[t].length; d += CHAIN[t].filter(j => ((P.jobs[t] || {}).d || []).includes(j.n)).length; } return [d, n]; };
+// what still stands between you and the next one: null when there is none
+export const safeNext = P => { const l = (P.safe || 1) + 1, S = SAFE[l]; if (!S) return null; const r = TK.map(t => ({t, l: trust(P, t).l, ok: trust(P, t).l >= S.tr})), j = S.all ? jobsDone(P) : null; return {l, S, r, j, ok: r.every(q => q.ok) && (!j || j[0] >= j[1])}; };
+export function growSafe(P) { const q = safeNext(P); if (!q || !q.ok || P.cash < q.S.cash) return false; P.cash -= q.S.cash; P.safe = q.l; const g = P.person.safe; [g.w, g.h] = q.S.g; return true; }
 export const holds = P => Object.values(P.hold || {});
 // out of the stash and into the storage that is made for it, as far as there is room. Gives how many things went, and where
 export function putAway(stash, hold) {
@@ -165,11 +188,13 @@ const RUM = {
 export const inside = (P, key) => (P.put || (P.put = {}))[key] || {}, lacks = (P, key, need) => { const p = inside(P, key), o = {}; for (const k in need) if (need[k] > (p[k] || 0)) o[k] = need[k] - (p[k] || 0); return o; };
 export function putIn(P, key, id, n) { const p = P.put[key] = inside(P, key); p[id] = (p[id] || 0) + n; }
 const ORDER = 1.25, sellers = id => TK.flatMap(t => STOCK[t].filter(q => q[0] === id).map(q => ({t, l: q[3]})));
+// who would sell this to you, though nobody has one on the shelf today
+export const soldOut = (P, id) => [...new Set(sellers(id).filter(q => q.l <= trust(P, q.t).l).map(q => q.t))];
 // who sells this, but not to you yet
 export const notYet = (P, id) => { const s = sellers(id).sort((a, b) => a.l - b.l)[0]; return s && s.l > trust(P, s.t).l ? s : null; };
 // what of it money can buy right now: from the shelves first, and what is not on them gets ordered in for a quarter more. Station parts are never ordered
 export function shopFor(P, need, cash = 1e12) {
-  const L = [], out = []; for (const id in need) { let n = need[id]; for (const q of TK.flatMap(t => (P.shop[t] || []).filter(s => s.id === id && s.n > 0 && s.l <= trust(P, t).l).map(s => ({t, s, u: cost(P, t, id, 100) / 100}))).sort((a, b) => a.u - b.u)) { const k = Math.min(n, q.s.n); if (k > 0) { L.push({...q, id, n: k}); n -= k; } } const o = n > 0 && !PARTS[id] && !LOCAL[id] && sellers(id).filter(q => q.l <= trust(P, q.t).l)[0]; if (o) L.push({t: o.t, id, n, u: cost(P, o.t, id, 100) / 100 * ORDER, order: 1}); }
+  const L = [], out = []; for (const id in need) { let n = need[id]; for (const q of TK.flatMap(t => (P.shop[t] || []).filter(s => s.id === id && s.n > 0 && s.l <= trust(P, t).l).map(s => ({t, s, u: cost(P, t, id, 100) / 100}))).sort((a, b) => a.u - b.u)) { const k = Math.min(n, q.s.n); if (k > 0) { L.push({...q, id, n: k}); n -= k; } } const o = n > 0 && !PARTS[id] && !LOCAL[id] && !RARE[id] && sellers(id).filter(q => q.l <= trust(P, q.t).l)[0]; if (o) L.push({t: o.t, id, n, u: cost(P, o.t, id, 100) / 100 * ORDER, order: 1}); }
   L.sort((a, b) => a.u - b.u); let v = 0; for (const q of L) { const n = Math.min(q.n, Math.floor((cash - v) / q.u + 1e-6)); if (n < 1) continue; const c = Math.ceil(q.u * n); if (v + c > cash) continue; v += c; out.push({...q, n, v: c}); } return {l: out, v, all: L.every(q => out.some(o => o.id === q.id && o.t === q.t && !!o.order === !!q.order && o.n === q.n)), any: L.length};
 }
 export const rumor = o => ({v: RUM[o.k].v, t: RUM[o.k].t(o), d: RUM[o.k].d});
@@ -219,8 +244,8 @@ export function dressUp(P, k) {
 // ---------- saves ----------
 export function upgrade(P) {
   for (const t of TK) { const J = (P.jobs || {})[t]; if (J && !J.d) J.d = BEFORE[t].slice(0, J.c || 0); }
-  P.up = P.up || {stash: 1, st: {bench: 1}}; P.hold = P.hold || {}; P.tr = P.tr || {}; P.jobs = P.jobs || {}; P.back = P.back || []; P.sold = P.sold || {}; P.rumor = P.rumor || []; P.fits = P.fits || [null, null, null]; P.put = P.put || {}; P.stash.h = Math.max(P.stash.h, STASH[P.up.stash - 1].rows); P.track = P.track || {j: [], u: null}; P.lent = P.lent || grid(8, 8); for (const i of P.lent.items.splice(0)) keep(P, i); if (!P.shop) restock(P); delete P.stock; if (!P.v || P.v < 3) { P.v = 3; const W = Object.values(P.person.slots); remake([P.stash, ...Object.values(P.hold), P.rv.store, P.person.pock, ...W.filter(i => i && i.g).map(i => i.g)], W, i => keep(P, i)); } return P;
+  P.up = P.up || {stash: 1, st: {bench: 1}}; P.hold = P.hold || {}; P.tr = P.tr || {}; P.jobs = P.jobs || {}; P.back = P.back || []; P.sold = P.sold || {}; P.rumor = P.rumor || []; P.fits = P.fits || [null, null, null]; P.put = P.put || {}; P.stash.h = Math.max(P.stash.h, STASH[P.up.stash - 1].rows); P.track = P.track || {j: [], u: null}; P.safe = P.safe || 1; P.person.safe = safeOf(P.person, SAFE[P.safe].g); for (const k in FIT) if (P.up[k] === true) P.up[k] = 1; P.lent = P.lent || grid(8, 8); for (const i of P.lent.items.splice(0)) keep(P, i); if (!P.shop) restock(P); delete P.stock; if (!P.v || P.v < 3) { P.v = 3; const W = Object.values(P.person.slots); remake([P.stash, ...Object.values(P.hold), P.rv.store, P.person.pock, P.person.safe, ...W.filter(i => i && i.g).map(i => i.g)], W, i => keep(P, i)); } return P;
 }
 // put away at home. What finds no room waits in the lost and found, for nothing
 export function keep(P, i) { delete i.by; if (addAny([...holds(P), P.stash], i)) return true; P.back.push({it: i, v: 0, left: 6}); return false; }
-export function build(P, k) { const f = FIT[k]; P.up[k] = 1; if (f.g) { const g = P.hold[k] = {...grid(...f.g), only: f.only}; if (f.k) g.k = f.k; for (const i of [...P.stash.items]) if (lets(g, i) && !(i.g && i.g.items.length)) { remove(P.stash, i); if (!add(g, i)) add(P.stash, i); } } }
+export function build(P, k) { const l = fitLvl(P, k) + 1, f = fitAt(k, l); if (!f) return; P.up[k] = l; if (f.fits) while (P.fits.length < f.fits) P.fits.push(null); if (f.g) { const g = P.hold[k] = P.hold[k] || {...grid(...f.g), only: f.only}; [g.w, g.h] = f.g; if (f.k) g.k = f.k; for (const i of [...P.stash.items]) if (lets(g, i) && !(i.g && i.g.items.length)) { remove(P.stash, i); if (!add(g, i)) add(P.stash, i); } } }

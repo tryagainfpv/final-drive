@@ -12,7 +12,7 @@ export const blend = (o, it) => { if ((o.by || 0) !== (it.by || 0)) o.by = me_; 
 // what somebody else has put in the same hold. You see it, and it is in your way, but it is not yours to touch. Never saved
 export const ghosts = (g, l) => { Object.defineProperty(g, 'ghosts', {value: l, writable: true, enumerable: false, configurable: true}); return g; };
 // everything somebody has on him, what is inside other things included: f(item, the grid it is in or null, the slot it is worn in or null)
-export const each = (per, f) => { const go = (g) => { for (const i of [...g.items]) { if (i.g) go(i.g); f(i, g, null); } }; go(per.pock); for (const s in per.slots) { const i = per.slots[s]; if (i) { if (i.g) go(i.g); f(i, null, s); } } };
+export const each = (per, f) => { const go = (g) => { for (const i of [...g.items]) { if (i.g) go(i.g); f(i, g, null); } }; go(per.pock); if (per.safe) go(per.safe); for (const s in per.slots) { const i = per.slots[s]; if (i) { if (i.g) go(i.g); f(i, null, s); } } };
 export const mark = (l, by) => { for (const i of l) { if (i.g) mark(i.g.items, by); if (by) i.by = by; else delete i.by; } return l; };
 export function make(id, n = 1) {
   const d = ITEMS[id], it = {u: Date.now().toString(36) + (uid++).toString(36), id, n, r: 0, x: 0, y: 0};
@@ -29,7 +29,7 @@ export const tie = (g, i, p = null) => { if (!g.of || g.of.i !== i || g.of.p !==
 export const inner = p => { const b = p.slots.bag; return b && b.g ? b.g.items.find(o => isBag(o) && !o.f && o.g) || null : null; };
 // why a thing may not go in there, whatever room there is. One pack inside yours can be open and have things in it, and that is as deep as it goes. Folded ones are luggage and go anywhere, also into that one
 export function refuse(g, it) {
-  if (packed(it) && !isBag(it)) return 'Press F while you drag it, that empties and folds it'; if (!isBag(it)) return ''; if (it.g === g) return 'It does not fit into itself';
+  if (packed(it) && !isBag(it)) return 'Press F while you drag it, that empties and folds it'; if (!isBag(it)) return ''; if (g.own) return 'No packs in the safe pocket'; if (it.g === g) return 'It does not fit into itself';
   const o = g.of && isBag(g.of.i) ? g.of : null; if (!o || it.f) return ''; if (o.p && o.p.items.includes(o.i)) return packed(it) ? 'In there it has to be empty. F while you drag it empties and folds it' : 'In there it has to be folded'; if (it.g && it.g.items.some(q => isBag(q) && !q.f)) return 'There is an open pack in it. Fold that one up first';
   return g.items.some(q => q !== it && isBag(q) && !q.f) ? packed(it) ? 'There is an open pack in there already. F while you drag this one empties and folds it' : 'There is an open pack in there already' : '';
 }
@@ -93,7 +93,9 @@ export function order(top, low, quick) {
 }
 // ---------- the person ----------
 export const WORN = ['pants', 'top', 'vest', 'bag', 'head', 'face', 'hands'];
-export const newPerson = () => ({food: 100, water: 100, slots: {primary: null, primary2: null, sidearm: null, melee: null, head: null, face: null, top: null, vest: null, pants: null, hands: null, bag: null}, pock: grid(4, 1)});
+export const newPerson = () => ({food: 100, water: 100, slots: {primary: null, primary2: null, sidearm: null, melee: null, head: null, face: null, top: null, vest: null, pants: null, hands: null, bag: null}, pock: grid(4, 1), safe: safeOf({}, [2, 2])});
+// the one pocket nobody gets into, not even when he is dead. Its size grows with what he bought
+export const safeOf = (p, g) => { const s = p.safe || grid(...g); s.w = Math.max(s.w, g[0]); s.h = Math.max(s.h, g[1]); s.own = 1; return s; };
 // everything with space in it, small pockets first, the pack inside your pack last
 export const bags = p => GRIDS.map(k => cell(p, k)).filter(Boolean);
 export const stat = (p, k, d = 1) => WORN.reduce((a, s) => { const i = p.slots[s], v = i && ITEMS[i.id][k]; return v ? a * v : a; }, d);
@@ -117,7 +119,7 @@ export function remake(grids, worn, f) {
 // the round to load next: the special one if you carry it
 export const roundOf = (it, gs) => { const b = GUNS[ITEMS[it.id].gun].ammo, s = SPECIAL[b]; return s && count(gs, s) ? s : b; };
 export const itemKg = it => ITEMS[it.id].kg * it.n + (it.g ? it.g.items.reduce((a, o) => a + itemKg(o), 0) : 0) + (it.mag ? ITEMS[GUNS[ITEMS[it.id].gun].ammo].kg * it.mag : 0) + (it.att ? Object.keys(it.att).reduce((a, m) => a + (ITEMS[m] ? ITEMS[m].kg : 0), 0) : 0);
-export const kg = p => Object.values(p.slots).reduce((a, i) => a + (i ? itemKg(i) : 0), 0) + p.pock.items.reduce((a, i) => a + itemKg(i), 0);
+export const kg = p => Object.values(p.slots).reduce((a, i) => a + (i ? itemKg(i) : 0), 0) + [...p.pock.items, ...(p.safe ? p.safe.items : [])].reduce((a, i) => a + itemKg(i), 0);
 export const value = it => ITEMS[it.id].v * it.n + (it.g ? it.g.items.reduce((a, o) => a + value(o), 0) : 0);
 const arm = (p, s) => p.slots[s] && ITEMS[p.slots[s].id].arm || 0;
 // share of a hit that is stopped, by where it lands

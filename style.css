@@ -326,3 +326,11 @@ kbd,#prompt kbd,#map kbd,.hint kbd{font:800 13px/1 Saira,Arial;background:#d9d4c
 .sbfly #vitals,.sbfly #gunbox,.sbfly #prompt,.sbfly #cross i,.sbfly #sneak,.sbfly #exitbar{display:none!important}
 .cst9{font-size:21px;font-weight:700;color:var(--paper)!important;margin:-2px 0 8px}
 .how9{margin:6px 0 0;padding-left:18px;max-width:640px}.how9 li{margin:0 0 7px;line-height:1.4;color:var(--dim,#c9c2b2)}
+/* a window that wants to be read */
+#pop{position:fixed;inset:0;z-index:66;display:grid;place-items:center;padding:calc(var(--top) + 12px) 20px 20px;background:#0009}#pop[hidden]{display:none}#pop .box{max-width:560px;max-height:100%;overflow:auto;padding:20px 24px}#pop h2{margin:0 0 8px;font-size:27px}#pop .bl9{margin:12px 0 4px}#pop .bl9>div{grid-template-columns:44px 1fr}#pop .bl9 i{grid-column:2}
+/* the pocket nobody gets into */
+.safe9 h3{display:flex;align-items:center;gap:6px;color:#9fe3c0}.safe9 svg{width:16px;height:16px;fill:none;stroke:#7fe0a8;stroke-width:2.2}.safe9 .grid{box-shadow:0 0 0 2px #4f9c78}
+.sf9{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;margin:0 0 16px;padding:14px 16px;background:#1d2421;box-shadow:inset 3px 0 0 #7fe0a8}.sf9 b{font-size:18px}.sf9 p{margin:3px 0 8px;font-size:14px;max-width:60ch}.sf9 ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13.5px;color:#d9a08c}.sf9 li.ok{color:#8fe0b0}.sq9{display:grid;grid-template-columns:repeat(var(--w),24px);gap:2px;padding:5px;background:#0c0e0d;box-shadow:0 0 0 2px #4f9c78}.sq9 u{width:24px;height:24px;background:#22302a}
+.ro>div h4{margin:12px 0 2px;font-size:16px;font-weight:800}.ro .pips{margin-left:9px;vertical-align:middle}
+.gc{position:relative}.trn9{position:absolute;left:0;right:0;bottom:4px;margin:0;text-align:center;font-size:13.5px;font-weight:600;color:#e9e4d5;text-shadow:0 0 5px #000,0 1px 2px #000;pointer-events:none}body.turning,body.turning *{cursor:grabbing!important}
+.lnk9,.lnk9:hover{border:0!important;border-image:none!important;background:none!important;box-shadow:none!important;clip-path:none!important;min-height:0;padding:6px 2px!important;color:#c9c2b2!important;text-decoration:underline;text-underline-offset:3px;font-size:13px!important;font-weight:600}.lnk9:hover{color:#fff!important}
