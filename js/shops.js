@@ -1,5 +1,6 @@
 // The traders' shops, the workshop stations and everything the garage grows as you build it up
-import {THREE, Kit, Air, paint, glow, sign} from './gfx.js';
+import {THREE, Kit, Air, paint, glow} from './gfx.js';
+import {face} from './boards.js';
 import * as PR from './props.js';
 import * as P2 from './props2.js';
 import {container, mesh as fence, bagWall} from './forts.js';
@@ -96,7 +97,7 @@ const SHOPS = {
 export class Shops {
   constructor() { this.m = {}; this.cur = null; }
   get(n) {
-    let o = this.m[n]; if (o) return o; const s = new THREE.Scene(); o = this.m[n] = {k: new Kit(), s, t: 0}; SHOPS[n](o); s.add(o.k.mesh()); if (o.sign) { const g = o.sign, q = sign(g[0], g[1] * .8, g[2] * .8, g[3], g[4], g[5]); q.position.set(-.55, 2.6, g[8] + .03); s.add(q); }
+    let o = this.m[n]; if (o) return o; const s = new THREE.Scene(); o = this.m[n] = {k: new Kit(), s, t: 0}; SHOPS[n](o); s.add(o.k.mesh()); if (o.sign) { const g = o.sign, q = face('shop', g[1] * .8, g[2] * .8, {kind: n, text: g[0], sub: g[5]}, .03); q.position.set(-.55, 2.6, g[8] + .03); s.add(q); }
     o.air = new Air(s, 60); o.air.az = .72; o.air.want = 7; o.keep = new Keeper(s, n, 0, 0, .1, o.who); for (let i = 0; i < 4; i++) o.keep.step(.3); return o;
   }
   // x: where the keeper stands on the screen, -1 left edge to 1 right edge

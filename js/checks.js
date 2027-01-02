@@ -1,6 +1,7 @@
 // The ways out of the county. Each was a checkpoint once: a barrier, a hut, sandbags, a fence on both sides. Nobody has manned them for a long time, but now and then somebody camps there.
 // Nothing hangs lower over the road than six metres, so every RV fits through, whatever is on its roof.
-import {Kit, sign} from './gfx.js';
+import {Kit} from './gfx.js';
+import {face} from './boards.js';
 import {set, piece, PIECES} from './forts.js';
 import {Site} from './site.js';
 import {PI, H, near} from './geo.js';
@@ -31,8 +32,8 @@ export function check(W, q, R, {small, prop, block4, fire}) {
   const e = q.e, y = q.y = W.h(q.x, q.z), yaw = q.yaw, c = Math.cos(yaw), n = Math.sin(yaw), at = (o, f) => [q.x + o * c + f * n, q.z - o * n + f * c], qt = yaw / H, hw = e.road.hw, k = new Kit(), side = R() < .5 ? 1 : -1, put = (id, o, f, t = 0, x = {}) => set(W, id, ...at(o, f), qt + t, x), free = (o, f, m = .6) => { const p = at(o, f); return W.roads.every(r => near(r.p, ...p)[0] > r.hw + m) && W.shore(...p) > .8; }, flat = (o, f, r) => { const p = at(o, f), h = W.h(...p); return Math.abs(h - y) < 1.5 && [0, 1, 2, 3, 4, 5].every(i => Math.abs(W.h(p[0] + Math.sin(i * 1.047) * r, p[1] + Math.cos(i * 1.047) * r) - h) < .55); };
   k.push(q.x, y, q.z, 0, yaw, 0); const S = -side, hut = hw + 2.9; // the hut stands on one side, the lorry on the other
   if (!e.quiet) {
-    portal(k, hw + .9); for (const s of [1, -1]) { const p = at(s * (hw + 1.35), 0); W.block(p[0], p[1], .5, .6, yaw, y - 1, y + 7); } const b = sign('COUNTY LINE', 6.2, 1.5, '#f0bd2c', '#1b1a22', e.n), p = at(0, -.44); b.position.set(p[0], y + CLEAR + .95, p[1]); b.rotation.y = yaw + PI; W.show(b, 520); const b2 = sign('HARLAN COUNTY', 6.2, 1.5, '#2f5d46', '#f6f3e4', 'Welcome. Mind the deer'), p2 = at(0, .44); b2.position.set(p2[0], y + CLEAR + .95, p2[1]); b2.rotation.y = yaw; W.show(b2, 420);
-  } else { posts(k, side * (hw + 2.2), -5.5, 3.4, 2.9); const b = sign(e.n, 3.5, .95, '#8a5f33', '#f6ecd2', 'County line. Keep going'), p = at(side * (hw + 2.2), -5.6); b.position.set(p[0], y + 2.35, p[1]); b.rotation.y = yaw + PI - side * .18; W.show(b, 260); for (const s of [1, -1]) W.round(...at(side * (hw + 2.2) + s * 1.43, -5.5), .1, y - .5, y + 2.9); }
+    portal(k, hw + .9); for (const s of [1, -1]) { const p = at(s * (hw + 1.35), 0); W.block(p[0], p[1], .5, .6, yaw, y - 1, y + 7); } const b = face('line', 6.2, 1.5, {sub: e.n.toUpperCase(), v: e.n.length % 3 ? 0 : e.n.length, seed: e.n.length * 3 + e.n.charCodeAt(0)}), p = at(0, -.44); b.position.set(p[0], y + CLEAR + .95, p[1]); b.rotation.y = yaw + PI; W.show(b, 520); const b2 = face('county', 6.2, 1.5, {seed: e.n.charCodeAt(1)}), p2 = at(0, .44); b2.position.set(p2[0], y + CLEAR + .95, p2[1]); b2.rotation.y = yaw; W.show(b2, 420);
+  } else { posts(k, side * (hw + 2.2), -5.5, 3.4, 2.9); const b = face('track', 3.5, .95, {text: e.n, sub: 'County line. Keep going', seed: e.n.length}), p = at(side * (hw + 2.2), -5.6); b.position.set(p[0], y + 2.35, p[1]); b.rotation.y = yaw + PI - side * .18; W.show(b, 260); for (const s of [1, -1]) W.round(...at(side * (hw + 2.2) + s * 1.43, -5.5), .1, y - .5, y + 2.9); }
   k.pop(); W.show(k.mesh(), 620);
   // the barrier. One arm points at the sky, the other lies in the grass
   { const a = at(S * (hw + .75), -3.2), ay = W.h(...a); set(W, 'boompost', ...a, qt, {y: ay}); piece(W, 'boomarm'); W.put('boomarm', a[0], ay + 1.12, a[1], yaw + (S > 0 ? PI : 0), 1, 0, 1.43); }

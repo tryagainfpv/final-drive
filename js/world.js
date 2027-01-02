@@ -1,6 +1,6 @@
 // A new county every raid: hills, roads, five places worth raiding and what lies between them. Everything comes from one seed, so two players with the same seed stand in the same county.
 import {Skin} from './skin.js';
-import {THREE, Kit, toon, paint, paint2, glow, sign, SLIM, WX} from './gfx.js';
+import {THREE, Kit, toon, paint, paint2, glow, SLIM, WX} from './gfx.js';
 import {rollBox, make, add} from './inv.js';
 import {BOXES} from './data.js';
 import * as PR from './props.js';
@@ -121,7 +121,7 @@ export class World {
     s.box(0, H, 0, W + .1, .35, D + .1, '#6b6470', 1); s.box(0, H + .3, D / 2 + .1, W + .3, 1.5, .35, col, 0, 'brick'); for (const [x, z, w, d, h] of [[0, D / 2 + .1, W + .5, .5, 1.8], [0, -D / 2, W + .5, .4, .85], [-W / 2, 0, .4, D + .3, .85], [W / 2, 0, .4, D + .3, .85]]) { if (h < 1) s.box(x, H + .3, z, w - .12, .55, d - .1, col, 0, 'brick'); s.box(x, H + h, z, w, .12, d, trim, 0, 'soft'); } s.box(0, H - .1, D / 2 + .08, W + .3, .3, .3, trim, 0, 'soft');
     s.prop('backDress', 0, -D / 2 - .14, PI, 0, R); s.solidBox(3.2, -D / 2 - .6, 1.3, .9, .18); s.prop('rooftop', R() * 10 - 5, -3, 0, H + .35); s.prop('dumpster', W / 2 - 3.5, -D / 2 - 1.5, PI, 0, ['#3f6b4f', '#4f6378', '#7a5a3f'][Math.floor(R() * 3)]); s.solidBox(W / 2 - 3.5, -D / 2 - 1.5, 2.1, 1.3, 1.2); if (R() < .6) s.prop('bin', -W / 2 + 2, -D / 2 - 1);
     const title = {auto: `${who}'s Auto`, guns: `${who}'s Guns`, food: `${who}'s Market`, tech: `${who}'s Electronics`, wear: `${who}'s Outfitters`, med: `${this.town.n} Clinic`, shut: ['Diner', 'Barber', 'Laundry', 'Books'][Math.floor(R() * 4)]}[kind], sub = {auto: 'Parts and repair', guns: 'Ammo, tackle, hunting', food: 'Fresh, mostly', tech: 'TV, radio, computers', wear: 'Clothes, boots and packs', med: 'Walk in, no appointment', shut: 'Closed until further notice'}[kind];
-    s.sign(title, 9, 1.3, 0, H + 1.05, D / 2 + .36, {auto: '#8d2f2a', guns: '#33402f', food: '#2f6b4f', tech: '#26415f', wear: '#6a3a5a', med: '#a8323a', shut: '#4a4650'}[kind], '#f6ecd2', sub); s.box(0, H + .34, D / 2 + .3, 9.2, 1.42, .08, '#33363f', 0, 'metal');
+    s.board('shop', 9, 1.35, 0, H + 1.05, D / 2 + .38, {kind, text: title, sub, seed: title.length * 5 + kind.length}, 300); s.box(0, H + .34, D / 2 + .3, 9.2, 1.42, .08, '#33363f', 0, 'metal');
     if (kind !== 'shut') s.awning(kind === 'auto' ? 5.5 : 0, D / 2 + .15, kind === 'auto' ? 7.4 : 18.4, {auto: '#c8433a', guns: '#4f6a4a', food: '#c8433a', tech: '#3f6f9a', wear: '#8a4a74', med: '#c8433a'}[kind], trim);
     this.shops.push({kind, n: title, x: s.w(0, 0)[0], z: s.w(0, 0)[1]});
     if (kind === 'auto') {
@@ -149,11 +149,11 @@ export class World {
   gas(s, who, spot) {
     const W = 14, D = 10, H = 3.6, off = -4, t = this.town, R = this.R; s.pave(0, 6, 34, 30); this.lanes = this.lanes || []; for (const x of [-13, 13]) this.lanes.push({p: [s.w(x, 12), s.w(x * 1.06, 18), s.w(x * 1.1, 23.6)], hw: 3.2});
     for (const [x, z, a] of [[-11.5, 1, .1], [11.6, -3, 1.5]]) if (R() < .75) { const p = s.w(x, z); this.wreck(p[0], p[1], s.r * Math.PI / 2 + a); } this.keep.push({k: 'gas', x: s.x, z: s.z, r: 26, n: 2 + Math.floor(R() * 2), posts: [], list: [s.w(3, 6), s.w(-6, 5), s.w(-3, -2)]});
-    const S = new Site(this, ...s.w3(0, off), s.r); S.sf = 'siding'; S.floor(W, D, '#ddd4be', 'tile'); S.walls(W, D, H, '#f0e6cf', {door: 2.6, win: 1}); S.box(0, H, 0, W + .6, .4, D + .6, '#c8433a', 1, 'gloss'); S.sign(`${who}'s Gas`, 6.5, 1.15, 0, H + .95, D / 2 + .4, '#c8433a', '#fff3d6', 'Snacks and bait'); S.box(0, H + .32, D / 2 + .22, 6.8, 1.3, .3, '#8d2f2a', 0, 'gloss'); S.prop('rooftop', -3, -2, 0, H + .4);
+    const S = new Site(this, ...s.w3(0, off), s.r); S.sf = 'siding'; S.floor(W, D, '#ddd4be', 'tile'); S.walls(W, D, H, '#f0e6cf', {door: 2.6, win: 1}); S.box(0, H, 0, W + .6, .4, D + .6, '#c8433a', 1, 'gloss'); S.board('gas', 6.5, 1.2, 0, H + .97, D / 2 + .42, {text: `${who}'s Gas`}, 300); S.box(0, H + .32, D / 2 + .22, 6.8, 1.3, .3, '#8d2f2a', 0, 'gloss'); S.prop('rooftop', -3, -2, 0, H + .4);
     S.shelf(-6.3, -1, 1, 'snackrack'); S.fridge(-3.4, -4.4, 'fridge'); S.fridge(-1.2, -4.4, 'fridge'); S.shelf(3.6, -4.3, 0, 'fuelrack'); S.counter(4, 1.2, 3, 'register'); S.shelf(0, -.4, 0, 'snackrack', 3); S.room('shop_gas', -W / 2 + .28, -D / 2 + .28, W / 2 - .28, D / 2 - .28, H - .14, {outer: 1, keep: [[-3, 2]]}); S.done(); this.inside.push(S.w(-3, 2)); S.prop('dumpster', -W / 2 - 1.6, -2, -Math.PI / 2); S.solidBox(-W / 2 - 1.6, -2, 1.3, 2.1, 1.2); S.done();
     s.box(0, 5, 12, 14, .7, 8, '#f3ead6', 1, 'gloss'); s.box(0, 5.12, 12, 14.12, .3, 8.12, '#c8433a', 0, 'gloss'); s.box(0, 4.98, 12, 13.6, .04, 7.6, '#d9d4c6'); for (const x of [-4, 0, 4]) for (const z of [10.4, 13.6]) s.box(x, 4.94, z, 1.6, .05, .5, '#fff3d6'); { const p = s.w(0, 12); this.canopies.push([p[0], s.y, p[1], s.yaw]); } S.prop('iceChest', 4.6, D / 2 + .7); S.solidBox(4.6, D / 2 + .7, 1.6, .8, 1.15); for (const x of [-2.6, 2.6]) for (const z of [9.9, 14.1]) { s.prop('bollard', x, z); s.solidBox(x, z, .2, .2, 1); } S.done(); for (const x of [-5.5, 5.5]) { s.box(x, 0, 12, .42, 5, .42, '#f3ead6', 1, 'gloss'); s.box(x, 0, 12, .62, .9, .62, '#c8433a', 0, 'gloss'); }
     for (const x of [-2.6, 2.6]) { s.box(x, 0, 12, 1.4, .2, 3, '#a9a39c', 0, 'soft'); s.prop('pump', x, 12, Math.PI / 2 * Math.sign(x), .18); s.solidBox(x, 12, .7, .85, 2.1); const p = s.w(x, 12); this.pumps.push({x: p[0], z: p[1], y: s.y, fuel: 18 + Math.round(this.R() * 20)}); }
-    s.box(9.5, 0, 14, .3, 6, .3, '#7b838a', 1, 'metal'); s.sign('GAS', 2.6, 1.6, 9.5, 6.2, 14.27, '#c8433a', '#fff3d6'); s.box(9.5, 5.3, 14, 2.8, 1.8, .4, '#8d2f2a', 0, 'gloss'); s.sign('REG 1.19', 2.2, .7, 9.5, 4.85, 14.2, '#f3ead6', '#26303a'); s.box(9.5, 4.45, 14, 2.4, .8, .3, '#33363f', 0, 'metal'); s.done(); this.shops.push({kind: 'gas', n: `${who}'s Gas`, x: s.w(0, 0)[0], z: s.w(0, 0)[1]});
+    s.box(9.5, 0, 14, .3, 6, .3, '#7b838a', 1, 'metal'); for (const f of [0, 1]) { const m = s.board('fuel', 2.6, 1.7, 9.5, 6.2, f ? 13.76 : 14.22, {}, 420); if (f) m.rotation.y += Math.PI; } s.box(9.5, 5.3, 14, 2.8, 1.8, .4, '#8d2f2a', 0, 'gloss'); for (const f of [0, 1]) { const m = s.board('price', 2.2, .8, 9.5, 4.85, f ? 13.8 : 14.17, {}, 300); if (f) m.rotation.y += Math.PI; } s.box(9.5, 4.45, 14, 2.4, .8, .3, '#33363f', 0, 'metal'); s.done(); this.shops.push({kind: 'gas', n: `${who}'s Gas`, x: s.w(0, 0)[0], z: s.w(0, 0)[1]});
   }
   house(s) {
     const PI2 = Math.PI / 2, R = this.R, W = 11, D = 9.5, H = 3.2, col = WALLS[Math.floor(R() * WALLS.length)], roof = ROOFS[Math.floor(R() * ROOFS.length)], open = R() < .72, m = R() < .5 ? 1 : -1;
@@ -165,7 +165,7 @@ export class World {
     if (R() < .55) { const c = s.w(m * -3.4, D / 2 + 4.5); this.wreck(c[0], c[1], s.r * Math.PI / 2 + (R() < .5 ? 0 : Math.PI)); }
     for (let i = 0; i < 10; i++) if (R() < .85) { const p = s.w(-8.1 + i * 1.8, -D / 2 - 4); this.fence(p[0], p[1], s.yaw); }
     for (const q of [-9, 9]) { for (let i = 0; i < 4; i++) if (R() < .85) { const p = s.w(q, -D / 2 - 3.1 + i * 1.8); this.fence(p[0], p[1], s.yaw + Math.PI / 2); } for (const o of [.9, 2.7]) if (R() < .9) { const p = s.w(q - Math.sign(q) * o, -D / 2 + 3.2); this.fence(p[0], p[1], s.yaw); } }
-    s.prop('wallLamp', m * 1.5 + .95, D / 2 + .16, 0, 1.95); s.sign(String(100 + Math.floor(R() * 899)), .34, .2, m * 1.5 - .95, 1.75, D / 2 + .19, '#f3ead6', '#26303a');
+    s.prop('wallLamp', m * 1.5 + .95, D / 2 + .16, 0, 1.95); s.board('house', .36, .22, m * 1.5 - .95, 1.75, D / 2 + .2, {text: String(100 + Math.floor(R() * 899))}, 70);
     const mb = s.w(m * 3.4, D / 2 + 7.6); this.breaks.push({k: 'mail', x: mb[0], z: mb[1], ry: s.r * Math.PI / 2});
     const bn = s.w(m * -5.8, D / 2 - 2); this.breaks.push({k: 'bin', x: bn[0], z: bn[1], ry: 0});
     if (open) {

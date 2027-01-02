@@ -1,6 +1,7 @@
 // A grey room with a few targets, to try out what you carry. Only you are in it, nobody else knows, and nothing that happens in here comes out again:
 // you have copies of your things. No shot costs a round.
-import {THREE, Air, Kit, sign} from './gfx.js';
+import {THREE, Air, Kit} from './gfx.js';
+import {face} from './boards.js';
 import {World} from './world.js';
 import {Raid} from './raid.js';
 import {FX} from './fx.js';
@@ -19,7 +20,7 @@ function room(scene) {
   for (let z = 0; z <= 100; z += 5) k.box(0, 0, z, W2 * 2, .006, z ? .05 : .16, z ? '#77797b' : '#c9541f'); for (let z = 4; z < LEN; z += 8) for (const s of [1, -1]) k.box(s * (W2 - .03), 0, z, .1, TALL, .3, '#8b8d8f'); // a low wall to rest a gun on, and something to lean round
   wall(-6.6, .9, 2.6, .3, 1.02, '#7d8082'); wall(7.4, .9, .5, .5, 2.6, '#7d8082');
   const r = new Kit(); r.as('plain').box(0, TALL, LEN / 2 - 4, W2 * 2 + 1, .2, LEN + 9, '#b4b6b8'); for (let z = 0; z < LEN; z += 10) r.as('gloss').box(0, TALL - .06, z, 5, .06, .5, '#ffffff'); { const N = r.n; for (let i = 0; i < N.length; i += 3) { N[i] = .3; N[i + 1] = .6; N[i + 2] = .4; } } /* lit like the floor, not black from below */ W.ms = [k.mesh(), r.mesh()]; W.ms[1].castShadow = false; W.ms[1].receiveShadow = false; for (const m of W.ms) { m.position.set(X0, 0, Z0); scene.add(m); }
-  for (const z of [5, 10, 25, 50, 75, 100]) { const q = sign(`${z} m`, 1.5, .6, '#c9c7bf', '#1f1f1d'); q.position.set(X0 + W2 - .1, 2.2, Z0 + z); q.rotation.y = -Math.PI / 2; scene.add(q); W.ms.push(q); const p = q.clone(); p.position.x = X0 - W2 + .1; p.rotation.y = Math.PI / 2; scene.add(p); W.ms.push(p); }
+  for (const z of [5, 10, 25, 50, 75, 100]) { const q = face('metres', 1.5, .6, {text: `${z} m`, seed: z}); q.position.set(X0 + W2 - .1, 2.2, Z0 + z); q.rotation.y = -Math.PI / 2; scene.add(q); W.ms.push(q); const p = q.clone(); p.position.x = X0 - W2 + .1; p.rotation.y = Math.PI / 2; scene.add(p); W.ms.push(p); }
   return W;
 }
 let BODY; const body = () => { if (BODY) return BODY; const k = new Kit(), C = '#d5d2c8', O = '#c9541f'; k.as('metal').box(0, 0, 0, .5, .04, .4, '#55585b').rod(0, .38, 0, .03, .74, '#55585b'); k.as('soft').bev(0, 1.05, 0, .46, .66, .2, C, .05).bev(0, .66, 0, .38, .2, .18, C, .05).add('ball', 0, 1.62, 0, .125, .145, .125, C).rod(0, 1.45, 0, .055, .14, C); k.as('plain'); for (const z of [-.106]) k.rod(0, 1.14, z, .13, .012, O, Math.PI / 2).rod(0, 1.14, z - .004, .085, .012, C, Math.PI / 2).rod(0, 1.14, z - .008, .04, .012, O, Math.PI / 2); return BODY = k.geo(); };

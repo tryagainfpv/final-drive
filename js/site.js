@@ -1,6 +1,7 @@
 // A building lot and everything that can stand on it: walls, floors, shelves, goods.
 import {holds} from './glow.js';
-import {THREE, Kit, paint, sign} from './gfx.js';
+import {THREE, Kit, paint} from './gfx.js';
+import {face} from './boards.js';
 import * as P1 from './props.js';
 import * as P2 from './props2.js';
 import * as P3 from './scenery.js';
@@ -85,7 +86,8 @@ export class Site {
     if (o.home) for (const q of [-1, 1]) for (const e of [-1, 1]) this.box(q * (a + .1), .4, e * (b + .1), .2, H - .4, .2, '#f3ead6', 0, 'soft');
     for (const [p, q, w, d] of [[0, -b - .14, W + .1, .1], [-a - .14, 0, .1, D], [a + .14, 0, .1, D]]) this.box(p, 0, q, w, .45, d, base, 0, 'soft');
   }
-  sign(t, w, h, x, y, z, bg, fg, sub) { const m = sign(t, w, h, bg, fg, sub), p = this.w(x, z); m.position.set(p[0], this.y + y, p[1]); m.rotation.y = this.r * Math.PI / 2; this.W.show(m, 260); }
+// a board on this building: what it is for, its size, where, and what to write on it. It stands a little off the wall
+  board(key, w, h, x, y, z, o = {}, far = 260) { const m = face(key, w, h, o, .06), p = this.w(x, z + .02); m.position.set(p[0], this.y + y, p[1]); m.rotation.y = this.r * Math.PI / 2; return this.W.show(m, far); }
   loot(x, z, kind, h) { const p = this.w(x, z); this.W.addBox(kind, p[0], this.y, p[1], h); }
   shelf(x, z, turn, kind, len = 3.2, both = 0) { // shelving with real goods on it. turn: runs along z, facing the middle of the room
     const face = turn ? x > 0 && !both ? -1 : 1 : 0, ids = GOODS[kind] || GOODS.snackrack, big = kind === 'bulkrack' || kind === 'packshelf' || kind === 'fuelrack'; this.prop('shelfFrame', x, z, face * Math.PI / 2, 0, len, undefined, both);
