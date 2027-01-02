@@ -188,6 +188,7 @@ const nq = new THREE.Vector3(), pq = new THREE.Vector3(), oq = new THREE.Vector3
 // where people get in and out, from the middle of the RV: the driver's door on the left, the passenger's opposite, and the side door behind it
 export const DOORS = [{n: 'driver', x: 1.72, z: 2.3}, {n: 'passenger', x: -1.72, z: 2.3}, {n: 'side', x: -1.86, z: -.35}];
 const PV = new THREE.Vector3(), QV = new THREE.Quaternion();
+const PRESS = {x: 0, z: 0, yaw: 0, hx: 1.27, hz: 4};
 export class RV {
   constructor(scene, W, fit, hull, fuel, was) {
     this.W = W; this.fit = fit; this.parts = partsOf(fit, was); const s = this.st = statsOf(fit, this.parts); this.v = buildRV(fit); scene.add(this.v.g); this.hull = Math.min(hull, s.hull); this.fuel = Math.min(fuel, s.tank); const n = this.v.wheels.length / 2 - 2; this.len = this.v.front - this.v.rear; this.mid = (this.v.front + this.v.rear) / 2;
@@ -226,6 +227,10 @@ export class RV {
   // the body as a turned box, for other RVs to run into
   box() { const b = this.bx = this.bx || {rv: this, o: {}}, o = b.o, [x, z] = this.at(0, this.mid); o.x = x; o.z = z; o.a = 1.27; o.b = this.len / 2; o.yaw = this.yaw; o.c = Math.cos(this.yaw); o.s = Math.sin(this.yaw); b.y0 = this.y; b.y1 = this.y + 3; return b; }
   get speed() { return this.f; }
+  // wrecks, barriers and fences in the way of one that runs on rails: 2 it pushed something heavy aside, 1 it broke something, 0 nothing
+  knock(on, sp) { const A = PRESS, W = this.W; let n = 0; A.yaw = this.yaw; A.hz = this.len / 2; [A.x, A.z] = this.at(0, this.mid); for (const q of W.near(A.x, A.z, A.hz + 1.4)) { if (q.off || !q.wreck && !q.brk || q.y1 < this.y + .42 || q.y0 > this.y + 3.1) continue; const h = touch(A, q, hitQ); if (h && on.solid(q, sp, h.px, h.pz)) n = Math.max(n, q.wreck ? 2 : 1); } return n; }
+  // the other RVs this one is in touch with right now. rig: what to do about each. How many there were
+  press(rig) { const A = PRESS; let n = 0; A.yaw = this.yaw; A.hz = this.len / 2; for (const r of this.W.rigs || []) { if (r === this || r.out || Math.abs(r.y - this.y) > 3) continue; [A.x, A.z] = this.at(0, this.mid); if (Math.hypot(r.x - A.x, r.z - A.z) > this.len / 2 + r.len / 2 + 3) continue; const h = touch(A, r.box(), hitQ); if (!h) continue; n++; rig(r, h); } return n; }
   // in: t throttle -1..1, s steer -1..1, brake, boost. on: callbacks for hits
   step(dt, i, on) {
     const s = this.st, W = this.W, d = this.d, dry = this.fuel <= 0, nit = i.boost && s.nitro && this.boost > 0 && i.t > 0 && !this.dead && !this.lame; if (this.dead || this.lame) i = {t: 0, s: i.s, brake: 0}; this.boost = Math.max(0, Math.min(1, this.boost + (nit ? -dt / 2.5 : dt / 14)));
