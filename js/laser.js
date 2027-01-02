@@ -7,12 +7,12 @@ const Zv = new THREE.Vector3(), MAX = 140, DOT = new THREE.SphereGeometry(1, 10,
 // It gets wider and thinner on its way until nothing is left of it, and dust drifts through it.
 const STRIP = (() => { const g = new THREE.BufferGeometry(), A = new Float32Array((N + 1) * 6), I = []; for (let i = 0; i <= N; i++) { const u = (i / N) ** 1.7, j = i * 6; A[j] = A[j + 3] = u; A[j + 1] = 1; A[j + 4] = -1; if (i < N) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } g.setAttribute('position', new THREE.BufferAttribute(A, 3)); g.setIndex(I); return g; })();
 const light = () => new THREE.ShaderMaterial({transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
-  uniforms: {a: {value: new THREE.Vector3()}, b: {value: new THREE.Vector3()}, px: {value: .001}, pow: {value: 1}, far: {value: 50}, half9: {value: 14}, time: {value: 0}},
-  vertexShader: `uniform vec3 a,b;uniform float px;varying float s,v,w9;void main(){vec3 d=b-a;float L=length(d);d/=max(L,.001);s=position.x*L;v=position.y;vec3 p=a+d*s,e=cameraPosition-p;float q=length(e);vec3 x=cross(d,e);x/=max(length(x),.0001);float w=max(.009+s*.0011,q*px*3.6);w9=q*px/w;p+=x*w*v;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-  fragmentShader: `uniform float pow,far,half9,time;varying float s,v,w9;float h(float n){return fract(sin(n)*43758.5);}float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h(i),h(i+1.),f);}
+  uniforms: {a: {value: new THREE.Vector3()}, b: {value: new THREE.Vector3()}, px: {value: .001}, pow: {value: 1}, far: {value: 50}, half9: {value: 14}, wd: {value: .0011}, al: {value: 1}, time: {value: 0}},
+  vertexShader: `uniform vec3 a,b;uniform float px,wd;varying float s,v,w9;void main(){vec3 d=b-a;float L=length(d);d/=max(L,.001);s=position.x*L;v=position.y;vec3 p=a+d*s,e=cameraPosition-p;float q=length(e);vec3 x=cross(d,e);x/=max(length(x),.0001);float w=max(.009+s*wd,q*px*3.6);w9=q*px/w;p+=x*w*v;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+  fragmentShader: `uniform float pow,far,half9,time,al;varying float s,v,w9;float h(float n){return fract(sin(n)*43758.5);}float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h(i),h(i+1.),f);}
     void main(){float t=abs(v),glow=exp(-t*t*5.)*(1.-smoothstep(.75,1.,t)),c=max(.16,w9*.95),core=exp(-t*t/(c*c));float fade=exp(-s/half9*.69)*(1.-smoothstep(far*.45,far,s))*smoothstep(0.,.12,s);
-      float dust=.72+.38*n1(s*2.3-time*.7)*n1(s*.6+time*.23+7.)+.16*n1(s*9.-time*1.9);float k=fade*dust*pow;vec3 col=vec3(1.,.05,.03)*(glow*.34+core*.62)+vec3(.5,.22,.16)*core*core*.35*fade;gl_FragColor=vec4(col*k,clamp((glow*.10+core*.34)*k,0.,.8));}`});
-class Beam {
+      float dust=.72+.38*n1(s*2.3-time*.7)*n1(s*.6+time*.23+7.)+.16*n1(s*9.-time*1.9);float k=fade*dust*pow;vec3 col=vec3(1.,.05,.03)*(glow*.34+core*.62)+vec3(.5,.22,.16)*core*core*.35*fade;gl_FragColor=vec4(col*k,clamp((glow*.10+core*.34)*k*al,0.,.8));}`});
+export class Beam {
   constructor(s) { this.s = s; this.m = new THREE.Mesh(STRIP, light()); this.m.frustumCulled = false; this.m.renderOrder = 8; this.dot = new THREE.Mesh(DOT, soft({color: new THREE.Color(5, 1.1, .8), fog: false})); this.dot.frustumCulled = false; this.halo = halo(s, '#ff4a3a', .2); s.add(this.m, this.dot); this.all = [this.m, this.dot, this.halo]; this.hide(); }
   hide() { for (const m of this.all) m.visible = false; }
   // from a to b. mine: you are the one holding it. k: how much there is in the air to light up, from a clear day to a foggy night
@@ -20,6 +20,11 @@ class Beam {
     const u = this.m.material.uniforms, l = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) || 1, far = mine ? 46 + 16 * k : 20 + 8 * k, e = Math.min(1, far / l); u.a.value.set(a.x, a.y, a.z); u.b.value.set(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e, a.z + (b.z - a.z) * e); u.px.value = px; u.far.value = far; u.half9.value = mine ? 13 : 6; u.pow.value = mine ? .92 + .3 * k : .39 + .03 * k; u.time.value = time; this.m.visible = l > .15; this.dot.visible = this.halo.visible = hit; if (!hit) return;
     // where it lands: a hard point close by, a soft spot further out. Your own you can still find a long way off
     const d = Math.hypot(b.x - EYE.x, b.y - EYE.y, b.z - EYE.z) || 1, q = .03 / d, f = mine ? .38 + .62 * Math.exp(-l / 38) : .1 + .6 * Math.exp(-l / 16), s = .012 + d * (mine ? .0017 : .0013); this.dot.position.set(b.x + (EYE.x - b.x) * q, b.y + (EYE.y - b.y) * q, b.z + (EYE.z - b.z) * q); this.halo.position.copy(this.dot.position); this.dot.scale.setScalar(s); this.halo.scale.setScalar(s * (mine ? 9 : 7) * (1.5 - .5 * f)); this.dot.material.opacity = f; this.halo.material.opacity = f * (mine ? .75 : .5);
+  }
+  // one that is faint all the way from a tower to the ground, for a sniper. c: your eye
+  long(a, b, pow, hit, px, time, c, day = 0) {
+    const u = this.m.material.uniforms, l = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) || 1; u.a.value.set(a.x, a.y, a.z); u.b.value.set(b.x, b.y, b.z); u.px.value = px * .55; u.far.value = l * 2.4; u.half9.value = 220; u.wd.value = .0001; u.al.value = 1 + 2.4 * day; u.pow.value = pow; u.time.value = time; this.m.visible = true; this.dot.visible = this.halo.visible = hit; if (!hit) return;
+    const d = Math.hypot(b.x - c.x, b.y - c.y, b.z - c.z) || 1, q = Math.min(.5, .05 / d), s = .011 + d * .0011, f = Math.min(1, pow * 2.6 + .12); this.dot.position.set(b.x + (c.x - b.x) * q, b.y + (c.y - b.y) * q, b.z + (c.z - b.z) * q); this.halo.position.copy(this.dot.position); this.dot.scale.setScalar(s); this.halo.scale.setScalar(s * 9); this.dot.material.opacity = f; this.halo.material.opacity = f * .55;
   }
   free() { for (const m of this.all) { this.s.remove(m); if (m.material) m.material.dispose(); } }
 }
