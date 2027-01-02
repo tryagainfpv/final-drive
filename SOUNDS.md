@@ -16,6 +16,17 @@ These need to be named, and stay under their own licence: [CC BY 4.0](https://cr
 - **digifishmusic** (CC BY 4.0): static — https://freesound.org/people/digifishmusic/sounds/74936/
 - **Restrained Firearms Soundpack / https://envalid.com** (CC BY 4.0): Colt Python - Cylinder Close, Colt Python - Cylinder Open, Colt Python - Eject Spent Rounds, Colt Python - Load Live Round, Tikka T3 - Empty Casing Impact, Tikka T3 - Hammer on Empty Chamber, Tikka T3 - Load Round While Closing Bolt, Tikka T3 - Magazine Eject, Tikka T3 - Magazine Insert, Tikka T3 - Open Bolt and Eject Brass
 
+## Thunder
+
+Every strike and every roll is a recording of a real storm, cut and levelled by `tools/thunder.py`.
+
+- [thunderstorm-raw-data.flac](https://freesound.org/people/Erdie/sounds/24524/) by Erdie, CC BY
+- [EQCloseLightningBolts20August2007.mp3](https://freesound.org/people/csengeri/sounds/39945/) by csengeri, CC BY
+- [thunder near](https://freesound.org/people/mrsorbias/sounds/574687/) by mrsorbias, CC BY 3.0
+- No conditions (CC0): [20120202 Bangkok Thunderstorm](https://freesound.org/people/kijjaz/sounds/144891/) by kijjaz, [Thunder.wav](https://freesound.org/people/chrscrwfrd18/sounds/156993/) and [Lightening.wav](https://freesound.org/people/chrscrwfrd18/sounds/156999/) by chrscrwfrd18, [20120720Thunder.wav](https://freesound.org/people/daveincamas/sounds/161519/) by daveincamas, [thunder far](https://freesound.org/people/chromakei/sounds/398287/) by chromakei, [thunderstorm](https://freesound.org/people/bruno.auzet/sounds/531041/) by bruno.auzet, and one strike from 100 CC0 SFX 2 by rubberduck
+
+The short cuts were found through the attribution list of [ESC-50](https://github.com/karolpiczak/ESC-50) and the [CC-Sounds](https://github.com/Fris0uman/CDDA-Soundpacks) collection. All were shortened, filtered and levelled.
+
 ## Free of any conditions (CC0)
 
 Nobody has to be named here. Thank you all the same.
