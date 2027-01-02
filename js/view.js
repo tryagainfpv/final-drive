@@ -20,3 +20,5 @@ export function shoulder(W, o, r, b, side, dist, up) {
   c.d = d; return c;
 }
 const UP = {x: 0, y: 1, z: 0}, D = {x: 0, y: 0, z: 0};
+// how high the camera may be at x, z before it is in the ceiling over his head. Uses what shoulder() found round him
+export function lid(W, x, z, y) { let m = 1e9; for (const s of near) if (s.y0 > y + .1 && s.y0 - .2 < m && W.off2(s, x, z) < .2) m = s.y0 - .2; return Math.max(m, y); }

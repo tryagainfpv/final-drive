@@ -3,7 +3,7 @@
 // Only the host runs them.
 import {THREE} from './gfx.js';
 import {ITEMS, GUNS, BOXES} from './data.js';
-import {make, add, grid, rollBox, rvStats} from './inv.js';
+import {make, add, grid, rollBox, rvStats, bare, packed} from './inv.js';
 import {Nav} from './world.js';
 import {revs} from './drive.js';
 import {dress} from './dress.js';
@@ -122,7 +122,7 @@ class Crew {
   eject() { const k = this.kit.shift(); if (!k) return; this.rv.crew = this.kit.length; const o = this.step_out(k, 5, 1); if (o) o.stun = .4; }
   // everybody back to the RV, something is wrong there
   rush() { if (this.st !== 'loot' || this.C.R.time < (this.calm || 0)) return; this.calm = this.C.R.time + 25; if (this.goal && !this.goal.aid) this.goals.unshift(this.goal); this.st = 'home'; this.defend = 1; const [x, z] = this.rv.at(-2.6, -.4); this.aim(x, z, this.R.W.floor(x, z, this.rv.y + .6)); for (const o of this.up) if (o.st === 'seek') o.st = 'idle'; }
-  back() { const H = this.R.H, rv = this.rv; for (const o of this.men) if (!o.dead && !(o.down > 0)) { this.kit.push({hp: Math.min(100, o.hp + 40), dn: o.dn, bag: [], like: 0, as: {i: 0, w: o.wear, a: o.arm, q: o.att, o: o.opt, s: o.seed, g: o.grime, c: o.sc}}); for (const it of o.bag) add(this.t.rv.store, it); H.l = H.l.filter(q => q !== o); H.drop(o); } this.men = this.men.filter(o => H.l.includes(o)); rv.crew = this.kit.length; }
+  back() { const H = this.R.H, rv = this.rv; for (const o of this.men) if (!o.dead && !(o.down > 0)) { this.kit.push({hp: Math.min(100, o.hp + 40), dn: o.dn, bag: [], like: 0, as: {i: 0, w: o.wear, a: o.arm, q: o.att, o: o.opt, s: o.seed, g: o.grime, c: o.sc}}); o.job = null; const left = this.kit[this.kit.length - 1].bag; for (const it of o.bag) { if (!packed(it) && ITEMS[it.id].fold) it.f = 1; if (!add(this.t.rv.store, it)) left.push(it); } H.l = H.l.filter(q => q !== o); H.drop(o); } this.men = this.men.filter(o => H.l.includes(o)); rv.crew = this.kit.length; }
   aim(x, z, y) { this.goal = {x, z, y}; this.tm = 0; this.dig = 0; this.nav.flow(x, z, y); }
   // what is worth opening here, near things first
   plan() {
@@ -166,7 +166,7 @@ class Crew {
     if (!alive.length && !hurt.length && !this.kit.length) { this.st = 'over'; if (!rv.gone) { rv.bot = 0; rv.crew = 0; rv.d.v.set(0, 0, 0); } return; } if (this.st === 'stray') { this.aid(dt, alive, hurt); return; }
     // only the one at the roof gun is left: he waits a little, then drives home alone
     if (!alive.length && !hurt.length && this.st !== 'drive' && this.st !== 'wait') { if ((this.solo = (this.solo || 0) + dt) > 12 && !rv.dead) { this.solo = 0; this.trips = []; this.next(); } return; } this.solo = 0;
-    this.press(dt); if (this.call && !this.call.go && this.R.time > this.call.t) this.answer(); this.aid(dt, alive, hurt); this.watch(dt, alive, hot); for (const o of alive) if (o.st !== 'fight' && o.hp < 80) o.hp = Math.min(80, o.hp + dt * 1.3); // bandages
+    this.press(dt); if (this.call && !this.call.go && this.R.time > this.call.t) this.answer(); this.aid(dt, alive, hurt); this.watch(dt, alive, hot); this.forage(dt, alive, hot); const jobs = alive.some(o => o.job); for (const o of alive) if (o.st !== 'fight' && o.hp < 80) o.hp = Math.min(80, o.hp + dt * 1.3); // bandages
     if (this.st === 'wait') { if (this.tm > this.pause) this.next(); }
     else if (this.st === 'drive') {
       // shot at: once may be a stray bullet. More than that, and they stop and get out, unless they are on their way home and the RV still runs
@@ -176,12 +176,12 @@ class Crew {
       if (this.call && this.call.turn) { this.v = Math.max(0, this.v - 9 * dt); if (this.v < 2) this.divert(); }
       if (this.roll(dt)) { this.v = 0; if (this.leaving) { this.st = 'over'; rv.bot = 0; this.R.N.on_leave({i: rv.i}, this.R.me); return; } this.out(); this.plan(); if (this.call) { if (this.call.q === this.place) this.toward(this.call.q); this.call = null; } this.st = 'loot'; this.since = this.R.time; this.turn(); }
     } else if (this.st === 'stand') { // the RV was stopped by somebody. See him off first, mend what is broken, then carry on
-      if (hot || hurt.length || this.prey && this.will) this.tm = 0; if (this.tm > 14 && !(this.broken() && this.tm < 60)) { if (rv.dead) this.R.tend(rv, 'patch', 0); if (alive.every(o => Math.hypot(o.x - rv.x, o.z - rv.z) < 9) || this.tm > 75) { this.back(); if (this.path) { this.st = 'drive'; const [o, e] = this.rejoin(); if (o > 3 || e > .5) this.turning = 15; } else this.next(); } }
+      if (hot || hurt.length || this.prey && this.will) this.tm = 0; if (jobs) this.tm = Math.min(this.tm, 12); if (this.tm > 14 && !(this.broken() && this.tm < 60)) { if (rv.dead) this.R.tend(rv, 'patch', 0); if (alive.every(o => Math.hypot(o.x - rv.x, o.z - rv.z) < 9) || this.tm > 75) { this.back(); if (this.path) { this.st = 'drive'; const [o, e] = this.rejoin(); if (o > 3 || e > .5) this.turning = 15; } else this.next(); } }
     } else if (this.st === 'loot') {
-      if (this.R.time - this.since > 280 && !busy && !hurt.length) { this.since = 1e9; this.turn(1); return; } this.unseen(dt); if (rv.hurtT && this.R.time - rv.hurtT < 1) this.rush(); const L = this.lead, g = this.goal; if (this.st !== 'loot') return; if (!team.length) { if (!hurt.length) this.turn(1); return; } if (!g) return; if (busy || g.aid || this.prey && this.will) { this.tm = Math.max(0, this.tm - dt); this.was = busy; return; } if (this.was) { this.was = 0; this.spoils(L); return; }
+      if (this.R.time - this.since > 280 && !busy && !hurt.length) { this.since = 1e9; this.turn(1); return; } this.unseen(dt); if (rv.hurtT && this.R.time - rv.hurtT < 1) this.rush(); const L = this.lead, g = this.goal; if (this.st !== 'loot') return; if (!team.length) { if (!hurt.length) this.turn(1); return; } if (!g) return; if (busy || g.aid || L.job || this.prey && this.will) { this.tm = Math.max(0, this.tm - dt); this.was = busy || this.was && !!L.job; return; } if (this.was) { this.was = 0; this.spoils(L); return; }
       const d = Math.hypot(L.x - g.x, L.z - g.z), here = d < (g.pass ? 5 : 1.9) && Math.abs(L.y - g.y) < 1.8; if (here && g.pass) return this.turn(); if (here) { this.dig += dt; if (g.b) L.busy = .2; if (this.dig > (g.b && g.b.body ? 4 : 6) + (g.b ? g.b.n.length % 3 : 0)) { this.take(L, g.b); this.turn(); } } else if (this.tm > 55) this.turn();
     } else if (this.st === 'home') {
-      if (hot || hurt.length || this.prey && this.will) { this.tm = Math.max(0, this.tm - dt); return; } const near = alive.filter(o => Math.hypot(o.x - rv.x, o.z - rv.z) < 7.5).length, all = near === alive.length || near && this.tm > 25 || this.tm > 90; if (!all) return;
+      if (hot || hurt.length || jobs || this.prey && this.will) { this.tm = Math.max(0, this.tm - dt); return; } const near = alive.filter(o => Math.hypot(o.x - rv.x, o.z - rv.z) < 7.5).length, all = near === alive.length || near && this.tm > 25 || this.tm > 90; if (!all) return;
       if (!this.call && this.broken() && (this.fixT = (this.fixT || 0) + dt) < 50) return; this.fixT = 0; if (this.defend) { if ((this.clear = (this.clear || 0) + dt) < 8) return; this.clear = this.defend = 0; if (this.goals.length) { this.st = 'loot'; this.turn(); return; } } this.back(); this.next();
     }
   }
@@ -209,12 +209,24 @@ class Crew {
     const a = this.R.partAt(rv, id), [lx, lz] = rv.local(a.x, a.z), sd = lx < -.05 ? -1 : 1, end = Math.abs(lx) < .6 && (lz > rv.v.front - .8 || lz < rv.v.rear + .6), [sx, sz] = end ? rv.at(0, lz + Math.sign(lz) * 1.1) : rv.at(sd * 1.95, Math.max(rv.v.rear + .5, Math.min(rv.v.front - .5, lz))); w.spot = {x: sx, z: sz, tx: a.x, tz: a.z};
     if (Math.hypot(w.x - sx, w.z - sz) < 1.3) { w.busy = .2; this.R.tend(rv, 'weld', 7 * dt, id); if ((this.wt = (this.wt || 0) - dt) < 0) { this.wt = .09; const V = this.R.T; if (Math.hypot(V.x - w.x, V.z - w.z) < 90) this.R.sparks({x: w.x + (a.x - w.x) * .45, y: Math.min(a.y, w.y + 1.3), z: w.z + (a.z - w.z) * .45}); } if ((this.pt = (this.pt || 0) - dt) < 0) { this.pt = 1; this.R.N.tellParts(rv); } }
   }
+  // Once it is quiet, whoever has his hands free looks for something worth having close by: bodies first, whoever it was, and in a place the crates too. One always keeps watch
+  forage(dt, alive, hot) {
+    const Z = this.R, W = Z.W, N = Z.N, now = Z.time, hyp = Math.hypot, D = (o, b) => hyp(o.x - b.x, o.z - b.z), gone = b => !b || b.gone || N.locks.has(b.c) || (b.body ? b.per && bare(b.per) : b.g && !b.g.items.length); if (hot) this.cool = now + rnd(3, 7);
+    for (const o of alive) { const j = o.job; if (!j) continue; if (o.st !== 'idle' || o.fix || hot || gone(j.b) || (j.t += dt) > 45) { if (j.b) j.b.nab = 0; o.job = null; continue; } if (D(o, j.b) > 1.6) continue; o.busy = .2; if ((j.w += dt) < j.n) continue; this.take(o, j.b, j.all); (j.b.by9 = j.b.by9 || {})[this.squad] = 1; j.b.nab = 0; o.job = null; }
+    if (this.st === 'wait' || this.st === 'drive' || this.call || this.prey && this.will || now < (this.cool || 0) || alive.length < 1 || this.men.some(o => o.down > 0 && !o.dead) || (this.fg = (this.fg || 0) - dt) > 0) return; this.fg = .8;
+    const free = alive.filter(o => o.st === 'idle' && !o.job && !o.fix && o !== this.welder && !(o.stun > 0) && !(o === this.lead && this.st === 'loot' && this.goal && this.goal.b)); if (free.length < 1 || alive.length > 1 && alive.filter(o => !o.job).length < 2) return; const o = one(free), L = [];
+    for (const b of W.boxes) { const d = D(o, b); if (d > (b.body ? 42 : 11) || b.nab || b.kind === 'drop' || b.loose || b.lock || b.by9 && b.by9[this.squad] || b.body && b.o && b.o.sq === this || !b.body && this.st !== 'loot' || Math.abs(b.y - .4 - o.y) > 1.3 || gone(b)) continue; if (b.body && !(b.o && (b.o.mate || b.o.box))) continue; L.push([d * (b.body ? .5 : 1), b]); }
+    L.sort((a, b) => a[0] - b[0]); for (const [, b] of L.slice(0, 4)) if (W.sees(o.x, o.y + 1.1, o.z, b.x, o.y + 1, b.z)) { b.nab = 1; o.job = {b, t: 0, w: 0, n: b.body ? rnd(4, 8) : rnd(3, 6), all: R() < .4}; return; }
+  }
   // after a fight somebody goes through the pockets of whoever lies closest
   spoils(L) { const b = this.R.W.boxes.filter(b => b.body && !b.gone && !b.picked && !(b.o && b.o.sq === this) && Math.hypot(b.x - L.x, b.z - L.z) < 16).sort((a, b) => Math.hypot(a.x - L.x, a.z - L.z) - Math.hypot(b.x - L.x, b.z - L.z))[0]; if (!b || R() < .25) return; b.picked = 1; if (this.goal && !this.goal.aid) this.goals.unshift(this.goal); this.aim(b.x, b.z, this.R.W.floor(b.x, b.z, b.y)); this.goal.b = b; }
   turn(no) { const g = no ? null : this.goals.shift(); if (!g) { if (no) this.goals = []; this.st = 'home'; const [x, z] = this.rv.at(-2.6, -.4); this.aim(x, z, this.R.W.floor(x, z, this.rv.y + .6)); return; } this.aim(g.x, g.z, g.y); Object.assign(this.goal, g); }
-  take(o, b) {
-    const N = this.R.N; if (!b || N.locks.has(b.c)) return; if (b.body) { this.R.roll(b); const per = b.per, gs = [per.pock, ...['bag', 'vest', 'top', 'pants'].map(k => per.slots[k] && per.slots[k].g)].filter(Boolean); for (const g of gs) for (const i of [...g.items]) if (o.bag.length < 12 && R() < .6) { g.items.splice(g.items.indexOf(i), 1); delete i.hid; o.bag.push(i); this.took++; } for (const k of ['primary', 'primary2', 'vest']) { const i = per.slots[k]; if (i && o.bag.length < 12 && R() < .45) { if (i.g) { if (i.g.items.length) continue; } per.slots[k] = null; o.bag.push(i); this.took++; } } this.R.redress(b); if (b.c) { N.mark(b); N.spread(b, this.R.me); } return; }
-    N.mark(b); this.R.W.open(b); for (const i of [...b.g.items]) if (o.bag.length < 12 && R() < .7) { b.g.items.splice(b.g.items.indexOf(i), 1); delete i.hid; o.bag.push(i); this.took++; }
+  take(o, b, all) {
+    const N = this.R.N; if (!b || N.locks.has(b.c)) return; const like = i => all || R() < .45 + Math.min(.45, ITEMS[i.id].v / 900), max = all ? 40 : 16, grab = (g, i) => { g.items.splice(g.items.indexOf(i), 1); delete i.hid; o.bag.push(i); this.took++; };
+    if (b.body) { this.R.roll(b); const per = b.per, gs = [per.pock, ...['bag', 'vest', 'top', 'pants'].map(k => per.slots[k] && per.slots[k].g)].filter(Boolean); for (const g of gs) for (const i of [...g.items]) if (o.bag.length < max && like(i)) grab(g, i);
+      for (const k of ['primary', 'primary2', 'sidearm', 'vest', 'bag', 'head', ...(all ? ['face', 'hands', 'melee', 'top', 'pants'] : [])]) { const i = per.slots[k]; if (!i || o.bag.length >= max || packed(i) || !(all ? R() < .9 : R() < (k === 'primary' || k === 'vest' ? .5 : .25))) continue; per.slots[k] = null; if (ITEMS[i.id].fold) i.f = 1; o.bag.push(i); this.took++; }
+      this.R.redress(b); if (b.c) { N.mark(b); N.spread(b, this.R.me); } return; }
+    N.mark(b); this.R.W.open(b); for (const i of [...b.g.items]) if (o.bag.length < max && (all || R() < .7)) grab(b.g, i);
   }
   // where somebody who is down crawls to
   haven(o) { let b = 1e9, g = null; for (const q of this.up) { const d = Math.hypot(q.x - o.x, q.z - o.z); if (d < b) { b = d; g = q; } } const d = this.rv.gap(o.x, o.z); return d < b ? this.rv : g; }
@@ -238,6 +250,7 @@ class Crew {
   way_(o, out) {
     o.hx = o.x; o.hz = o.z; if (this.st === 'wait') return null; if (o.fix) return {go: 0, crouch: 1, face: Math.atan2(o.fix.x - o.x, o.fix.z - o.z)};
     if (o === this.welder && o.spot) { const q = o.spot, d = Math.hypot(q.x - o.x, q.z - o.z); return d < 1.1 ? {go: 0, face: Math.atan2(q.tx - o.x, q.tz - o.z)} : this.round(o, q.x, q.z, 2.4); }
+    if (o.job) { const b = o.job.b, d = Math.hypot(b.x - o.x, b.z - o.z); return d < 1.35 ? {go: 0, crouch: 1, face: Math.atan2(b.x - o.x, b.z - o.z)} : this.round(o, b.x, b.z, d > 8 ? 4 : 2.6); }
     const g = this.goal, rd = Math.hypot(o.x - this.rv.x, o.z - this.rv.z); if (o.keep || this.st === 'stand' || this.st === 'stray' || this.st === 'home' && rd < 7) { const q = g && g.aid, e = q ? Math.hypot(q.x - o.x, q.z - o.z) : 99; if (q && e < 30 && (o.keep || this.st !== 'loot')) return e < 1.2 ? {go: 0, crouch: 1, face: Math.atan2(q.x - o.x, q.z - o.z)} : e < 9 ? {go: 1, x: (q.x - o.x) / e, z: (q.z - o.z) / e, s: 4} : this.round(o, q.x, q.z, 4.4); if (o.keep || this.st !== 'loot') return this.post(o); }
     if (!g) return null; const L = this.lead, first = o === L, dx = g.x - o.x, dz = g.z - o.z, d = Math.hypot(dx, dz), stop = this.st === 'home' ? 1.6 + o.slot * .8 : first || g.aid ? 1.1 : 2.6 + o.slot * 1.3; if (o.st === 'idle' && o.lost) o.lost = 0;
     if (d < stop && Math.abs(o.y - g.y) < 1.8) return {go: 0, crouch: first && this.st === 'loot', face: first ? Math.atan2(dx, dz) : Math.atan2(-dx, -dz) + Math.sin(this.tm * .4 + o.slot * 2) * .7}; if (!first && L && this.st === 'loot' && Math.hypot(o.x - L.x, o.z - L.z) < 2 && d < 9) return {go: 0, face: o.yaw};

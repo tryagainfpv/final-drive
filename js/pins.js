@@ -1,4 +1,4 @@
-// Marks people set: on the map, where they stay, and with the middle mouse button at whatever the crosshair is on, one for each of you, for a minute. Your whole crew sees both
+// Marks people set: on the map, one each, where they stay, and with the middle mouse button at whatever the crosshair is on, one for each of you, for a minute. Your whole crew sees both
 import {THREE} from './gfx.js';
 import {ITEMS} from './data.js';
 import {TEAMS} from './party.js';
@@ -20,7 +20,7 @@ export class Pins {
   get pins() { return this.l.filter(p => p.k === 'pin'); } get pings() { return this.l.filter(p => p.k !== 'pin'); }
   send(o) { if (this.R.N && !this.R.solo) this.R.tell({k: 'pin', ...o}); }
   // ---------- on the map ----------
-  set(x, z) { const own = this.pins.filter(p => p.by === this.me); if (own.length > 4) this.drop(own[0].id); const o = {id: `${this.me}.${++this.n}`, x: Math.round(x), z: Math.round(z), q: 'pin'}; this.add(this.me, o); this.send(o); A.play('ping', .5); return o; }
+  set(x, z) { for (const p of this.pins) if (p.by === this.me) { this.l = this.l.filter(q => q !== p); this.send({id: p.id, off: 1}); } /* only ever one of yours */ const o = {id: `${this.me}.${++this.n}`, x: Math.round(x), z: Math.round(z), q: 'pin'}; this.add(this.me, o); this.send(o); A.play('ping', .5); return o; }
   drop(id) { this.l = this.l.filter(p => p.id !== id); this.send({id, off: 1}); A.play('ui', .5); }
   // ---------- at the crosshair ----------
   ping() {

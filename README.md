@@ -84,6 +84,8 @@ Press **Go**, start a lobby and send the invite link or the five-letter code. Up
 - Hold V to talk. In the lobby only your team hears you. Out there everybody within about 60 meters does, quieter the further away they are, unless you switch to your team with T. The lobby also has a text chat for everybody.
 - While somebody of your team is still up, you go down instead of dying, and they can get you back up. Every time you have less time.
 - Another crew's empty RV can be broken into with a crowbar. It takes 9 seconds and it is loud. That gets you its storage. To drive it away you need a hot-wiring kit at the driver's door: 12 seconds, loud, one use. Look for one in tool and electronics loot, buy it from Pell or Static, or build it at the bench. A crew can only keep one RV running, so the moment you take another, your old one stops for good. Get the new one out and it belongs to whoever brought your team's RV.
+- When you die and come back to the same county, your body still lies there with whatever nobody took. Computer crews go through bodies and crates too, so hurry.
+- Right in front of a wall there is no room for a gun: it goes up against your chest until you step back or shoot.
 - Everybody has a safe pocket. What is in it stays yours when you die and cannot be looted. No packs in there. Pell sells bigger ones to people every trader trusts.
 - Every storage at home has three levels. The last one takes something that hardly anybody ever finds: read where it turns up, now and then.
 - RVs shove each other around. Hit one behind its back wheels while it is moving and it spins. A computer crew tries to get away when you bump it. Spun out, stopped or hit while parked, it gets out and fights.
