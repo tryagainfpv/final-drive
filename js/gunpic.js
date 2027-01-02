@@ -3,7 +3,7 @@ import {THREE, paint2} from './gfx.js';
 import {gunGeo} from './guns3d.js';
 import {ITEMS, PICS} from './data.js';
 let gfx, S, busy = false; const want = new Map();
-function studio() {
+export function studio() {
   const s = new THREE.Scene(), a = new THREE.DirectionalLight('#fff1d8', 2.5), b = new THREE.HemisphereLight('#c5d2f0', '#8a7a94', 1.75), cam = new THREE.PerspectiveCamera(12, 1, .15, 1400); a.position.set(2.2, 3.4, 4); s.fog = new THREE.Fog('#fff', 5e3, 9e3); const m = new THREE.Mesh(new THREE.BufferGeometry(), paint2); m.rotation.y = Math.PI / 2; s.add(a, b, m);
   const o = gfx.post.material, mat = new THREE.ShaderMaterial({vertexShader: o.vertexShader, fragmentShader: o.fragmentShader, depthTest: false, depthWrite: false, uniforms: {...Object.fromEntries(Object.keys(gfx.u).map(k => [k, {value: 0}])), t: {value: null}, d: {value: null}, px: {value: new THREE.Vector2()}, mist: {value: new THREE.Vector2(1e5, 2e5)}, cut: {value: 1}, sat: {value: 1}}}); const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat), p = new THREE.Scene(); q.frustumCulled = false; p.add(q); return {s, m, cam, mat, p, pc: new THREE.Camera(), cv: document.createElement('canvas')};
 }
